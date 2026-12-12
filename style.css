@@ -1,0 +1,72 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; }
+body { font-family: "Comic Sans MS", "Segoe Print", cursive; color: #111; user-select: none; }
+canvas#game { display: block; width: 100vw; height: 100vh; }
+[hidden] { display: none !important; }
+
+/* Menu screens sit on top of the live game. */
+.screen {
+  position: fixed; inset: 0; overflow: auto;
+  display: flex; flex-direction: column; align-items: center;
+}
+#main-menu { box-sizing: border-box; padding-bottom: 20vh; }   /* leave room for the strolling figure */
+.panel {
+  margin: auto; padding: 24px 32px; text-align: center;
+  background: #fff; border: 3px solid #111; border-radius: 14px;
+  box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.2);
+}
+h1 { margin: 0 0 20px; font-size: clamp(40px, 8vw, 72px); letter-spacing: 3px; }
+h2 { margin: 0 0 16px; font-size: 28px; }
+
+button {
+  font: inherit; font-size: 16px; color: #111; cursor: pointer;
+  background: #fff; border: 2px solid #111; border-radius: 8px; padding: 6px 14px;
+}
+button:hover { background: #eee; }
+button:disabled { opacity: 0.35; cursor: default; }
+button:focus-visible { outline: 3px solid #3b82f6; outline-offset: 2px; }
+button[aria-pressed="true"], button.primary { background: #111; color: #fff; }
+button.primary:hover { background: #333; }
+button.big { display: block; width: 260px; margin: 12px auto; padding: 10px; font-size: 22px; }
+
+.panel.wide { width: min(900px, calc(100vw - 40px)); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 8px 0; }
+.choices { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+#preview { display: block; width: 100%; max-width: 460px; margin: 0 auto 14px; border: 2px solid #111; border-radius: 8px; }
+.actions { display: flex; justify-content: center; gap: 10px; margin-top: 18px; }
+
+#hud { position: fixed; top: 12px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+#hud div { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+#hud #prompt, #hud #stats { font-weight: bold; }
+#hud span { padding: 4px 10px; font: 14px sans-serif; color: #333; background: rgba(255, 255, 255, 0.85); border-radius: 6px; }
+
+#report {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+  padding: 10px 18px; white-space: pre; text-align: center; pointer-events: none;
+  font: bold 15px/1.5 sans-serif; color: #fff; background: rgba(0, 0, 0, 0.78); border-radius: 8px;
+}
+
+#hud #top-right { flex-direction: row; align-items: center; gap: 10px; }
+#hud #wanted { font-weight: bold; font-size: 24px; line-height: 1; letter-spacing: 3px; color: #777; }
+#hud #wanted.hot { color: #ffd54a; background: #b3202a; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35); }
+#hud #wanted.rise { animation: rise 0.9s ease-out; }
+@keyframes rise { 0%, 40% { transform: scale(1.5); } 100% { transform: scale(1); } }
+
+#shop .panel.wide { width: min(860px, calc(100vw - 40px)); text-align: left; }
+#shop h2, #shop-money { text-align: center; }
+#shop-money { margin: -6px 0 12px; font-weight: bold; }
+#shop-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 10px; }
+#shop-list.items { grid-template-columns: 1fr; }
+.shop-row { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border: 2px solid #111; border-radius: 10px; background: #fafafa; }
+.shop-row canvas { width: 112px; height: 48px; flex: none; }
+.shop-row .info { flex: 1; min-width: 150px; font-size: 13px; line-height: 1.35; }
+.shop-row .info b { font-size: 16px; }
+.shop-row .price { font-weight: bold; font-size: 17px; margin-right: 4px; }
+
+#maps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.map-card { display: flex; flex-direction: column; gap: 6px; padding: 10px; text-align: left; border-radius: 12px; background: #fff; color: #111; }
+.map-card canvas { width: 100%; height: auto; border: 2px solid #111; border-radius: 8px; }
+.map-card b { font-size: 18px; }
+.map-card span { font-size: 13px; line-height: 1.35; }
+.map-card[aria-pressed="true"] { background: #111; color: #fff; }
+.map-card[aria-pressed="true"] canvas { border-color: #fff; }
+.switches { justify-content: center; }
