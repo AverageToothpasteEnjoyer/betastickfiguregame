@@ -213,6 +213,7 @@ const Cars = (() => {
       Net.toHost({ enter: car.netId });
       Object.assign(car, { remote: false, claimed: true });
     } else dragOut(car, 0);
+    car.lastDriver = 0;   // the number of the last guest to drive it: you are not one
     car.driver = 'player';
     car.mode = 'player';
     car.lane = 'front';
@@ -588,10 +589,15 @@ const Cars = (() => {
     const price = sellPrice(car);
     exit(player);
     cars = cars.filter(c => c !== car);
-    if (car.netId) Net.toHost({ sell: car.netId });
-    NPCs.earn(price);
-    events.push(`Sold the ${car.model.title} for $${price}.`);
+    // A guest is only paid once the host has taken the car away, so it cannot be sold twice.
+    if (isGuest()) Net.toHost({ sell: car.netId });
+    else paid(price, car.model);
     return price;
+  }
+
+  function paid(price, model) {
+    NPCs.earn(price);
+    events.push(`Sold the ${model.title} for $${price}.`);
   }
 
   // Buy a new car: it is delivered to the dealership's forecourt.
@@ -652,7 +658,7 @@ const Cars = (() => {
   function reclaim() {
     for (const guest of Others.proxies()) {
       const car = cars.find(c => c.id === guest.car?.id);
-      if (car && !car.heldBy && car !== driving) Object.assign(car, { driver: 'player', mode: 'player', lane: 'front', heldBy: guest.id, heldAt: performance.now() });
+      if (car && !car.heldBy && car !== driving) Object.assign(car, { driver: 'player', mode: 'player', lane: 'front', heldBy: guest.id, lastDriver: guest.id, heldAt: performance.now() });
     }
   }
 
@@ -724,7 +730,7 @@ const Cars = (() => {
       const car = find(take);
       if (!car || !near(car.x, 300) || !alive(car) || car.heldBy || car === driving) { Net.toGuest(guest.id, { kick: take }); return; }
       dragOut(car, guest.id);
-      Object.assign(car, { driver: 'player', mode: 'player', lane: 'front', heldBy: guest.id, heldAt: performance.now() });
+      Object.assign(car, { driver: 'player', mode: 'player', lane: 'front', heldBy: guest.id, lastDriver: guest.id, heldAt: performance.now() });
     } else if (Array.isArray(leave) && leave.every(Number.isFinite)) {
       const [id, x, vx, facing, hp] = leave;
       const car = find(id);
@@ -734,7 +740,12 @@ const Cars = (() => {
       car.y = World.groundY(car.x);
       if (car.hp <= 0) car.burning = CAR_FIRE_TIME;
     } else if (sold !== undefined) {
-      cars = cars.filter(c => !(c.id === sold && c.owned && c.owner === guest.id));
+      // Stolen cars can be sold too: what counts is that they were the last to drive it.
+      const car = find(sold);
+      if (!car || car === driving || car.heldBy || !alive(car) || !inSellZone(car)) return;
+      if (car.lastDriver !== guest.id && !(car.owned && car.owner === guest.id)) return;
+      cars = cars.filter(c => c !== car);
+      Net.toGuest(guest.id, { paid: [sellPrice(car), car.model.id] });
     } else if (Array.isArray(bought)) {
       const [modelId, x, color, facing] = bought;
       if (!known(modelId) || !Number.isFinite(x) || cars.filter(c => c.owned && c.owner === guest.id).length >= 6) return;
@@ -747,6 +758,8 @@ const Cars = (() => {
   // Guest: the host's word about your own cars.
   function fromHost(message) {
     if (typeof message.note === 'string') events.push(message.note.slice(0, 100));
+    const sale = message.paid;
+    if (Array.isArray(sale) && Number.isFinite(sale[0]) && known(sale[1])) paid(sale[0], CarModels.byId[sale[1]]);
     if (message.kick !== undefined && driving?.netId === message.kick && thePlayer) {
       const car = driving;
       car.claimed = false;

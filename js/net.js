@@ -5,6 +5,9 @@ const Net = (() => {
   const TOKEN_KEY = 'kravix.login';
   const JOIN_TIMEOUT = 15000;
   const HANDOVER_TIMEOUT = 40000;   // the server can take this long to notice a host has vanished
+  const DIRECT_TIMEOUT = 7000;      // no direct connection by now: use the server's relay
+  const RELAY_STATE_GAP = 80;       // relayed positions go at most ~10 times a second...
+  const RELAY_PEOPLE_GAP = 150;     // ...and the shared world ~5 times a second, to save the server's data
 
   let account = null;      // { token, username }
   try { account = JSON.parse(sessionStorage.getItem(TOKEN_KEY)); } catch { /* log in again */ }
@@ -86,8 +89,8 @@ const Net = (() => {
 
   const connections = () => {
     if (!session?.playing) return [];
-    if (!session.isHost) return [{ name: 'You to the host', ms: session.ms ?? null }];
-    return [...session.guests.values()].map(g => ({ name: g.name, ms: g.ms ?? null }));
+    if (!session.isHost) return [{ name: 'You to the host' + (session.relay ? ' (relay)' : ''), ms: session.ms ?? null }];
+    return [...session.guests.values()].map(g => ({ name: g.name + (g.relay ? ' (relay)' : ''), ms: g.ms ?? null }));
   };
 
   function logout() {
@@ -123,6 +126,27 @@ const Net = (() => {
     if (channel && channel.readyState === 'open' && channel.bufferedAmount < 64000) channel.send(JSON.stringify(message));
   }
 
+  // A stand-in for a data channel that goes through the server. Only the newest position
+  // matters, so older ones are skipped: that is most of the data.
+  function relayChannel(s, kind, to = '') {
+    const last = new Map();
+    const prefix = '~' + kind + (to === '' ? '' : to + '|');
+    return {
+      readyState: 'open', onmessage: null,
+      get bufferedAmount() { return s.socket.bufferedAmount; },
+      send(data) {
+        if (s.socket.readyState !== 1) return;
+        if (kind === 's') {
+          const key = data.startsWith('{"people"') ? 'people' : data.startsWith('{"id"') ? data.slice(0, data.indexOf(',')) : 'own';
+          const now = performance.now();
+          if (now - (last.get(key) || 0) < (key === 'people' ? RELAY_PEOPLE_GAP : RELAY_STATE_GAP)) return;
+          last.set(key, now);
+        }
+        s.socket.send(prefix + data);
+      },
+    };
+  }
+
   // ---------------------------------------------------------------- connections
 
   // Each connection carries two channels: "state" drops old positions rather than
@@ -156,44 +180,64 @@ const Net = (() => {
   function addGuest(s, id, name) {
     const signal = data => s.socket.send(JSON.stringify({ type: 'signal', to: id, data }));
     const pc = connect(s, signal);
-    const guest = { id, name, pc, state: null, control: null };
+    const guest = { id, name, pc, state: null, control: null, linked: false, relay: false };
     guest.apply = applier(pc, signal);
     s.guests.set(id, guest);
-    pc.ondatachannel = ({ channel }) => {
-      if (channel.label === 'state') {
-        guest.state = channel;
-        // Relayed as it arrives, so it keeps working while the host's tab is in the background.
-        channel.onmessage = e => {
-          const state = Others.clean(read(e.data));
-          if (!state || s !== session) return;
-          hear(id, name, state);
-          for (const other of s.guests.values()) if (other !== guest) post(other.state, { id, name, state });
-        };
-      } else if (channel.label === 'control') {
-        guest.control = channel;
-        channel.onmessage = e => {
-          const message = read(e.data);
-          if (!message || s !== session) return;
-          if (Number.isFinite(message.ping)) { post(channel, { pong: message.ping }); return; }
-          if (Number.isFinite(message.pong)) { guest.ms = performance.now() - message.pong; return; }
-          if (typeof message.chat === 'string') {
-            const now = performance.now();
-            const text = clip(message.chat);
-            if (text && now - (guest.spoke || 0) > 500) { guest.spoke = now; broadcast(id, name, text); }
-            return;
-          }
-          const p = players.get(id);
-          if (p) NPCs.fromGuest(Others.proxy(id, p), message);
-        };
-        channel.onopen = () => {
-          // Tell the newcomer where everyone already is.
-          if (s.mine) post(channel, { id: 0, name: account.username, state: s.mine });
-          for (const [other, p] of players) if (other !== id) post(channel, { id: other, name: p.name, state: p.state });
-        };
-        channel.onclose = () => dropGuest(s, id);
-      }
+
+    // The two channels work the same whether they are direct or go through the server.
+    const hookState = channel => {
+      guest.state = channel;
+      // Relayed as it arrives, so it keeps working while the host's tab is in the background.
+      channel.onmessage = e => {
+        const state = Others.clean(read(e.data));
+        if (!state || s !== session) return;
+        hear(id, name, state);
+        for (const other of s.guests.values()) if (other !== guest) post(other.state, { id, name, state });
+      };
     };
-    pc.onconnectionstatechange = () => { if (['failed', 'closed'].includes(pc.connectionState)) dropGuest(s, id); };
+    const hookControl = channel => {
+      guest.control = channel;
+      channel.onmessage = e => {
+        const message = read(e.data);
+        if (!message || s !== session) return;
+        if (Number.isFinite(message.ping)) { post(channel, { pong: message.ping }); return; }
+        if (Number.isFinite(message.pong)) { guest.ms = performance.now() - message.pong; return; }
+        if (typeof message.chat === 'string') {
+          const now = performance.now();
+          const text = clip(message.chat);
+          if (text && now - (guest.spoke || 0) > 500) { guest.spoke = now; broadcast(id, name, text); }
+          return;
+        }
+        const p = players.get(id);
+        if (p) NPCs.fromGuest(Others.proxy(id, p), message);
+      };
+      channel.onopen = () => {
+        guest.linked = true;
+        // Tell the newcomer where everyone already is.
+        if (s.mine) post(channel, { id: 0, name: account.username, state: s.mine });
+        for (const [other, p] of players) if (other !== id) post(channel, { id: other, name: p.name, state: p.state });
+      };
+      channel.onclose = () => dropGuest(s, id);
+    };
+
+    pc.ondatachannel = ({ channel }) => {
+      if (channel.label === 'state') hookState(channel);
+      else if (channel.label === 'control') hookControl(channel);
+    };
+    // Until the connection is up the guest may yet be about to use the relay, so wait for the server's word.
+    pc.onconnectionstatechange = () => {
+      if (['failed', 'closed'].includes(pc.connectionState) && guest.linked && !guest.relay) dropGuest(s, id);
+    };
+    // This guest's network does not allow a direct connection: talk through the server instead.
+    guest.useRelay = () => {
+      if (guest.relay) return;
+      guest.relay = true;
+      pc.onconnectionstatechange = pc.ondatachannel = null;
+      pc.close();
+      hookState(relayChannel(s, 's', id));
+      hookControl(relayChannel(s, 'c', id));
+      guest.control.onopen();
+    };
   }
 
   function dropGuest(s, id) {
@@ -210,10 +254,6 @@ const Net = (() => {
 
   function joinHost(s, hostName) {
     const signal = data => s.socket.send(JSON.stringify({ type: 'signal', data }));
-    const pc = s.pc = connect(s, signal);
-    s.apply = applier(pc, signal);
-    s.state = pc.createDataChannel('state', { ordered: false, maxRetransmits: 0 });
-    s.control = pc.createDataChannel('control');
     const receive = e => {
       const message = read(e.data, 64000);
       if (!message || s !== session) return;
@@ -238,15 +278,59 @@ const Net = (() => {
       const state = Others.clean(message.state);
       if (state && Number.isInteger(message.id)) hear(message.id, String(message.name).slice(0, 20), state);
     };
+    s.receive = receive;
+    s.linked = s.relay = false;
+    // Everyone tries a direct connection first. Only a player whose network blocks it
+    // (or whose browser has no WebRTC) goes through the server, so it carries as little as possible.
+    if (typeof RTCPeerConnection === 'undefined') { useRelay(s); return; }
+    const pc = s.pc = connect(s, signal);
+    s.apply = applier(pc, signal);
+    s.state = pc.createDataChannel('state', { ordered: false, maxRetransmits: 0 });
+    s.control = pc.createDataChannel('control');
     s.state.onmessage = receive;
     s.control.onmessage = receive;
-    s.control.onopen = () => s.ready();
-    s.control.onclose = () => hostLost(s, `${hostName} left, so the game is over.`);
-    pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') hostLost(s, 'Lost the connection to the host.'); };
+    s.control.onopen = () => { s.linked = true; clearTimeout(s.direct); s.ready(); };
+    s.control.onclose = () => (s.linked ? hostLost(s, `${hostName} left, so the game is over.`) : useRelay(s));
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState === 'failed') { if (s.linked) hostLost(s, 'Lost the connection to the host.'); else useRelay(s); }
+    };
+    s.direct = setTimeout(() => useRelay(s), CONFIG.forceRelay ? 0 : DIRECT_TIMEOUT);
     pc.createOffer()
       .then(offer => pc.setLocalDescription(offer))
       .then(() => signal({ description: pc.localDescription }))
-      .catch(() => end(s, 'Could not start the connection.'));
+      .catch(() => useRelay(s));
+  }
+
+  // The direct connection did not come up: carry the game through the server.
+  function useRelay(s) {
+    if (s !== session || s.relay || s.linked) return;
+    clearTimeout(s.direct);
+    if (s.pc) {
+      s.pc.onconnectionstatechange = null;
+      if (s.control) s.control.onclose = s.control.onmessage = null;
+      if (s.state) s.state.onmessage = null;
+      s.pc.close();
+    }
+    s.pc = s.apply = null;
+    s.relay = true;
+    s.state = relayChannel(s, 's');
+    s.control = relayChannel(s, 'c');
+    s.state.onmessage = s.control.onmessage = s.receive;
+    s.ready();
+  }
+
+  // A frame from the server that is really game data.
+  function hearRelay(s, text) {
+    const channel = text[1] === 's' ? 'state' : 'control';
+    if (s.isHost) {
+      const cut = text.indexOf('|');
+      const guest = cut > 2 ? s.guests.get(Number(text.slice(2, cut))) : null;
+      if (!guest) return;
+      if (!guest.relay) guest.useRelay();
+      guest[channel]?.onmessage?.({ data: text.slice(cut + 1) });
+    } else if (s.relay) {
+      s[channel]?.onmessage?.({ data: text.slice(2) });
+    }
   }
 
   // ---- when the host goes
@@ -262,10 +346,12 @@ const Net = (() => {
   // Let go of the old host without that counting as losing it.
   function dropHost(s) {
     clearTimeout(s.waiting);
+    clearTimeout(s.direct);
     if (s.control) s.control.onclose = s.control.onmessage = null;
     if (s.state) s.state.onmessage = null;
     if (s.pc) { s.pc.onconnectionstatechange = null; s.pc.close(); }
     s.pc = s.apply = s.state = s.control = null;
+    s.relay = s.linked = false;
     s.ms = undefined;
     players.clear();
   }
@@ -331,6 +417,7 @@ const Net = (() => {
       s.socket.onopen = () => s.socket.send(JSON.stringify({ token: account && account.token }));
       s.socket.onmessage = e => {
         if (s !== session) return;
+        if (e.data[0] === '~') { hearRelay(s, e.data); return; }
         const m = JSON.parse(e.data);
         if (m.type === 'ready') s.socket.send(JSON.stringify(first));
         else if (m.type === 'hosting') ready(m);
@@ -338,6 +425,11 @@ const Net = (() => {
           myId = m.you;
           s.ready = () => ready(m);
           joinHost(s, m.host);
+        }
+        else if (m.type === 'relay_full') {
+          // The free allowance for relayed data has run out for now.
+          if (s.relay) end(s, 'The server relay is used up for now. Try a different network, or try again later.');
+          else onChat('Game', 'The server relay is used up: players who cannot connect directly will be cut off.');
         }
         else if (m.type === 'pong') s.socket.send(JSON.stringify({ type: 'latency', ms: Math.round(performance.now() - m.t) }));
         else if (m.type === 'peer' && s.isHost) addGuest(s, m.id, m.name);
@@ -356,13 +448,14 @@ const Net = (() => {
         }
       };
       // Once you are playing, the direct connections carry on without the server.
-      s.socket.onclose = () => { if (!s.playing) end(s, 'Lost the connection to the server.'); };
+      s.socket.onclose = () => { if (!s.playing || s.relay) end(s, 'Lost the connection to the server.'); };
     });
   }
 
   function close(s) {
     clearInterval(s.probe);
     clearTimeout(s.waiting);
+    clearTimeout(s.direct);
     if (s.control) s.control.onclose = null;
     if (s.socket) { s.socket.onclose = null; s.socket.close(); }
     for (const guest of s.guests.values()) guest.pc.close();
