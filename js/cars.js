@@ -20,6 +20,7 @@ const Cars = (() => {
   const isHost = () => Net.active && Net.isHost;
   const myId = () => (Net.active ? Net.id : 0);
   let nextId = 0;
+  let adoptUntil = 0;   // a new host: other players are still reconnecting to the cars they were in
   const CAR_GRAVITY = 420;   // floaty on purpose, so a hill at speed is a jump
   const approach = (v, target, step) => v < target ? Math.min(v + step, target) : Math.max(v - step, target);
   const pickWeighted = list => {
@@ -477,6 +478,7 @@ const Cars = (() => {
       driving.manual = !driving.manual;
       if (driving.manual) { driving.gear = autoGear(driving); driving.stalled = false; }
     }
+    if (isHost() && performance.now() < adoptUntil) reclaim();
     for (const car of cars) {
       if (car.remote) { glide(car, dt); continue; }
       if (car.heldBy && follow(car)) continue;
@@ -620,6 +622,40 @@ const Cars = (() => {
   const round = v => Math.round(v * 100) / 100;
   const MODES = ['parked', 'traffic', 'player', 'police'];
 
+  // Yours to get into without stealing it. (The host's list holds other players' cars too.)
+  const mine = car => car.owned && !(isHost() && car.owner);
+
+  // You have become the host: the copies are now yours to run.
+  function adopt(oldId) {
+    adoptUntil = performance.now() + 15000;
+    const near = thePlayer?.x ?? World.spawnX;
+    chunks = new Set([...chunks].filter(k => Math.abs((k + 0.5) * CHUNK - near) < SHARE_RANGE));
+    for (const car of cars) {
+      if (!car.netId) continue;
+      nextId = Math.max(nextId, car.netId);
+      Object.assign(car, { id: car.netId, remote: false, claimed: false, chunk: Math.floor(car.x / CHUNK) });
+      chunks.add(car.chunk);
+      // The old host's cars are nobody's now.
+      car.owned = car.owner > 0;
+      car.owner = car.owner === oldId ? 0 : Math.max(0, car.owner);
+      if (car === driving) continue;
+      if (car.driver === 'player') car.driver = null;
+      if (car.mode === 'traffic' && car.driver === 'npc') {
+        const road = World.roadSpansIn(car.x - 1, car.x + 1)[0];
+        if (road) Object.assign(car, { bounds: [road.from + 80, road.to - 80], dir: car.facing, cruise: rand(150, 240) });
+        else Object.assign(car, { mode: 'parked', driver: null });
+      }
+    }
+  }
+
+  // Host: notice the cars that reconnecting players are still driving.
+  function reclaim() {
+    for (const guest of Others.proxies()) {
+      const car = cars.find(c => c.id === guest.car?.id);
+      if (car && !car.heldBy && car !== driving) Object.assign(car, { driver: 'player', mode: 'player', lane: 'front', heldBy: guest.id, heldAt: performance.now() });
+    }
+  }
+
   // Host: a car a guest is driving goes where they say. False once they have left the game.
   function follow(car) {
     const guest = Others.proxies().find(g => g.id === car.heldBy);
@@ -670,7 +706,7 @@ const Cars = (() => {
       let car = have.get(netId);
       if (car?.claimed) continue;
       if (!car) car = Object.assign(make(CarModels.byId[modelId], x), { netId, remote: true, y, wheel });
-      Object.assign(car, { model: CarModels.byId[modelId], color: colour(color), driver: driver === 'npc' || driver === 'player' ? driver : null,
+      Object.assign(car, { owner, model: CarModels.byId[modelId], color: colour(color), driver: driver === 'npc' || driver === 'player' ? driver : null,
         mode, lane: lane === 'back' ? 'back' : 'front', owned: owner === myId(), vx, facing: facing < 0 ? -1 : 1, angle, hp, wreck, burning,
         lights: Boolean(lights), sf, sr, aimAt: { x, y } });
       next.push(car);
@@ -750,14 +786,14 @@ const Cars = (() => {
 
   // What to say when someone is standing at a car.
   function prompt(car) {
-    if (car.owned) return `Press J to get in your ${car.model.title}`;
+    if (mine(car)) return `Press J to get in your ${car.model.title}`;
     if (car.model.police && !car.driver) return 'Hold J to steal the police car';
     if (car.driver === 'npc') return `Hold J to carjack the ${car.model.title}`;
     return `Hold J to steal the ${car.model.title}`;
   }
 
   return {
-    reset, update, dash, stream, draw, snapshot, sync, fromGuest, fromHost, blast, nearest, enter, exit, sell, buy, prompt, sellPrice, inSellZone, spawnPolice,
+    reset, update, dash, stream, draw, mine, adopt, snapshot, sync, fromGuest, fromHost, blast, nearest, enter, exit, sell, buy, prompt, sellPrice, inSellZone, spawnPolice,
     takeEvents: () => events.splice(0),
     get driving() { return driving; },
     get cars() { return cars; },

@@ -1,5 +1,6 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; }
-body { font-family: "Comic Sans MS", "Segoe Print", cursive; color: #111; user-select: none; }
+/* Phones have no Comic Sans: fall back to something plain, never to "cursive". */
+body { font-family: "Comic Sans MS", "Chalkboard SE", sans-serif;color: #111; user-select: none; }
 canvas#game { display: block; width: 100vw; height: 100vh; }
 [hidden] { display: none !important; }
 

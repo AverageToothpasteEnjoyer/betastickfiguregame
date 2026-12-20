@@ -18,7 +18,7 @@ const Others = (() => {
       grounded: player.grounded, parachute: player.parachute, spin: round(player.spin),
       tased: player.tased > 0, hat: player.hat,
       pose: POSE.map(key => round(player.pose[key])),
-      wanted: Wanted.level, health: NPCs.health,
+      wanted: Wanted.level, health: NPCs.health, alarm: Prison.alarmed,
       car: car ? {
         id: car.netId ?? (Net.isHost ? car.id : null), hp: round(car.hp),
         model: car.model.id, color: car.color, facing: car.facing, angle: round(car.angle), wheel: round(car.wheel),
@@ -38,7 +38,7 @@ const Others = (() => {
     const c = s.car, p = s.plane;
     return {
       x: s.x, y: s.y, facing: side(s.facing), where: num(s.where),
-      down: Boolean(s.down), stun: Boolean(s.stun), hurt: Boolean(s.hurt), crouching: Boolean(s.crouching),
+      down: Boolean(s.down), alarm: Boolean(s.alarm), stun: Boolean(s.stun), hurt: Boolean(s.hurt), crouching: Boolean(s.crouching),
       attack: s.attack && (s.attack.kind === 'punch' || s.attack.kind === 'kick') ? { kind: s.attack.kind, progress: num(s.attack.progress) } : null,
       talk: Number.isInteger(s.talk) ? s.talk : null,
       wanted: Math.max(0, Math.min(5, Math.floor(num(s.wanted)))),
@@ -70,7 +70,7 @@ const Others = (() => {
       stun: s.stun ? 1 : 0, hurt: s.hurt ? 1 : 0, tased: s.tased ? 1 : 0, attack,
       inPrison: s.where === 1, inHome: s.where === 2, inShop: s.where === 3 ? 'dealership' : s.where === 4 ? 'shop' : null,
       plane: s.plane, inCar: Boolean(s.car), car: s.car, carSpeed: Math.abs(p.velocity.x), vx: p.velocity.x, wanted: s.wanted,
-      down: s.down, talk: s.talk, here: !s.plane && !s.down,
+      alarm: s.alarm, down: s.down, talk: s.talk, here: !s.plane && !s.down,
     });
   }
   const proxies = () => [...Net.players].map(([id, p]) => proxy(id, p));

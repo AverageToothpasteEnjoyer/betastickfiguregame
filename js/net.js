@@ -4,6 +4,7 @@
 const Net = (() => {
   const TOKEN_KEY = 'kravix.login';
   const JOIN_TIMEOUT = 15000;
+  const HANDOVER_TIMEOUT = 40000;   // the server can take this long to notice a host has vanished
 
   let account = null;      // { token, username }
   try { account = JSON.parse(sessionStorage.getItem(TOKEN_KEY)); } catch { /* log in again */ }
@@ -240,12 +241,64 @@ const Net = (() => {
     s.state.onmessage = receive;
     s.control.onmessage = receive;
     s.control.onopen = () => s.ready();
-    s.control.onclose = () => end(s, `${hostName} left, so the game is over.`);
-    pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') end(s, 'Lost the connection to the host.'); };
+    s.control.onclose = () => hostLost(s, `${hostName} left, so the game is over.`);
+    pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') hostLost(s, 'Lost the connection to the host.'); };
     pc.createOffer()
       .then(offer => pc.setLocalDescription(offer))
       .then(() => signal({ description: pc.localDescription }))
       .catch(() => end(s, 'Could not start the connection.'));
+  }
+
+  // ---- when the host goes
+
+  // Give the server a while to name a new host before giving up.
+  function hostLost(s, reason) {
+    if (s !== session) return;
+    if (!s.playing || s.socket.readyState !== 1) { end(s, reason); return; }
+    clearTimeout(s.waiting);
+    s.waiting = setTimeout(() => end(s, reason), HANDOVER_TIMEOUT);
+  }
+
+  // Let go of the old host without that counting as losing it.
+  function dropHost(s) {
+    clearTimeout(s.waiting);
+    if (s.control) s.control.onclose = s.control.onmessage = null;
+    if (s.state) s.state.onmessage = null;
+    if (s.pc) { s.pc.onconnectionstatechange = null; s.pc.close(); }
+    s.pc = s.apply = s.state = s.control = null;
+    s.ms = undefined;
+    players.clear();
+  }
+
+  // Keep the lobby list's connection estimate fresh.
+  function startProbe(s) {
+    const probe = () => { if (s.socket.readyState === 1) s.socket.send(JSON.stringify({ type: 'ping', t: performance.now() })); };
+    probe();
+    s.probe = setInterval(probe, 5000);
+  }
+
+  // The server has made you the host: run the world from what you can already see.
+  function promote(s, guests) {
+    const oldId = myId;
+    dropHost(s);
+    s.isHost = true;
+    s.mine = null;
+    myId = 0;
+    NPCs.adopt();
+    Cars.adopt(oldId);
+    Planes.adopt();
+    Police.adopt();
+    for (const guest of guests) addGuest(s, guest.id, guest.name);
+    startProbe(s);
+    onChat('Game', 'You are the host now.');
+  }
+
+  // Someone else is the host: connect to them instead.
+  function rehost(s, hostName) {
+    dropHost(s);
+    s.ready = () => { clearTimeout(s.waiting); onChat('Game', `${hostName} is the host now.`); };
+    s.waiting = setTimeout(() => end(s, 'Could not connect to the new host.'), JOIN_TIMEOUT);
+    joinHost(s, hostName);
   }
 
   // ---------------------------------------------------------------- lobbies
@@ -262,11 +315,9 @@ const Net = (() => {
       const ready = lobby => {
         clearTimeout(timer);
         s.playing = true;
-        if (isHost) {   // keep the lobby list's connection estimate fresh
+        if (isHost) {
           myId = 0;
-          const probe = () => { if (s.socket.readyState === 1) s.socket.send(JSON.stringify({ type: 'ping', t: performance.now() })); };
-          probe();
-          s.probe = setInterval(probe, 5000);
+          startProbe(s);
         }
         resolve(lobby);
       };
@@ -289,13 +340,16 @@ const Net = (() => {
           joinHost(s, m.host);
         }
         else if (m.type === 'pong') s.socket.send(JSON.stringify({ type: 'latency', ms: Math.round(performance.now() - m.t) }));
-        else if (m.type === 'peer' && isHost) addGuest(s, m.id, m.name);
-        else if (m.type === 'left' && isHost) dropGuest(s, m.id);
+        else if (m.type === 'peer' && s.isHost) addGuest(s, m.id, m.name);
+        else if (m.type === 'left' && s.isHost) dropGuest(s, m.id);
+        // Still connecting when the host went: give up, and the next in line gets it.
+        else if ((m.type === 'promote' || m.type === 'rehost') && !s.playing) end(s, 'The host left while you were joining. Try again.');
+        else if (m.type === 'promote') promote(s, m.guests);
+        else if (m.type === 'rehost') rehost(s, m.host);
         else if (m.type === 'signal') {
-          if (!isHost) s.apply?.(m.data || {});
+          if (!s.isHost) s.apply?.(m.data || {});
           else s.guests.get(m.from)?.apply(m.data || {});
         }
-        else if (m.type === 'closed') end(s, 'The host closed the game.');
         else if (m.type === 'error') {
           if (m.message === 'Please log in again') remember(null);
           end(s, m.message);
@@ -308,6 +362,8 @@ const Net = (() => {
 
   function close(s) {
     clearInterval(s.probe);
+    clearTimeout(s.waiting);
+    if (s.control) s.control.onclose = null;
     if (s.socket) { s.socket.onclose = null; s.socket.close(); }
     for (const guest of s.guests.values()) guest.pc.close();
     s.guests.clear();

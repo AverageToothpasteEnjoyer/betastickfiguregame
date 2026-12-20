@@ -50,6 +50,7 @@ const Planes = (() => {
   const isHost = () => Net.active && Net.isHost;
   let nextId = 0;
   let ownPlane = null;   // the one you are flying
+  let adoptUntil = 0;    // a new host: other players are still reconnecting to their planes
 
   // Park planes nose to tail inside every airport, cycling through all models.
   function reset() {
@@ -385,12 +386,14 @@ const Planes = (() => {
   function update(piloted, intent, dt) {
     let pilotCrashed = false;
     ownPlane = piloted;
+    if (isHost() && performance.now() < adoptUntil) reclaim();
     if (isGuest()) for (const f of flights) f.x += f.facing * f.speed * dt;
     else updateFlights(dt);
     fleet.forEach(p => {
       if (p.wrecked) return;
       if (p.remote) { glide(p, dt); return; }
       if (p.heldBy && follow(p)) return;
+      if (p !== piloted && performance.now() < p.waitUntil) return;
       if (p !== piloted && p.onGround && p.speed === 0) return;
       step(p, p === piloted ? intent : null, dt);
       if (p === piloted && p.wrecked) pilotCrashed = true;
@@ -439,6 +442,33 @@ const Planes = (() => {
     if (!p.claimed) return;
     Net.toHost({ land: [p.netId, p.x, p.y, p.speed, p.facing, p.pitch, p.gamma, p.gear ? 1 : 0, p.onGround ? 1 : 0] });
     Object.assign(p, { claimed: false, remote: true, aimAt: { x: p.x, y: p.y }, handedBack: performance.now() });
+  }
+
+  // You have become the host: the copies are now yours to run. Air traffic starts afresh.
+  function adopt() {
+    adoptUntil = performance.now() + 15000;
+    flights = [];
+    for (const p of fleet) {
+      if (!p.netId) continue;
+      nextId = Math.max(nextId, p.netId);
+      // Someone else's plane in the air waits a moment for its pilot to reconnect.
+      const waitUntil = p.busy && !p.onGround && !p.claimed ? performance.now() + 10000 : 0;
+      Object.assign(p, { id: p.netId, remote: false, claimed: false, busy: false, gamma: 0, fall: 0, waitUntil });
+    }
+    // The airports you can already see are stocked: do not park a second lot.
+    for (const at of watchers) {
+      for (const airport of World.airportsIn(at - 7000, at + 7000)) {
+        parkedAt.add(airport.i);
+        airfields.set(airport.i, { ...airport, parkEnd: airport.from + (airport.to - airport.from) * 0.55, wait: 8 });
+      }
+    }
+  }
+
+  function reclaim() {
+    for (const guest of Others.proxies()) {
+      const p = fleet.find(p => p.id === guest.plane?.id);
+      if (p && !p.heldBy && !p.wrecked && p !== ownPlane) Object.assign(p, { heldBy: guest.id, lastPilot: guest.id, heldAt: performance.now() });
+    }
   }
 
   // Host: a plane a guest is flying goes where they say.
@@ -565,5 +595,5 @@ const Planes = (() => {
   // Hand over the crash reports since the last call.
   const takeCrashes = () => crashes.splice(0);
 
-  return { reset, stream, nearest, update, draw, takeCrashes, claim, release, snapshot, sync, fromHost, fromGuest, get flights() { return flights; }, get fleet() { return fleet; } };
+  return { reset, stream, nearest, update, draw, takeCrashes, claim, release, adopt, snapshot, sync, fromHost, fromGuest, get flights() { return flights; }, get fleet() { return fleet; } };
 })();

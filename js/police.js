@@ -272,6 +272,11 @@ const Police = (() => {
   }
 
   // ---- multiplayer
+  // You have become the host: fresh helicopters come for whoever is still wanted.
+  function adopt() {
+    helicopters = [];
+    timers = new Map();
+  }
   const round = v => Math.round(v * 100) / 100;
   const snapshot = () => helicopters.slice(0, 8).map(h => [h.x, h.y, h.vx, h.facing, h.spotX, h.leaving ? 1 : 0,
     h.rope ? h.rope.length : -1, h.rope ? h.rope.x : 0].map(round));
@@ -298,7 +303,7 @@ const Police = (() => {
   }
 
   return {
-    reset, update, draw, sees, drawHelicopter, snapshot, sync,
+    reset, update, draw, sees, drawHelicopter, adopt, snapshot, sync,
     get helicopters() { return helicopters; },
     get siren() { return Math.floor(clock * 4) % 2; },
   };

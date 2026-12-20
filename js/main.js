@@ -116,7 +116,7 @@
   function tryCar(intent, dt) {
     const car = Cars.nearest(player);
     if (!intent.hijack) mustRelease = false;
-    if (car.owned) {
+    if (Cars.mine(car)) {
       if (intent.vehicle) { Cars.enter(player, car); mustRelease = true; }
       hijack = 0;
       return;
@@ -409,7 +409,7 @@
     }
     const car = Cars.nearest(player);
     if (car && !player.stun) {
-      drawLabel(Cars.prompt(car), car.owned ? 0 : hijack);
+      drawLabel(Cars.prompt(car), Cars.mine(car) ? 0 : hijack);
       return;
     }
     if (Home.nearDoor(player) && !NPCs.near(player) && !player.stun) {

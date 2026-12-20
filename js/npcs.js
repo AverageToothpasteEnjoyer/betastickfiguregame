@@ -79,7 +79,7 @@ const NPCs = (() => {
   }
 
   // ---- multiplayer: the host runs the people and the street police, and guests are shown
-  // copies. Prison guards belong to your own cell and doors, so every game runs its own.
+  // copies. Prison guards are shared too, but each player has their own alarm, doors and keys.
   const isGuest = () => Net.active && !Net.isHost;
   const isHost = () => Net.active && Net.isHost;
   let nextId = 0;
@@ -129,7 +129,7 @@ const NPCs = (() => {
       }
     }
     // The police: guards in the prison.
-    if (Rules.police) {
+    if (Rules.police && !isGuest()) {
       for (const home of Prison.guardHomes()) people.push(create(home, 'guard'));
     }
     stream(World.spawnX);
@@ -291,6 +291,7 @@ const NPCs = (() => {
     const crime = guest ? () => {} : Wanted.crime;
     const knockedOut = () => {
       if (!guest) { knockedOutByPlayer(npc); return; }
+      if (npc.warder) Net.toGuest(guest.id, { keys: [npc.body.x, npc.body.y] });
       if (npc.money) Net.toGuest(guest.id, { cash: [npc.money, npc.body.x, npc.body.y] });
       npc.money = 0;
     };
@@ -375,6 +376,7 @@ const NPCs = (() => {
     // Dying wipes the slate: no stars, the police stand down and forget you,
     // and so does everyone else.
     Wanted.clear();
+    Prison.pardon();
     people = people.filter(n => !(n.dispatched && !n.for));
     darts = [];
     for (const other of people) {
@@ -701,7 +703,8 @@ const NPCs = (() => {
       // Wanted: all officers come for you. Otherwise back to patrolling.
       const level = npc.target ? npc.target.level : Wanted.level;
       const down = npc.target ? npc.target.down : hero.down > 0;
-      const hunting = npc.warder ? Prison.alerted(player, playerHere) : level > 0 && playerHere && !down;
+      const ringing = npc.target?.id ? player.alarm : Prison.alarmed;
+      const hunting = npc.warder ? !down && Prison.alerted(player, playerHere, ringing) : level > 0 && playerHere && !down;
       if (hunting) { if (!danger) npc.mood = 'fight'; }
       else {
         if (npc.mood === 'fight' || npc.mood === 'flee' || npc.mood === 'escape') npc.mood = 'calm';
@@ -878,7 +881,7 @@ const NPCs = (() => {
         npc.grudge = 0;
         npc.foe = 0;
       }
-      npc.target = npc.warder ? me : npc.police ? suspectFor(npc, everyone) : targetFor(npc, everyone);
+      npc.target = npc.warder ? intruderFor(npc, everyone) : npc.police ? suspectFor(npc, everyone) : targetFor(npc, everyone);
     }
 
     // Whoever is fighting each player, nearest first.
@@ -972,7 +975,7 @@ const NPCs = (() => {
     if (arrestBy) {
       const id = arrestBy.target?.id;
       if (id) {
-        Net.toGuest(id, { arrest: 1 });
+        Net.toGuest(id, { arrest: arrestBy.warder ? 2 : 1 });
         for (const n of people) if (n.police && n.target?.id === id) n.cuff = n.aim = 0;
         people = people.filter(n => !(n.dispatched && n.for === id));
       } else arrest(player, arrestBy);
@@ -983,7 +986,7 @@ const NPCs = (() => {
       if (event === 'keys') say(player.x, player.y - 80, 'Got the keys!', '#c28a00');
       if (event === 'released') {
         events.push('Released. Try to stay out of trouble.');
-        respawnGuards();
+        if (!Net.active) respawnGuards();   // shared guards are not yours to reset
         teleported = true;
       }
       if (event === 'escaped') {
@@ -1057,6 +1060,17 @@ const NPCs = (() => {
     return best || targetFor(npc, everyone);
   }
 
+  // Guards go for the closest player whose alarm is up; otherwise they just watch.
+  function intruderFor(npc, everyone) {
+    let best = null, bestGap = Infinity;
+    for (const e of everyone) {
+      const gap = Math.abs(World.dx(npc.body.x, e.who.x));
+      const ringing = e.id ? e.who.alarm : Prison.alarmed;
+      if (!e.down && gap < bestGap && Prison.alerted(e.who, e.here, ringing)) [best, bestGap] = [e, gap];
+    }
+    return best || targetFor(npc, everyone);
+  }
+
   // A dart or a bullet reaches you.
   function darted(player, bullet, fromX) {
     if (bullet) {
@@ -1109,16 +1123,37 @@ const NPCs = (() => {
   const round = v => Math.round(v * 100) / 100;
   const finite = list => Array.isArray(list) && list.every(Number.isFinite);
 
+  // You have become the host: the copies are now yours to run.
+  function adopt() {
+    const me = thePlayer?.x ?? World.spawnX;
+    chunks = new Set([...chunks].filter(k => Math.abs((k + 0.5) * CHUNK - me) < SHARE_RANGE));
+    nextId = Math.max(nextId, ...people.map(n => n.netId || 0));
+    for (const n of people) {
+      if (!n.remote) { n.id = ++nextId; continue; }
+      Object.assign(n, { remote: false, id: n.netId, cuff: 0, aim: 0, out: 0 });
+      if (n.warder) continue;   // guards keep their posts, and are never cleared away
+      Object.assign(n, { home: n.body.x, chunk: Math.floor(n.body.x / CHUNK), dispatched: n.police && n.mood === 'fight' });
+      chunks.add(n.chunk);
+    }
+    // Too far from the prison to have seen a guard: man that post again.
+    if (Rules.police) {
+      for (const home of Prison.guardHomes()) {
+        if (!people.some(n => n.warder && Math.abs(World.dx(home, n.home)) < 1)) people.push(create(home, 'guard'));
+      }
+    }
+    shownDarts = [];
+  }
+
   // Host: the people around one guest, packed small.
   function snapshot(x, guestId) {
     const gap = n => Math.abs(World.dx(x, n.body.x));
-    return people.filter(n => !n.warder && gap(n) < SHARE_RANGE)
+    return people.filter(n => gap(n) < SHARE_RANGE)
       .sort((a, b) => gap(a) - gap(b)).slice(0, SHARE_MOST)
       .map(n => {
         const b = n.body, mine = n.target?.id === guestId;
         return [n.id, n.kind, MOODS.indexOf(n.mood), n.yell?.text ?? '',
           ...[b.x, b.y, b.facing, b.spin, b.grounded ? 1 : 0, n.hp, mine ? n.cuff : 0, Math.max(0, n.aim), n.gun ? 1 : 0,
-            b.inShop ? b.building.x : 0, ...POSE.map(k => b.pose[k])].map(round),
+            b.inShop ? b.building.x : 0, n.home, ...POSE.map(k => b.pose[k])].map(round),
           b.inShop || ''];
       });
   }
@@ -1140,13 +1175,15 @@ const NPCs = (() => {
       if (!Array.isArray(row)) continue;
       const [netId, kind, mood, yell, ...numbers] = row;
       const shop = numbers.pop();
-      if (!Object.prototype.hasOwnProperty.call(TYPES, kind) || TYPES[kind].guard || numbers.length !== 10 + POSE.length || !finite(numbers)) continue;
-      const [x, y, facing, spin, grounded, hp, cuff, aim, gun, shopX, ...pose] = numbers;
+      if (!Object.prototype.hasOwnProperty.call(TYPES, kind) || numbers.length !== 11 + POSE.length || !finite(numbers)) continue;
+      const [x, y, facing, spin, grounded, hp, cuff, aim, gun, shopX, home, ...pose] = numbers;
       let npc = known.get(netId);
       if (!npc) {
-        npc = Object.assign(create(x, kind), { remote: true, netId, money: 0 });
-        npc.body.y = y;
+        // A guard is made at his post, which decides where he strolls.
+        npc = Object.assign(create(TYPES[kind].guard ? home : x, kind), { remote: true, netId, money: 0 });
+        Object.assign(npc.body, { x: World.wrap(x), y });
       }
+      npc.home = home;
       npc.mood = MOODS[mood] || 'calm';
       npc.hp = hp;
       npc.cuff = cuff;
@@ -1173,6 +1210,7 @@ const NPCs = (() => {
   function hitShared(npc, player, attack) {
     const damage = Math.round(ATTACKS[attack.kind].damage * hero.might);
     const peaceful = npc.mood !== 'fight';
+    if (npc.warder && npc.hp <= damage) Prison.noise();
     if (npc.police) {
       Wanted.crime(npc.assaulted ? 2 : 10, npc.body.x, { loud: true, what: 'officer' });
       if (npc.hp <= damage) Wanted.crime(15, npc.body.x, { loud: true, what: 'officer' });
@@ -1192,13 +1230,16 @@ const NPCs = (() => {
       const [money, x, y] = message.cash;
       dropCash({ money: Math.max(0, Math.min(1000, Math.round(money))), body: { x, y, inShop: null } });
     }
+    if (finite(message.keys)) Prison.dropKeys(message.keys[0], message.keys[1]);
     if (!thePlayer || hero.down > 0) return;
     const { hurt, pvp, dart } = message;
     for (const blow of [hurt, pvp]) {
       if (Array.isArray(blow) && finite(blow.slice(0, 2))) struck(thePlayer, Math.max(0, Math.min(60, blow[0])), blow[1], Boolean(blow[2]));
     }
     if (finite(dart)) darted(thePlayer, Boolean(dart[0]), dart[1]);
-    if (message.arrest && !Prison.serving) arrest(thePlayer, { warder: false });
+    // 2: a guard caught you, so back to your cell. 1: the police take you in.
+    if (message.arrest === 2) { if (Prison.serving) arrest(thePlayer, { warder: true }); }
+    else if (message.arrest && !Prison.serving) arrest(thePlayer, { warder: false });
   }
 
   // Host: something a guest did to the shared people. Nothing they send is taken on trust.
@@ -1223,7 +1264,7 @@ const NPCs = (() => {
       }
     } else if (Array.isArray(hit)) {
       const [id, kind, might] = hit;
-      const npc = people.find(n => n.id === id && !n.warder && n.mood !== 'out');
+      const npc = people.find(n => n.id === id && n.mood !== 'out');
       if (npc && Object.prototype.hasOwnProperty.call(ATTACKS, kind) && near(npc.body.x, 150) && often('hit', 200)) {
         hitNpc(npc, guest, { kind }, { id: guest.id, might: might > 1 ? 1.5 : 1 });
       }
@@ -1458,7 +1499,7 @@ const NPCs = (() => {
   return {
     reset, update, stream, draw, near, crashSite, takeEvents, shout,
     explode, spawnCivilian, hurtPlayer, say, dispatchOfficer,
-    snapshot, sync, dartSnapshot, syncDarts, fromHost, fromGuest,
+    adopt, snapshot, sync, dartSnapshot, syncDarts, fromHost, fromGuest,
     dispatchedCount: () => people.filter(n => n.dispatched && n.mood !== 'out').length,
     bodies: () => people.map(n => n.body),
     earn(amount) { hero.money += amount; },

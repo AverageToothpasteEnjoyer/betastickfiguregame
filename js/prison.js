@@ -105,6 +105,17 @@ const Prison = (() => {
     fadeText = 'BACK IN YOUR CELL';
   }
 
+  // Dying ends your sentence: you wake up at home a free person, and stay there.
+  function pardon() {
+    if (!serving && !hasKeys && !alarm) return;
+    serving = false;
+    left = 0;
+    hasKeys = false;
+    keys = [];
+    alarm = 0;
+    repairDoors();
+  }
+
   // Time served: let out through the front gate.
   function release(player) {
     serving = false;
@@ -190,7 +201,8 @@ const Prison = (() => {
   const noise = () => { alarm = NOISE_TIME; };
 
   // Guards go hunting while the alarm is up and you are in or near the compound.
-  const alerted = (player, here) => Boolean(zone) && here && alarm > 0 && Math.abs(World.dx(zone.x0 + SIZE / 2, player.x)) < 1100;
+  // `ringing` is whether that player's alarm is up: each player has their own.
+  const alerted = (player, here, ringing = alarm > 0) => Boolean(zone) && here && ringing && Math.abs(World.dx(zone.x0 + SIZE / 2, player.x)) < 1100;
 
   // Where a guard may stroll, given where he starts: yard, lobby or mess hall.
   function boundsFor(home) {
@@ -470,11 +482,12 @@ const Prison = (() => {
   }
 
   return {
-    reset, update, lock, recapture, release, hitDoor, nearDoor, unlock, dropKeys, noise, alerted,
+    reset, update, lock, recapture, release, pardon, hitDoor, nearDoor, unlock, dropKeys, noise, alerted,
     contains, inCell, boundsFor, guardHomes, keepInside, drawBack, drawFront,
     get exists() { return Boolean(zone); },
     get barriers() { return barriers; },
     get serving() { return serving; },
+    get alarmed() { return alarm > 0; },
     get sentence() { return Math.max(0, Math.ceil(left)); },
     get hasKeys() { return hasKeys; },
     get fade() { return fade; },
