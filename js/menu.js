@@ -1,0 +1,231 @@
+// Title screen, map choice and multiplayer lobbies.
+// Calls back into main.js when the game should start or stop.
+const Menu = (() => {
+  const SAVE_KEY = 'kravix.game';
+  const $ = id => document.getElementById(id);
+  let paused = false;
+
+  // The three maps. Each one is the same every time you play it.
+  const MAPS = [
+    {
+      id: 'stickland', name: 'Stickland',
+      blurb: 'Green and sunny, with a bit of everything: a city, suburbs, farms, forest, desert, an airport and a prison. Rolling hills.',
+      settings: { area: 'mixed', size: 'large', terrain: 'hills', theme: 'day', density: 'medium', seed: 1 },
+    },
+    {
+      id: 'frostbite', name: 'Frostbite',
+      blurb: 'A snowy mountain resort: cabins, a ski lodge, ski lifts and frozen forest. It is icy, so everything slides, and it is quiet.',
+      settings: { area: 'frostbite', size: 'large', terrain: 'mountains', theme: 'frost', density: 'medium', seed: 2 },
+    },
+    {
+      id: 'harbor', name: 'Port Stick',
+      blurb: 'A busy industrial harbor: skyscrapers, shipping containers, cranes, factories and ships on the water. Packed with traffic.',
+      settings: { area: 'harbor', size: 'medium', terrain: 'flat', theme: 'haze', density: 'high', seed: 3 },
+    },
+  ];
+
+  // Saving can fail (private browsing, blocked storage); the game works anyway.
+  function load() {
+    const fallback = { map: MAPS[0].id, npcs: true, police: true, difficulty: 'easy' };
+    try {
+      const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
+      return {
+        map: MAPS.some(m => m.id === saved?.map) ? saved.map : fallback.map,
+        npcs: saved?.npcs !== false,
+        police: saved?.police !== false,
+        difficulty: ['veryeasy', 'easy', 'medium', 'hard', 'impossible'].includes(saved?.difficulty) ? saved.difficulty : fallback.difficulty,
+      };
+    } catch { return fallback; }
+  }
+  function save(state) {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch { /* not saved */ }
+  }
+
+  function show(name) {
+    for (const screen of document.querySelectorAll('.screen')) screen.hidden = screen.id !== name;
+    $('hud').hidden = name !== null;
+  }
+
+  function init({ onMapChange, onPlay, onQuit }) {
+    let state = load();
+    let playing = false;
+    let online = false;   // playing in a lobby, on its map and rules
+
+    function apply(changes) {
+      state = { ...state, ...changes };
+      save(state);
+      const map = MAPS.find(m => m.id === state.map);
+      World.configure(map.settings);
+      Rules.npcs = state.npcs;
+      Rules.police = state.police;
+      Rules.difficulty = state.difficulty;
+      $('difficulty').hidden = !state.police;
+      for (const button of document.querySelectorAll('[data-difficulty]')) {
+        button.setAttribute('aria-pressed', button.dataset.difficulty === state.difficulty);
+      }
+      for (const card of document.querySelectorAll('[data-map]')) {
+        card.setAttribute('aria-pressed', card.dataset.map === state.map);
+      }
+      $('toggle-npcs').textContent = `People: ${state.npcs ? 'On' : 'Off'}`;
+      $('toggle-npcs').setAttribute('aria-pressed', state.npcs);
+      $('toggle-police').textContent = `Police: ${state.police ? 'On' : 'Off'}`;
+      $('toggle-police').setAttribute('aria-pressed', state.police);
+      onMapChange();
+    }
+
+    // One card per map, with a picture of the whole map on it.
+    for (const map of MAPS) {
+      const card = document.createElement('button');
+      card.className = 'map-card';
+      card.dataset.map = map.id;
+      card.innerHTML = `<canvas width="460" height="130"></canvas><b>${map.name}</b><span>${map.blurb}</span>`;
+      card.onclick = () => apply({ map: map.id });
+      $('maps').append(card);
+      World.configure(map.settings);
+      World.drawPreview(card.querySelector('canvas'));
+    }
+    $('toggle-npcs').onclick = () => apply({ npcs: !state.npcs });
+    $('toggle-police').onclick = () => apply({ police: !state.police });
+    for (const button of document.querySelectorAll('[data-difficulty]')) {
+      button.onclick = () => apply({ difficulty: button.dataset.difficulty });
+    }
+
+    function setPaused(value) {
+      paused = value;
+      $('pause').hidden = !value;
+      Input.setActive(!value);
+    }
+    $('resume').onclick = () => setPaused(false);
+    $('pause-quit').onclick = () => toMainMenu();
+
+    function toMainMenu() {
+      const wasOnline = online;
+      online = false;
+      Net.leave();
+      playing = false;
+      paused = false;
+      $('pause').hidden = true;
+      $('pause-title').textContent = 'Paused';
+      show('main-menu');
+      onQuit();
+      if (wasOnline) apply({});   // back to your own map and settings
+    }
+
+    function start() {
+      playing = true;
+      paused = false;
+      document.activeElement.blur();   // so Space jumps instead of pressing a button
+      show(null);
+      onPlay();
+    }
+
+    // ---- multiplayer
+
+    let busy = false;
+    const status = text => { $('mp-status').textContent = text; };
+
+    // One server request at a time, with any problem shown under the form.
+    async function attempt(message, work) {
+      if (busy) return;
+      busy = true;
+      status(message);
+      try {
+        await work();
+      } catch (error) {
+        if (error.message !== 'Cancelled') status(error.message);
+        showAccount();
+      }
+      busy = false;
+    }
+
+    function showAccount() {
+      $('mp-login').hidden = Boolean(Net.username);
+      $('mp-lobbies').hidden = !Net.username;
+      $('mp-name').textContent = Net.username ?? '';
+    }
+
+    async function refresh() {
+      const lobbies = await Net.lobbies();
+      $('mp-list').replaceChildren(...lobbies.map(lobby => {
+        const button = document.createElement('button');
+        const map = MAPS.find(m => m.id === lobby.map);
+        // textContent: lobby names are written by other people.
+        for (const text of [lobby.name, `${map?.name ?? lobby.map} · ${lobby.players}/${lobby.max}`]) {
+          button.append(Object.assign(document.createElement('span'), { textContent: text }));
+        }
+        button.append(Chat.bars(lobby.estimate, ' (estimate)'));
+        button.disabled = !map || lobby.players >= lobby.max;
+        button.onclick = () => attempt('Joining…', async () => enter(await Net.join(lobby.id)));
+        return button;
+      }));
+      status(lobbies.length ? '' : 'No open lobbies yet. Host one!');
+    }
+
+    // Everyone in a lobby plays its map with its rules; your saved choices are left alone.
+    function enter(lobby) {
+      online = true;
+      World.configure(MAPS.find(m => m.id === lobby.map).settings);
+      Object.assign(Rules, lobby.rules);
+      status('');
+      $('pause-title').textContent = 'Menu (the game keeps running)';
+      start();
+    }
+
+    for (const map of MAPS) $('mp-map').add(new Option(map.name, map.id));
+    $('mp-login').onsubmit = e => {
+      e.preventDefault();
+      const register = e.submitter?.value === 'register';
+      attempt(register ? 'Creating your account…' : 'Logging in…', async () => {
+        await (register ? Net.register : Net.login)($('mp-user').value.trim(), $('mp-pass').value);
+        $('mp-pass').value = '';
+        showAccount();
+        await refresh();
+      });
+    };
+    $('mp-create').onsubmit = e => {
+      e.preventDefault();
+      attempt('Creating the lobby…', async () => {
+        const rules = { npcs: state.npcs, police: state.police, difficulty: state.difficulty };
+        enter(await Net.host($('mp-title').value, $('mp-map').value, rules));
+      });
+    };
+    $('mp-refresh').onclick = () => attempt('Loading…', refresh);
+    $('mp-logout').onclick = () => { Net.logout(); status(''); showAccount(); };
+    Net.onClosed = reason => {
+      toMainMenu();
+      show('multiplayer-menu');
+      status(reason);
+    };
+
+    // Leaving the multiplayer screen gives up on a join that is still connecting.
+    function back() {
+      Net.leave();
+      show('main-menu');
+    }
+
+    $('singleplayer').onclick = () => show('map-editor');
+    $('multiplayer').onclick = () => {
+      show('multiplayer-menu');
+      showAccount();
+      status('');
+      if (Net.username) attempt('Loading…', refresh);
+    };
+    $('play').onclick = start;
+    for (const button of document.querySelectorAll('.back')) button.onclick = back;
+    $('quit').onclick = () => {
+      $('quit').blur();   // so Space doesn't press it again
+      setPaused(!paused);
+    };
+
+    addEventListener('keydown', e => {
+      if (e.code !== 'Escape') return;
+      if (playing) setPaused(!paused);
+      else back();
+    });
+
+    apply({});
+    show('main-menu');
+  }
+
+  return { init, MAPS, get paused() { return paused; } };
+})();
