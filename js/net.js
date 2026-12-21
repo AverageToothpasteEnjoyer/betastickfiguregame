@@ -33,6 +33,20 @@ const Net = (() => {
     return performance.now() - start;
   }
 
+  // How many people are playing right now, or null if the server cannot be reached.
+  async function online() {
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), 8000);
+    try {
+      const data = await (await fetch(CONFIG.server + '/', { signal: stop.signal })).json();
+      return Number.isInteger(data.players) ? data.players : null;   // an older server does not say
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   async function request(path, body) {
     let response;
     try {
@@ -513,6 +527,7 @@ const Net = (() => {
     set onChat(handler) { onChat = handler; },
     get id() { return myId; },
     get isHost() { return Boolean(session?.isHost); },
+    online,
     register: signIn('/api/register'),
     login: signIn('/api/login'),
     logout, lobbies, leave, send, players,

@@ -30,6 +30,14 @@ h1 {
 .tagline { margin: 0 0 26px; font-weight: bold; font-size: clamp(14px, 2.6vw, 21px); color: #fff; text-shadow: 0 2px 0 #111, 0 0 10px rgba(0, 0, 0, 0.7); }
 h2 { margin: 0 0 16px; font-size: 30px; }
 h2::after { content: ''; display: block; width: 56px; height: 7px; margin: 8px auto 0; background: #ffd23f; border: 2px solid #111; border-radius: 5px; }
+.online {
+  display: inline-block; margin: 14px 0 0; padding: 4px 14px 4px 12px; font-weight: bold; font-size: 15px; color: #fff;
+  background: rgba(15, 20, 40, 0.8); border: 2px solid #111; border-radius: 999px; box-shadow: 0 3px 0 #111;
+}
+.online::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 6px #4ade80; vertical-align: middle; }
+.online.off { color: #cbd5e1; }
+.online.off::before { background: #94a3b8; box-shadow: none; }
+#multiplayer-menu h2 + .online { margin: -6px 0 12px; }
 h3 { margin: 16px 0 6px; font-size: 16px; text-align: left; }
 
 button {

@@ -119,6 +119,21 @@ const Menu = (() => {
       onPlay();
     }
 
+    // ---- how many people are playing, shown on the title screen and the multiplayer screen
+
+    async function showOnline() {
+      if ($('main-menu').hidden && $('multiplayer-menu').hidden) return;   // nobody is looking
+      const count = await Net.online();
+      for (const pill of document.querySelectorAll('.online')) {
+        pill.hidden = count === null && !pill.dataset.seen;
+        pill.classList.toggle('off', count === null);
+        pill.textContent = count === null ? 'Server waking up…' : count === 0 ? 'No one playing yet' : `${count} playing now`;
+        if (count !== null) pill.dataset.seen = '1';
+      }
+    }
+    setInterval(showOnline, 15000);
+    showOnline();
+
     // ---- multiplayer
 
     let busy = false;
@@ -243,12 +258,14 @@ const Menu = (() => {
     $('singleplayer').onclick = () => show('map-editor');
     $('multiplayer').onclick = () => {
       show('multiplayer-menu');
+      showOnline();
       showAccount();
       status('');
       if (Net.username) attempt('Loading…', refresh);
     };
     $('play').onclick = start;
     for (const button of document.querySelectorAll('.back')) button.onclick = back;
+    document.querySelectorAll('.back').forEach(button => button.addEventListener('click', showOnline));
     $('quit').onclick = () => {
       $('quit').blur();   // so Space doesn't press it again
       setPaused(!paused);
