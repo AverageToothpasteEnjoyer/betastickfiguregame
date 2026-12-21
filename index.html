@@ -12,6 +12,7 @@
   <section class="screen" id="main-menu">
     <div class="panel">
       <h1>KRAVIX <span class="beta">BETA</span></h1>
+      <p class="tagline">Wreck the town. Outrun the cops. Try not to get caught.</p>
       <button class="big primary" id="singleplayer">Singleplayer</button>
       <button class="big" id="multiplayer">Multiplayer</button>
     </div>
@@ -48,18 +49,30 @@
   <section class="screen" id="multiplayer-menu" hidden>
     <div class="panel">
       <h2>Multiplayer</h2>
-      <form id="mp-login">
-        <input id="mp-user" placeholder="Username" maxlength="20" autocomplete="username" required>
-        <input id="mp-pass" type="password" placeholder="Password" maxlength="128" autocomplete="current-password" required>
-        <div class="actions">
-          <button class="primary" value="login">Log in</button>
-          <button value="register">Create account</button>
+
+      <div id="mp-login">
+        <div class="tabs" role="tablist">
+          <button type="button" role="tab" id="mp-tab-login" aria-selected="true">I have an account</button>
+          <button type="button" role="tab" id="mp-tab-register" aria-selected="false">I'm new</button>
         </div>
-      </form>
+        <form id="mp-form">
+          <p class="lead" id="mp-lead"></p>
+          <label>Username <input id="mp-user" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+          <label>Password <input id="mp-pass" type="password" maxlength="128" autocomplete="current-password" required></label>
+          <label id="mp-pass2-row" hidden>Type the password again <input id="mp-pass2" type="password" maxlength="128" autocomplete="new-password"></label>
+          <p class="hint" id="mp-hint" hidden>Username: 3 to 20 letters, numbers or _<br>Password: at least 8 characters</p>
+          <label class="check"><input type="checkbox" id="mp-show"> Show password</label>
+          <button class="primary" id="mp-submit"></button>
+        </form>
+        <p class="note">An account is only for multiplayer. Singleplayer needs none. The server sleeps when nobody is playing, so the first try can take up to a minute.</p>
+      </div>
+
       <div id="mp-lobbies" hidden>
-        <p>Signed in as <b id="mp-name"></b> <button id="mp-logout">Log out</button></p>
+        <p class="who">Signed in as <b id="mp-name"></b> <button id="mp-logout" class="small">Log out</button></p>
+        <h3>Join a game</h3>
         <div id="mp-list"></div>
-        <button id="mp-refresh">Refresh</button>
+        <button id="mp-refresh" class="small">Refresh list</button>
+        <h3>Or host your own</h3>
         <form id="mp-create">
           <input id="mp-title" placeholder="Lobby name" maxlength="40">
           <select id="mp-map" aria-label="Map"></select>
@@ -67,6 +80,7 @@
         </form>
         <p class="note">People, police and difficulty follow your singleplayer settings.</p>
       </div>
+
       <p id="mp-status" role="status"></p>
       <div class="actions"><button class="back">Back</button></div>
     </div>

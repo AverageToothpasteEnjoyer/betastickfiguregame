@@ -122,7 +122,11 @@ const Menu = (() => {
     // ---- multiplayer
 
     let busy = false;
-    const status = text => { $('mp-status').textContent = text; };
+    // `bad` marks a problem, which is shown in red.
+    const status = (text, bad = false) => {
+      $('mp-status').textContent = text;
+      $('mp-status').classList.toggle('bad', bad && Boolean(text));
+    };
 
     // One server request at a time, with any problem shown under the form.
     async function attempt(message, work) {
@@ -132,7 +136,7 @@ const Menu = (() => {
       try {
         await work();
       } catch (error) {
-        if (error.message !== 'Cancelled') status(error.message);
+        if (error.message !== 'Cancelled') status(error.message, true);
         showAccount();
       }
       busy = false;
@@ -172,12 +176,45 @@ const Menu = (() => {
     }
 
     for (const map of MAPS) $('mp-map').add(new Option(map.name, map.id));
-    $('mp-login').onsubmit = e => {
+
+    // Logging in and making an account are two tabs, so it is clear which one you are doing.
+    let isNew = false;
+    function setMode(makeNew) {
+      isNew = makeNew;
+      $('mp-tab-login').setAttribute('aria-selected', !isNew);
+      $('mp-tab-register').setAttribute('aria-selected', isNew);
+      $('mp-pass2-row').hidden = $('mp-hint').hidden = !isNew;
+      $('mp-pass2').required = isNew;
+      $('mp-pass').autocomplete = isNew ? 'new-password' : 'current-password';
+      $('mp-lead').textContent = isNew ? 'Make an account. It is free, and takes a few seconds.' : 'Welcome back! Log in to see the open games.';
+      $('mp-submit').textContent = isNew ? 'Create my account' : 'Log in';
+      status('');
+    }
+    $('mp-tab-login').onclick = () => setMode(false);
+    $('mp-tab-register').onclick = () => setMode(true);
+    $('mp-show').onchange = () => {
+      for (const id of ['mp-pass', 'mp-pass2']) $(id).type = $('mp-show').checked ? 'text' : 'password';
+    };
+    setMode(false);
+
+    $('mp-form').onsubmit = e => {
       e.preventDefault();
-      const register = e.submitter?.value === 'register';
-      attempt(register ? 'Creating your account…' : 'Logging in…', async () => {
-        await (register ? Net.register : Net.login)($('mp-user').value.trim(), $('mp-pass').value);
-        $('mp-pass').value = '';
+      const name = $('mp-user').value.trim(), password = $('mp-pass').value;
+      if (isNew) {
+        // Checked here first, with plain words, before bothering the server.
+        if (!/^\w{3,20}$/.test(name)) return status('Usernames are 3 to 20 letters, numbers or _ (no spaces).', true);
+        if (password.length < 8) return status('Passwords need at least 8 characters.', true);
+        if (password !== $('mp-pass2').value) return status('The two passwords are not the same.', true);
+      }
+      attempt(isNew ? 'Creating your account…' : 'Logging in…', async () => {
+        try {
+          await (isNew ? Net.register : Net.login)(name, password);
+        } catch (error) {
+          if (isNew && error.message === 'That username is taken') throw new Error('That username is taken. Try another one.');
+          if (!isNew && error.message === 'Wrong username or password') throw new Error('Wrong username or password. New here? Pick "I\'m new" above.');
+          throw error;
+        }
+        $('mp-pass').value = $('mp-pass2').value = '';
         showAccount();
         await refresh();
       });
@@ -194,7 +231,7 @@ const Menu = (() => {
     Net.onClosed = reason => {
       toMainMenu();
       show('multiplayer-menu');
-      status(reason);
+      status(reason, true);
     };
 
     // Leaving the multiplayer screen gives up on a join that is still connecting.
