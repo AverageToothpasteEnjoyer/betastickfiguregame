@@ -198,7 +198,9 @@ const Menu = (() => {
       button.onclick = work;
       return button;
     }
-    const friendDo = (action, name) => attempt('Working…', async () => { renderFriends(await Net.friendAct(action, name)); status(''); });
+    // A list fetched before you pressed a button must not overwrite what the button just did.
+    let friendGen = 0;
+    const friendDo = (action, name) => attempt('Working…', async () => { const data = await Net.friendAct(action, name); friendGen++; renderFriends(data); status(''); });
 
     function renderFriends(data) {
       const waiting = data.incoming.length;
@@ -227,7 +229,9 @@ const Menu = (() => {
     async function refreshFriends(show = true) {
       if (!Net.username) return;
       try {
-        renderFriends(await Net.friends());
+        const gen = ++friendGen;
+        const data = await Net.friends();
+        if (gen === friendGen) renderFriends(data);
       } catch (error) {
         if (show) status(error.message, true);
         showAccount();
@@ -241,6 +245,7 @@ const Menu = (() => {
       const name = $('friend-name').value.trim();
       attempt('Sending…', async () => {
         const before = await Net.friendAct('add', name);
+        friendGen++;
         $('friend-name').value = '';
         renderFriends(before);
         const nowFriends = before.friends.some(f => f.name.toLowerCase() === name.toLowerCase());
