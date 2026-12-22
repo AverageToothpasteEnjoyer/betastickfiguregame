@@ -50,16 +50,24 @@ const Net = (() => {
   async function request(path, body) {
     let response;
     try {
+      const headers = account ? { Authorization: account.token } : {};
       response = await fetch(CONFIG.server + path, body
-        ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
-        : undefined);
+        ? { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+        : { headers });
     } catch {
       throw new Error('Cannot reach the server. It may still be waking up: try again.');
     }
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || 'The server said no (' + response.status + ')');
+    if (!response.ok) {
+      if (response.status === 401 && path === '/api/friends') remember(null);   // the login has run out
+      throw new Error(data.error || 'The server said no (' + response.status + ')');
+    }
     return data;
   }
+
+  // Friends live on the server with your account.
+  const friends = () => request('/api/friends');
+  const friendAct = (action, name) => request('/api/friends', { action, name });
 
   const signIn = path => async (username, password) => remember(await request(path, { username, password }));
   async function lobbies() {
@@ -527,7 +535,7 @@ const Net = (() => {
     set onChat(handler) { onChat = handler; },
     get id() { return myId; },
     get isHost() { return Boolean(session?.isHost); },
-    online,
+    online, friends, friendAct,
     register: signIn('/api/register'),
     login: signIn('/api/login'),
     logout, lobbies, leave, send, players,

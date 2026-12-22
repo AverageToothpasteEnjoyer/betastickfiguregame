@@ -26,6 +26,7 @@ const Chat = (() => {
   }
 
   function open() {
+    $('chat').hidden = false;   // it can take a moment to appear after joining
     $('chat').classList.add('typing');
     $('chat-input').hidden = false;
     $('chat-input').focus();
@@ -44,7 +45,8 @@ const Chat = (() => {
   function init() {
     Net.onChat = add;
     addEventListener('keydown', e => {
-      if (e.key !== 'Enter' && e.code !== 'Enter' || e.repeat || !Net.active || Menu.paused || !$('chat-input').hidden) return;
+      const opens = e.key === 'Enter' || e.code === 'Enter' || e.code === 'KeyT';
+      if (!opens || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !Net.active || Menu.paused || !$('chat-input').hidden) return;
       e.preventDefault();
       open();
     });

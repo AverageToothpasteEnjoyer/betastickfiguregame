@@ -69,6 +69,54 @@ const CarModels = (() => {
       top: [[0, .28], [0, .56], [.01, .68, .12, .69], [.34, 1.05, .52, 1], [.66, .96, .77, .65], [.95, .55, .99, .44], [1, .36, 1, .22]],
       glass: [[[.24, .70], [.38, .97, .52, .93], [.52, .68]], [[.54, .68], [.54, .93], [.65, .91, .74, .65]]],
     },
+    modelS: {
+      sill: .20, rim: 'aero', doors: [.33, .50, .68], seat: [.57, .75], head: [.93, .46, .055, .05], tail: [.006, .58, .06, .05],
+      top: [[0, .28], [0, .58], [.02, .70, .14, .70], [.30, 1.02, .46, 1], [.62, 1, .76, .65], [.95, .55, .99, .44], [1, .36, 1, .22]],
+      glass: [[[.22, .71], [.32, .95, .47, .93], [.47, .69]], [[.50, .69], [.50, .93], [.62, .92, .71, .66]]],
+    },
+    cybertruck: {
+      sill: .26, rim: 'aero', doors: [.40, .70], seat: [.56, .76], head: [.95, .52, .045, .04], tail: [.003, .62, .03, .04],
+      top: [[0, .30], [0, .66], [.20, .70], [.52, 1], [.60, 1], [1, .56], [1, .30]],
+      glass: [[[.44, .75], [.54, .94], [.60, .94], [.78, .75]]],
+      crease: [.04, .46, .96, .46],
+    },
+    camry: {
+      sill: .21, rim: 'spoke', doors: [.34, .52, .70], seat: [.58, .76], head: [.93, .50, .06, .07], tail: [.005, .58, .06, .07],
+      top: [[0, .28], [0, .58], [.02, .67, .12, .68], [.24, .69], [.35, .99, .50, 1], [.62, 1, .74, .67], [.94, .60, .99, .49], [1, .40, 1, .26]],
+      glass: [[[.28, .69], [.36, .93, .50, .93], [.50, .69]], [[.53, .69], [.53, .93], [.64, .92, .71, .67]]],
+      crease: [.05, .50, .95, .46],
+    },
+    prius: {
+      sill: .21, rim: 'aero', doors: [.34, .52, .70], seat: [.56, .76], head: [.93, .48, .06, .06], tail: [.004, .62, .03, .12],
+      top: [[0, .28], [0, .60], [.03, .80, .14, .90], [.30, 1.03, .46, 1], [.64, .98, .76, .66], [.95, .56, .99, .46], [1, .38, 1, .24]],
+      glass: [[[.17, .78], [.25, .94, .42, .93], [.42, .70]], [[.45, .70], [.45, .93], [.58, .92, .69, .66]]],
+    },
+    rav4: {
+      sill: .23, rim: 'spoke', doors: [.33, .58], seat: [.56, .77], head: [.94, .50, .05, .08], tail: [.004, .60, .025, .16],
+      top: [[0, .27], [0, .84], [.02, .98, .10, 1], [.58, 1], [.66, .99, .76, .68], [.95, .62, 1, .54], [1, .40], [1, .24]],
+      glass: [[[.07, .70], [.09, .92], [.30, .92], [.31, .70]], [[.34, .70], [.34, .92], [.56, .92], [.66, .70]]],
+      rails: [.12, .56],
+    },
+    tacoma: {
+      ...{
+      sill: .28, rim: 'chunky', doors: [.42, .56, .70], seat: [.63, .78], head: [.955, .50, .04, .09], tail: [.003, .46, .022, .14],
+      top: [[0, .32], [0, .65], [.37, .65], [.39, .66], [.41, .96], [.42, 1, .47, 1], [.64, 1], [.69, .99, .77, .70], [.97, .66], [1, .62], [1, .30]],
+      glass: [[[.43, .70], [.44, .93], [.55, .93], [.55, .70]], [[.58, .70], [.58, .93], [.66, .93], [.74, .70]]],
+      bed: true, grille: true,
+      },
+    },
+    supra: {
+      sill: .21, rim: 'star', doors: [.40, .66], seat: [.55, .75], head: [.92, .48, .06, .06], tail: [.004, .60, .05, .05],
+      top: [[0, .30], [0, .62], [.04, .70], [.20, .70], [.34, .86, .45, .98], [.55, 1.02, .62, .96], [.76, .68], [.92, .62, .98, .54], [1, .44, 1, .26]],
+      glass: [[[.36, .74], [.46, .93, .58, .92], [.70, .69]]],
+      crease: [.08, .46, .94, .50],
+    },
+    camaro: {
+      sill: .21, rim: 'star', doors: [.40, .66], seat: [.55, .75], head: [.92, .48, .06, .05], tail: [.004, .58, .04, .06],
+      top: [[0, .30], [0, .66], [.05, .72], [.22, .70], [.38, .84, .50, .97], [.58, 1, .66, .93], [.78, .68], [.92, .62, .98, .52], [1, .42, 1, .24]],
+      glass: [[[.38, .75], [.49, .92, .60, .90], [.72, .69]]],
+      crease: [.08, .46, .94, .50],
+    },
     '911': {
       sill: .22, rim: 'star', doors: [.41, .66], seat: [.55, .74], head: [.905, .50, .05, .10, true], tail: [.006, .55, .08, .05],
       top: [[0, .30], [0, .50], [.03, .66], [.20, .70, .38, .94], [.50, 1.04, .62, .96], [.72, .72], [.86, .64, .93, .62], [1, .54, 1, .30]],
@@ -114,6 +162,14 @@ const CarModels = (() => {
     { id: 'tahoe',    maker: 'Chevrolet',  name: 'Tahoe',             L: 5.18, H: 1.93, r: .39, wheels: [.18, .80], top: 500, accel: 240, hp: 150, price: 800 },
     { id: 'mustang',  maker: 'Ford',       name: 'Mustang GT',      L: 4.78, H: 1.40, r: .34, wheels: [.19, .80], top: 720, accel: 400, hp: 110, price: 1400 },
     { id: 'model3',   maker: 'Tesla',      name: 'Model 3',         L: 4.69, H: 1.44, r: .33, wheels: [.20, .79], top: 650, accel: 420, hp: 110, price: 1800 },
+    { id: 'prius',    maker: 'Toyota',     name: 'Prius',           L: 4.60, H: 1.47, r: .31, wheels: [.20, .79], top: 480, accel: 240, hp: 100, price: 450 },
+    { id: 'camry',    maker: 'Toyota',     name: 'Camry',           L: 4.88, H: 1.45, r: .32, wheels: [.20, .79], top: 540, accel: 270, hp: 105, price: 480 },
+    { id: 'tacoma',   maker: 'Toyota',     name: 'Tacoma',          L: 5.39, H: 1.79, r: .38, wheels: [.19, .80], top: 510, accel: 250, hp: 135, price: 620 },
+    { id: 'rav4',     maker: 'Toyota',     name: 'RAV4',            L: 4.60, H: 1.69, r: .35, wheels: [.20, .79], top: 520, accel: 250, hp: 125, price: 700 },
+    { id: 'camaro',   maker: 'Chevrolet',  name: 'Camaro SS',       L: 4.78, H: 1.35, r: .34, wheels: [.19, .80], top: 730, accel: 410, hp: 115, price: 1500 },
+    { id: 'supra',    maker: 'Toyota',     name: 'GR Supra',        L: 4.38, H: 1.29, r: .33, wheels: [.19, .80], top: 770, accel: 460, hp: 105, price: 2600 },
+    { id: 'modelS',   maker: 'Tesla',      name: 'Model S',         L: 4.98, H: 1.44, r: .33, wheels: [.20, .79], top: 720, accel: 520, hp: 115, price: 2800 },
+    { id: 'cybertruck', maker: 'Tesla',    name: 'Cybertruck',      L: 5.68, H: 1.91, r: .40, wheels: [.19, .81], top: 700, accel: 480, hp: 170, price: 3000 },
     { id: '911',      maker: 'Porsche',    name: '911',            L: 4.52, H: 1.30, r: .33, wheels: [.19, .80], top: 800, accel: 480, hp: 105, price: 3500 },
     { id: '488',      maker: 'Ferrari',    name: '488 GTB',         L: 4.57, H: 1.21, r: .33, wheels: [.19, .80], top: 900, accel: 560, hp: 100, price: 6000 },
     { id: 'huracan',  maker: 'Lamborghini', name: 'Huracán',        L: 4.52, H: 1.17, r: .33, wheels: [.19, .80], top: 940, accel: 580, hp: 100, price: 6500 },
@@ -137,7 +193,7 @@ const CarModels = (() => {
 
   // Common models turn up more often on the road than supercars.
   const COMMON = [['corolla', 6], ['civic', 5], ['beetle', 2], ['mini', 3], ['transit', 2], ['f150', 3], ['wrangler', 2], ['tahoe', 2],
-    ['mustang', 1.5], ['model3', 1.5], ['taxi', 2], ['911', 0.4], ['488', 0.2], ['huracan', 0.2], ['bus', 0.5],
+    ['mustang', 1.5], ['model3', 1.5], ['modelS', 0.8], ['cybertruck', 0.4], ['camry', 4], ['prius', 3], ['rav4', 3], ['tacoma', 2], ['camaro', 1], ['supra', 0.6], ['taxi', 2], ['911', 0.4], ['488', 0.2], ['huracan', 0.2], ['bus', 0.5],
     ['pedal', 0.6], ['scooter19', 0.5], ['ebike30', 0.4], ['moped', 0.8], ['g4', 0.2], ['soleil', 0.2]];
 
   // Rim styles: [spokes, spoke width, rim size] (both as shares of the wheel radius).
@@ -376,11 +432,11 @@ const CarModels = (() => {
     }
 
     // Bumpers, grille, lamps and exhaust.
-    const bumper = paint(model.id === 'f150' || model.id === 'tahoe' || model.id === 'beetle' ? '#cfd3da' : '#2b2c31');
+    const bumper = paint(model.id === 'f150' || model.id === 'tacoma' || model.id === 'tahoe' || model.id === 'beetle' ? '#cfd3da' : '#2b2c31');
     box(.965, body.sill + .02, .045, .09, bumper);
     box(-.01, body.sill + .02, .045, .09, bumper);
     if (body.grille) for (let i = 0; i < 4; i++) stroke(1.2, paint('#1d1d20'), [.945 + i * .014, .40], [.945 + i * .014, .56]);
-    else if (['f150', 'tahoe', 'taxi', 'police', 'transit'].includes(model.id)) box(.975, .38, .025, .16, paint('#3a3d44'));
+    else if (['f150', 'tahoe', 'taxi', 'police', 'transit', 'rav4'].includes(model.id)) box(.975, .38, .025, .16, paint('#3a3d44'));
     const lamp = ([x, y, w, h, round], fill) => {
       ctx.beginPath();
       if (round) ctx.ellipse(px(x + w / 2), py(y + h / 2), (w * L) / 2, (h * H) / 2, 0, 0, Math.PI * 2);
@@ -393,7 +449,7 @@ const CarModels = (() => {
     };
     lamp(body.head, lights ? '#fff6b0' : paint('#e8ecf0'));
     lamp(body.tail, '#d6322e');
-    if (model.id !== 'model3') box(-.018, body.sill - .02, .03, .035, paint('#8a8f98'));
+    if (!['model3', 'modelS', 'cybertruck'].includes(model.id)) box(-.018, body.sill - .02, .03, .035, paint('#8a8f98'));
 
     // Roof furniture.
     if (model.police) {

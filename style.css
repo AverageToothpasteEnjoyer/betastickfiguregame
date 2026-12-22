@@ -101,7 +101,21 @@ button.big:active { transform: translateY(4px); box-shadow: 0 2px 0 #111; }
 .hint, .note { font-size: 13px; color: #555; }
 .note { margin: 12px 0 0; }
 #mp-submit { margin-top: 4px; padding: 11px; font-size: 18px; }
-.who { margin: 0; }
+.who { margin: 0 0 8px; }
+button.wide { width: 100%; padding: 9px; margin-top: 2px; }
+#friend-badge { display: inline-block; min-width: 1.3em; padding: 0 5px; border-radius: 999px; background: #e5484d; color: #fff; font-size: 13px; font-weight: bold; }
+#friends-menu .panel { width: min(460px, calc(100vw - 24px)); }
+#friend-add { display: flex; gap: 8px; }
+#friend-add input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 9px 12px; border: 2px solid #111; border-radius: 10px; }
+#friend-add input:focus-visible { outline: 3px solid #3b82f6; outline-offset: 1px; }
+.friends { display: flex; flex-direction: column; gap: 8px; max-height: 32vh; overflow: auto; padding: 2px 2px 4px; }
+.friend { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; text-align: left; background: #fff; border: 2px solid #111; border-radius: 10px; }
+.friend span { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; font-weight: bold; }
+.friend small { font-weight: normal; color: #666; }
+.friend.playing small { color: #15803d; }
+.friend button { flex: none; }
+#friend-status { min-height: 1.4em; margin: 10px 0 0; }
+#friend-status.bad { color: #b91c1c; font-weight: bold; }
 #mp-list { display: flex; flex-direction: column; gap: 8px; max-height: 40vh; overflow: auto; padding: 2px 2px 4px; margin-bottom: 8px; }
 #mp-list button { display: flex; justify-content: space-between; align-items: center; gap: 16px; text-align: left; }
 #mp-create { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }

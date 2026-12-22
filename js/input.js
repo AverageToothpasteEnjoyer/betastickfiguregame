@@ -6,7 +6,7 @@ const Input = (() => {
   let active = false;          // off in menus, so Space and arrows work normally there
 
   const JUMP_KEYS = ['Space', 'KeyW', 'ArrowUp'];
-  const GAME_KEYS = [...JUMP_KEYS, 'KeyA', 'KeyD', 'KeyS', 'KeyX', 'KeyF', 'KeyJ', 'KeyK', 'KeyY', 'KeyG', 'KeyE', 'KeyQ', 'KeyT', 'ArrowLeft', 'ArrowRight', 'ArrowDown'];
+  const GAME_KEYS = [...JUMP_KEYS, 'KeyA', 'KeyD', 'KeyS', 'KeyX', 'KeyF', 'KeyJ', 'KeyK', 'KeyY', 'KeyG', 'KeyE', 'KeyQ', 'KeyR', 'ArrowLeft', 'ArrowRight', 'ArrowDown'];
 
   addEventListener('keydown', e => {
     if (!active) return;
@@ -57,12 +57,12 @@ const Input = (() => {
         throttle: (held('ShiftLeft', 'ShiftRight') ? 1 : 0) - (held('Space') ? 1 : 0),   // planes: Shift / Space = more / less throttle
         pitch: (held('ArrowLeft') ? 1 : 0) - (held('ArrowRight') ? 1 : 0),   // planes: left / right arrow = nose up / down
         gear: pressed.has('KeyG'),
-        // Driving a car: Q clutch, up / down arrows shift (manual), T switches manual / automatic.
+        // Driving a car: Q clutch, up / down arrows shift (manual), R switches manual / automatic.
         handbrake: held('Space', 'KeyW'),
         clutch: held('KeyQ'),
         shiftUp: pressed.has('ArrowUp'),
         shiftDown: pressed.has('ArrowDown'),
-        trans: pressed.has('KeyT'),
+        trans: pressed.has('KeyR'),
         talk: pressed.has('KeyE'),
         punch: pressed.has('KeyX') || pressed.has('Click'),
         kick: pressed.has('KeyK') || pressed.has('KeyY'),

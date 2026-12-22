@@ -259,9 +259,9 @@ const Cars = (() => {
     const mph = Math.round(Math.abs(car.vx) * (m.bike ? 1 / 13.4 : 0.1864));
     if (m.bike) return { mph, text: `${mph} mph`, hint: 'A/D or ←/→ drive · Space brake · J get out · Esc menu' };
     const rpm = Math.round(900 + (car.rpm || 0) * 6600);
-    if (!car.manual) return { mph, text: `${mph} mph · AUTO D${car.gear || 1} · ${rpm} rpm`, hint: 'A/D or ←/→ drive · Space brake · T manual · J get out · Esc menu' };
+    if (!car.manual) return { mph, text: `${mph} mph · AUTO D${car.gear || 1} · ${rpm} rpm`, hint: 'A/D or ←/→ drive · Space brake · R manual · J get out · Esc menu' };
     const state = car.stalled ? ' · STALLED (hold Q)' : car.grind > 0 ? ' · hold Q to shift!' : '';
-    return { mph, text: `${mph} mph · MANUAL gear ${car.gear} · ${rpm} rpm${state}`, hint: 'A/D gas · hold Q clutch · ↑/↓ shift · Space brake · T auto · J get out' };
+    return { mph, text: `${mph} mph · MANUAL gear ${car.gear} · ${rpm} rpm${state}`, hint: 'A/D gas · hold Q clutch · ↑/↓ shift · Space brake · R auto · J get out' };
   }
 
   function drive(car, move, brake, dt, ctl = {}) {

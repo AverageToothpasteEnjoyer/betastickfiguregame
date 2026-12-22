@@ -71,6 +71,7 @@
 
       <div id="mp-lobbies" hidden>
         <p class="who">Signed in as <b id="mp-name"></b> <button id="mp-logout" class="small">Log out</button></p>
+        <button id="mp-friends" class="wide">Friends <span id="friend-badge" hidden></span></button>
         <h3>Join a game</h3>
         <div id="mp-list"></div>
         <button id="mp-refresh" class="small">Refresh list</button>
@@ -85,6 +86,28 @@
 
       <p id="mp-status" role="status"></p>
       <div class="actions"><button class="back">Back</button></div>
+    </div>
+  </section>
+
+  <section class="screen" id="friends-menu" hidden>
+    <div class="panel">
+      <h2>Friends</h2>
+      <form id="friend-add">
+        <input id="friend-name" placeholder="A friend's username" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+        <button class="primary">Add friend</button>
+      </form>
+      <div id="friend-requests" hidden>
+        <h3>Wants to be your friend</h3>
+        <div class="friends"></div>
+      </div>
+      <h3>Your friends</h3>
+      <div id="friend-list" class="friends"></div>
+      <div id="friend-sent" hidden>
+        <h3>Waiting for an answer</h3>
+        <div class="friends"></div>
+      </div>
+      <p id="friend-status" role="status"></p>
+      <div class="actions"><button id="friends-back">Back</button></div>
     </div>
   </section>
 
@@ -121,7 +144,7 @@
   <div id="chat" hidden>
     <div id="chat-log" aria-live="polite"></div>
     <input id="chat-input" maxlength="120" placeholder="Say something, then Enter" aria-label="Chat message" autocomplete="off" hidden>
-    <button id="chat-open" type="button">Click or press Enter to chat</button>
+    <button id="chat-open" type="button">Click, or press T or Enter, to chat</button>
   </div>
 
   <div id="report" hidden></div>

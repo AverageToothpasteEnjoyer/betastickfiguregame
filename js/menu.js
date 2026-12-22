@@ -139,8 +139,10 @@ const Menu = (() => {
     let busy = false;
     // `bad` marks a problem, which is shown in red.
     const status = (text, bad = false) => {
-      $('mp-status').textContent = text;
-      $('mp-status').classList.toggle('bad', bad && Boolean(text));
+      // The message goes on whichever screen you are looking at.
+      const line = $('friends-menu').hidden ? $('mp-status') : $('friend-status');
+      line.textContent = text;
+      line.classList.toggle('bad', bad && Boolean(text));
     };
 
     // One server request at a time, with any problem shown under the form.
@@ -153,6 +155,7 @@ const Menu = (() => {
       } catch (error) {
         if (error.message !== 'Cancelled') status(error.message, true);
         showAccount();
+        if (!Net.username && !$('friends-menu').hidden) show('multiplayer-menu');   // the login ran out
       }
       busy = false;
     }
@@ -178,7 +181,72 @@ const Menu = (() => {
         return button;
       }));
       status(lobbies.length ? '' : 'No open lobbies yet. Host one!');
+      refreshFriends(false);   // for the number on the Friends button
     }
+
+    // ---- friends
+
+    function friendRow(text, ...buttons) {
+      const row = document.createElement('div');
+      row.className = 'friend';
+      row.append(Object.assign(document.createElement('span'), { textContent: text }), ...buttons);
+      return row;
+    }
+    function friendButton(label, work, { primary = false, disabled = false } = {}) {
+      const button = Object.assign(document.createElement('button'), { textContent: label, disabled });
+      button.className = 'small' + (primary ? ' primary' : '');
+      button.onclick = work;
+      return button;
+    }
+    const friendDo = (action, name) => attempt('Working…', async () => { renderFriends(await Net.friendAct(action, name)); status(''); });
+
+    function renderFriends(data) {
+      const waiting = data.incoming.length;
+      $('friend-badge').hidden = !waiting;
+      $('friend-badge').textContent = waiting;
+      if ($('friends-menu').hidden) return;
+      $('friend-requests').hidden = !waiting;
+      $('friend-requests').querySelector('.friends').replaceChildren(...data.incoming.map(name => friendRow(name,
+        friendButton('Accept', () => friendDo('accept', name), { primary: true }), friendButton('Decline', () => friendDo('decline', name)))));
+      $('friend-list').replaceChildren(...(data.friends.length ? data.friends.map(friend => {
+        const lobby = friend.lobby, map = MAPS.find(m => m.id === lobby?.map);
+        const where = lobby ? `In a game: ${lobby.name} (${lobby.players}/${lobby.max})` : 'Not in a game';
+        const row = friendRow(friend.name,
+          ...(lobby ? [friendButton('Join', () => attempt('Joining…', async () => enter(await Net.join(lobby.id))), { primary: true, disabled: !map || lobby.players >= lobby.max })] : []),
+          friendButton('Remove', () => friendDo('remove', friend.name)));
+        const line = Object.assign(document.createElement('small'), { textContent: where });
+        row.firstChild.append(line);
+        row.classList.toggle('playing', Boolean(lobby));
+        return row;
+      }) : [Object.assign(document.createElement('p'), { className: 'hint', textContent: 'No friends yet. Add one by their username above.' })]));
+      $('friend-sent').hidden = !data.outgoing.length;
+      $('friend-sent').querySelector('.friends').replaceChildren(...data.outgoing.map(name => friendRow(name, friendButton('Cancel', () => friendDo('remove', name)))));
+    }
+
+    // `show`: also put the numbers on screen (otherwise only the badge on the Friends button).
+    async function refreshFriends(show = true) {
+      if (!Net.username) return;
+      try {
+        renderFriends(await Net.friends());
+      } catch (error) {
+        if (show) status(error.message, true);
+        showAccount();
+      }
+    }
+    setInterval(() => { if (!$('friends-menu').hidden && !busy) refreshFriends(); }, 10000);
+    $('mp-friends').onclick = () => { show('friends-menu'); status(''); refreshFriends(); };
+    $('friends-back').onclick = () => { show('multiplayer-menu'); status(''); showAccount(); if (Net.username) attempt('Loading…', refresh); };
+    $('friend-add').onsubmit = e => {
+      e.preventDefault();
+      const name = $('friend-name').value.trim();
+      attempt('Sending…', async () => {
+        const before = await Net.friendAct('add', name);
+        $('friend-name').value = '';
+        renderFriends(before);
+        const nowFriends = before.friends.some(f => f.name.toLowerCase() === name.toLowerCase());
+        status(nowFriends ? `You and ${name} are friends now!` : `Asked ${name}. They need to say yes.`);
+      });
+    };
 
     // Everyone in a lobby plays its map with its rules; your saved choices are left alone.
     function enter(lobby) {
@@ -274,6 +342,7 @@ const Menu = (() => {
     addEventListener('keydown', e => {
       if (e.code !== 'Escape') return;
       if (playing) setPaused(!paused);
+      else if (!$('friends-menu').hidden) $('friends-back').click();
       else back();
     });
 
