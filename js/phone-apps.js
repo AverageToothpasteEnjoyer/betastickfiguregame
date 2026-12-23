@@ -13,7 +13,6 @@
 
   // ================================================================== Messages
   const CONTACTS = {
-    mom: { name: 'Mom', face: '👩', hue: 330 },
     marty: { name: 'Marty (Stick Motors)', face: '🚗', hue: 265 },
     rosa: { name: 'Rosa', face: '🛒', hue: 140 },
     unknown: { name: 'Unknown number', face: '❓', hue: 0 },
@@ -31,11 +30,11 @@
   Phone.on('second', ctx => {
     const level = Wanted.level;
     if (level >= 3 && ready('news', 240)) {
-      say('mom', 'I just saw you on the NEWS?? Please tell me that is not you', [['It is not me', 'Funny, because it looks exactly like you.'], ['It is me', 'I am not angry, I am disappointed. And a little proud. Be safe.'], ['Gotta go mom', 'Call me when you are not being chased!!']]);
+      say('rosa', 'Is that you on the NEWS?? The shop is not hiding anybody. Stay safe!', [['It is not me', 'Funny, because it looks exactly like you.'], ['It is me', 'Wow. Please do not come in with the police behind you. Dev just mopped.'], ['Gotta go', 'Run faster!!']]);
     } else if (NPCs.health < 30 && !NPCs.dead && ready('hurt', 200)) {
-      say('mom', 'Honey you look hurt. Eat something?', [['I am fine', 'Eat a burger. I am serious.'], ['Send money', 'Absolutely not. Get a job.']]);
+      say('rosa', 'You look hurt. There is food in the basement. Eat something!', [['I am fine', 'Eat a burger. I am serious.'], ['On my way', 'Mind the stairs. They are the real workout.']]);
     } else if (NPCs.money < 10 && ready('broke', 300)) {
-      say('mom', 'You sound broke, honey. I am not sending money. Look for a job on your phone!', [['Fine', 'Stick Jobs. It is the briefcase. Love you.'], ['Ugh', 'Do not "ugh" your mother.']]);
+      say('marty', 'Heard you are short on cash. Stick Jobs is hiring, it is the briefcase on your phone. Even I do shifts.', [['Thanks Marty', 'Anytime. Then buy a car.'], ['Not for me', 'Suit yourself. The Supra will wait.']]);
     } else if (ready('spam', 280) && Math.random() < 0.5) {
       say('unknown', pick(['Your package could not be delivered. Tap here to pay a $1 fee.', 'You won a free cruise! Reply YES.', 'Hi, it is me. New number. Send gift cards.']), [['Ignore', null], ['Block', 'Number blocked. (You feel safer.)'], ['Reply YES', 'Congratulations! Your cruise is a rowing boat. Please bring a paddle.']]);
     } else if (ready('marty', 400) && Math.random() < 0.4) {
@@ -46,7 +45,7 @@
   });
   Phone.on('text', text => {
     if (/^Bought a/.test(text)) say('marty', 'Congrats on the new ride! Keep it out of the sea this time.', [['Thanks Marty', 'Anytime. Tell your friends.']]);
-    else if (/^BUSTED/.test(text)) say('mom', 'I got a call from the police station. We need to talk.', [['Sorry mom', 'We will talk when you are out.']]);
+    else if (/^BUSTED/.test(text)) say('marty', 'Heard you got arrested. I do not do bail. I do trade-ins.', [['Funny', 'Call me when you are out.']]);
   });
   Phone.on('reset', () => { threads = {}; pending = {}; cooldown = { news: Date.now() - 100000 }; });
 
@@ -54,7 +53,7 @@
     id: 'messages', name: 'Messages', icon: '💬', bg: 'linear-gradient(145deg, #4ade80, #15803d)',
     open(screen, P) {
       if (!Object.keys(threads).length) {
-        threads.mom = [{ me: false, text: 'Welcome to your first phone! Remember to call. Or text. Or exist.' }];
+        threads.rosa = [{ me: false, text: 'Welcome to your first phone! Remember to call. Or text. Or exist.' }];
         threads.marty = [{ me: false, text: 'Marty here from Stick Motors. Save my number, you will want it.' }];
       }
       let who = null;

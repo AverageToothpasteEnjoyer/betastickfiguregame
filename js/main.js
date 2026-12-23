@@ -8,6 +8,7 @@
   const wantedBox = document.getElementById('wanted');
   const coords = document.getElementById('coords');
   const fpsBox = document.getElementById('fps');
+  const pingBox = document.getElementById('ping');
   const prompt = document.getElementById('prompt');
   const flightPanel = document.getElementById('flight');
   const flight = Object.fromEntries(['throttle', 'throttleText', 'speed', 'speedText', 'stallMark', 'takeoffMark', 'altitude', 'climb', 'gear', 'warning']
@@ -66,6 +67,7 @@
     Aftermath.reset();
     Shop.reset();
     Inventory.reset();
+    Loot.reset();
     Phone.reset();
     Talk.close();
     shade = 0;
@@ -245,6 +247,7 @@
     else player.gun = null;
     if (!plane && !Cars.driving && !flew) Player.update(player, playing ? intent : demoIntent(), dt);
     const respawned = NPCs.update(player, playing && !plane, dt);
+    Loot.update(dt, player, playing && !plane && !NPCs.dead && !player.stun && !Cars.driving);
     if (playing) Phone.tick(dt, { player, plane });
     if (!Rules.frozen) Aftermath.update(dt, focus);
     Shop.update(dt, player);
@@ -533,6 +536,7 @@
     if (!inPrison) layer(cam => Prison.drawFront(ctx, cam, view, false));
     // From inside your house, people walking past outside are hidden behind its walls.
     const behindWalls = inHome ? x => Math.abs(World.dx(Home.x, x)) < Home.half + 24 : null;
+    if (!player.inShop) layer(cam => Loot.draw(ctx, cam, view, null));
     layer(cam => NPCs.draw(ctx, cam, view, false, behindWalls));   // people are behind the cars
     layer(cam => Cars.draw(ctx, cam, view));
     layer(cam => Others.draw(ctx, cam, view, 0));
@@ -560,6 +564,7 @@
     }
     if (player.inShop) {
       layer(cam => Shop.draw(ctx, cam, view, player));
+      layer(cam => Loot.draw(ctx, cam, view, player.building ? player.building.x : null));
       layer(cam => NPCs.draw(ctx, cam, view, false, null, player));
       if (!plane) layer(() => Player.draw(ctx, player));
     }
@@ -606,6 +611,14 @@
     fpsSince = now;
     setText(fpsBox, fps + " FPS");
     fpsBox.style.color = fps < 30 ? "#b3202a" : fps < 50 ? "#a15c00" : "";
+    // In a lobby, the ping goes beside it.
+    const lat = Net.active ? Net.latency() : null;
+    pingBox.hidden = !lat;
+    if (lat) {
+      setText(pingBox, lat.ms === null ? (lat.host ? 'Ping host' : 'Ping ...') : `Ping ${lat.ms} ms`);
+      pingBox.title = lat.host ? 'You are the host. This is the average ping of your guests.' : 'Ping: how long a message takes to reach the host and come back';
+      pingBox.style.color = lat.ms === null ? '' : lat.ms > 200 ? '#b3202a' : lat.ms > 100 ? '#a15c00' : '';
+    }
   }
 
   function frame(now) {

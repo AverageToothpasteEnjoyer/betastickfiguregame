@@ -382,13 +382,38 @@ const NPCs = (() => {
     return amount - absorbed;
   }
 
+  // Dying: everything you were carrying, and all your money, falls where you did. Go back for it.
+  let droppedAt = null;   // where, so an arrow can lead you back once you wake up
+  function dropEverything(player) {
+    const room = player.inShop && player.building ? player.building.x : null, ground = player.inShop ? player.floorY : null;
+    const stuff = Inventory.drain();
+    if (hero.might > 1) { stuff.push({ id: 'knuckles', n: 1 }); hero.might = 1; }
+    if (stuff.length) Loot.drop(stuff, player.x, player.y - 30, room, ground);
+    const money = hero.money;
+    if (money > 0) {
+      const bills = Math.min(6, 1 + Math.floor(money / 60));
+      for (let i = 0; i < bills; i++) {
+        cash.push({ x: player.x, y: player.y - 30, vx: rand(-120, 120), vy: rand(-340, -180), age: 0, keep: true, room, ground,
+          amount: Math.floor(money / bills) + (i === 0 ? money % bills : 0) });
+      }
+      hero.money = 0;
+      say(player.x, player.y - 90, `-$${money}`, '#e5484d');
+    }
+    if (stuff.length || money > 0) {
+      Inventory.say('You dropped your items and money where you fell');
+      droppedAt = player.x;
+    }
+  }
+
   // You are knocked out: the slate is wiped, and you wake up in bed.
   function killPlayer(player, fromX, shove = 260) {
     if (player.inCar) Cars.exit(player);
     stagger(player, fromX, shove, true);
     player.stun = Infinity;
+    const firstTime = hero.down <= 0;
     hero.down = 3;
     hero.armor = 0;
+    if (firstTime) { dropEverything(player); Phone.event('died'); }
     // Dying wipes the slate: no stars, the police stand down and forget you,
     // and so does everyone else.
     Wanted.clear();
@@ -1075,6 +1100,7 @@ const NPCs = (() => {
         hero.hp = 100;
         player.bruises = [];
         Home.wake(player);   // back in your own bed
+        if (droppedAt !== null) { Phone.setWaypoint(droppedAt, 'Your dropped stuff'); droppedAt = null; }
         respawned = true;
         if (lost) say(player.x, player.y - 90, `-$${lost}`, '#e5484d');
       }
@@ -1095,7 +1121,7 @@ const NPCs = (() => {
         bill.taken = true;
       }
     }
-    cash = cash.filter(bill => !bill.taken && bill.age < 90);
+    cash = cash.filter(bill => !bill.taken && bill.age < (bill.keep ? 600 : 90));   // yours, dropped when you died, stay longer
 
     updateBlood(dt);
     for (const t of texts) { t.age += dt; t.y -= 35 * dt; }

@@ -117,6 +117,27 @@ const Net = (() => {
     else post(session.control, { chat: text });
   }
 
+  // ---- the news, the same for everybody: the host publishes it
+  let onNews = () => {}, newsSource = () => [];
+  const NEWS_CATS = ['crash', 'crime', 'local', 'sport', 'weird', 'weather', 'money', 'top'];
+  const text = (v, n) => String(v ?? '').slice(0, n);
+  function cleanNews(a) {
+    if (!a || typeof a !== 'object' || !NEWS_CATS.includes(a.cat) || !Array.isArray(a.body)) return null;
+    return {
+      uid: text(a.uid, 24), at: Number.isFinite(a.at) ? a.at : Date.now(), cat: a.cat, head: text(a.head, 160),
+      body: a.body.slice(0, 6).map(p => text(p, 360)), by: text(a.by, 30), breaking: Boolean(a.breaking), ping: Boolean(a.ping),
+    };
+  }
+  // Host: send a story to every guest (and read it yourself). Guest: send it to the host, who does the same.
+  function shareNews(art) {
+    const s = session;
+    if (!s?.playing) return;
+    if (s.isHost) {
+      for (const guest of s.guests.values()) post(guest.control, { news: art });
+      onNews(art);
+    } else post(s.control, { news: art });
+  }
+
   function ping() {
     const s = session;
     if (!s?.playing) return;
@@ -125,6 +146,15 @@ const Net = (() => {
     else post(s.control, message);
   }
   setInterval(ping, 2000);
+
+  // How long a message takes to get to the host and back: yours as a guest, the average of your guests' as the host.
+  // null until the first measurement comes in.
+  const latency = () => {
+    if (!session?.playing) return null;
+    if (!session.isHost) return { ms: Number.isFinite(session.ms) ? Math.round(session.ms) : null, host: false };
+    const list = [...session.guests.values()].map(g => g.ms).filter(Number.isFinite);
+    return { ms: list.length ? Math.round(list.reduce((a, b) => a + b, 0) / list.length) : null, host: true, guests: session.guests.size };
+  };
 
   const connections = () => {
     if (!session?.playing) return [];
@@ -247,6 +277,11 @@ const Net = (() => {
         if (!message || s !== session) return;
         if (Number.isFinite(message.ping)) { post(channel, { pong: message.ping }); return; }
         if (Number.isFinite(message.pong)) { guest.ms = performance.now() - message.pong; return; }
+        if (message.news) {
+          const now = performance.now(), art = cleanNews(message.news);
+          if (art && art.uid && now - (guest.newsAt || 0) > 800) { guest.newsAt = now; shareNews(art); }
+          return;
+        }
         if (typeof message.chat === 'string') {
           const now = performance.now();
           const text = clip(message.chat);
@@ -261,6 +296,8 @@ const Net = (() => {
         if (s === session) announce(s, 'join', clip(name), id);
         // Tell the newcomer where everyone already is.
         if (s.mine) post(channel, { id: 0, name: account.username, state: s.mine });
+        // The news so far. Sent again a little later too, in case the newcomer's game was still starting up.
+        for (const delay of [0, 3000, 8000]) setTimeout(() => { if (s === session && guest.linked) post(channel, { newsBacklog: newsSource().slice(0, 8) }); }, delay);
         for (const [other, p] of players) if (other !== id) post(channel, { id: other, name: p.name, state: p.state });
       };
       channel.onclose = () => dropGuest(s, id);
@@ -312,6 +349,8 @@ const Net = (() => {
         return;
       }
       if (message.chat) { show(message.chat.id, clip(message.chat.name), clip(message.chat.text)); return; }
+      if (message.news) { const art = cleanNews(message.news); if (art && art.uid) onNews(art); return; }
+      if (Array.isArray(message.newsBacklog)) { for (const a of message.newsBacklog.slice(0, 8)) { const art = cleanNews(a); if (art && art.uid) onNews(art, true); } return; }
       if ('people' in message) {
         NPCs.sync(message.people);
         NPCs.syncDarts(message.darts);
@@ -710,7 +749,9 @@ const Net = (() => {
   }
 
   return {
-    toHost, toGuest, sharePeople, say, connections,
+    toHost, toGuest, sharePeople, say, connections, shareNews, latency,
+    set onNews(handler) { onNews = handler; },
+    set newsSource(fn) { newsSource = fn; },
     set onChat(handler) { onChat = handler; },
     set onNotice(handler) { onNotice = handler; },
     get id() { return myId; },

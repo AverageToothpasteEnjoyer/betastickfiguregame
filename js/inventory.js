@@ -128,6 +128,14 @@ const Inventory = (() => {
   addEventListener('mouseup', e => { if (e.button === 2) stopHold(); });
   addEventListener('blur', stopHold);
 
+  // Empty the hotbar and hand back what was in it: [{ id, n }].
+  function drain() {
+    const all = slots.filter(Boolean).map(s => ({ id: s.id, n: s.n }));
+    slots = Array.from({ length: SLOTS }, () => null);
+    render();
+    return all;
+  }
+
   function reset() {
     slots = Array.from({ length: SLOTS }, () => null);
     chosen = 0;
@@ -147,5 +155,5 @@ const Inventory = (() => {
   }, { passive: true });
   document.addEventListener('DOMContentLoaded', build);
 
-  return { wantsRight: () => Boolean(slots[chosen]) && !Guns.SPECS[slots[chosen].id], has: id => slots.some(s => s && s.id === id), heldGun: () => (slots[chosen] && Guns.SPECS[slots[chosen].id] ? slots[chosen].id : null), pic: id => PICS[id] || '', image, add, use, roomFor, reset, say, get items() { const o = {}; for (const s of slots) if (s) o[s.id] = (o[s.id] || 0) + s.n; return o; } };
+  return { wantsRight: () => Boolean(slots[chosen]) && !Guns.SPECS[slots[chosen].id], has: id => slots.some(s => s && s.id === id), heldGun: () => (slots[chosen] && Guns.SPECS[slots[chosen].id] ? slots[chosen].id : null), pic: id => PICS[id] || '', image, add, use, roomFor, reset, drain, say, get items() { const o = {}; for (const s of slots) if (s) o[s.id] = (o[s.id] || 0) + s.n; return o; } };
 })();

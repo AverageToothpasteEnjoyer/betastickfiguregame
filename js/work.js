@@ -136,6 +136,12 @@ const Work = (() => {
 
   function reset() { shift = null; banner = null; endInterview(); career = fresh(); }   // a new game starts, so a new career
   Phone.on('reset', reset);
+  // Dying costs you your job too.
+  Phone.on('died', () => {
+    const had = career.job && byId(career.job);
+    reset();
+    if (had) Phone.notify('jobs', 'You lost your job', `You were out cold, so ${had.co} let you go.`);
+  });
 
   // ---------------------------------------------------------------- inside the building
   // What you could do where you stand: talk to the boss about the job, or the task that is lit up.

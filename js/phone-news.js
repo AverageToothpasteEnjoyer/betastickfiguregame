@@ -22,14 +22,36 @@
     return label === 'City' ? 'Stick City' : label;
   };
 
-  function add(cat, head, body, extra = {}) {
-    const art = { id: nextId++, at: Date.now(), cat, head, body, by: pick(NAMES), ...extra };
-    articles.unshift(art);
+  // In a lobby the host prints the news for everyone, so every player reads the same stories. A guest's
+  // own stories (their arrest, their crash) go to the host, who sends them on to all.
+  const online = () => typeof Net !== 'undefined' && Net.active;
+  const asGuest = () => online() && !Net.isHost;
+
+  let redraw = null;   // the open News app, so new stories appear in it
+  function ingest(art, quiet) {
+    if (articles.some(a => a.uid === art.uid)) return;
+    art.id = nextId++;
+    articles.push(art);
+    articles.sort((a, b) => b.at - a.at);
     articles.length = Math.min(articles.length, 40);
     Phone.event('headline', art);
-    if (extra.breaking) Phone.notify('news', 'BREAKING NEWS', head);
-    else if (extra.ping) Phone.notify('news', 'Stick News', head);
+    if (redraw) redraw();
+    if (quiet) return;
+    if (art.breaking) Phone.notify('news', 'BREAKING NEWS', art.head);
+    else if (art.ping) Phone.notify('news', 'Stick News', art.head);
+  }
+
+  function add(cat, head, body, extra = {}) {
+    const art = { uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), at: Date.now(), cat, head, body, by: pick(NAMES), ...extra };
+    if (asGuest()) { Net.shareNews(art); return art; }   // it appears once the host has published it
+    ingest(art);
+    if (online()) Net.shareNews(art);
     return art;
+  }
+
+  if (typeof Net !== 'undefined') {
+    Net.onNews = (art, quiet) => ingest(art, quiet);
+    Net.newsSource = () => articles;
   }
 
   // ---- the silly ones
@@ -49,9 +71,16 @@
     () => ['weird', `Man claims he can ride a bike with no hands for ${rnd(2, 9)} miles`, ['Witnesses confirm the first mile. After that, accounts differ.', 'A rematch is planned, with a helmet.']],
   ];
 
-  function filler() {
+  function filler(quiet) {
     const [cat, head, body] = pick(FILLERS)();
-    add(cat, head, body);
+    if (quiet) ingest({ uid: 's' + nextId + Math.random().toString(36).slice(2, 6), at: Date.now(), cat, head, body, by: pick(NAMES) }, true);
+    else add(cat, head, body, { ping: Math.random() < 0.4 });
+  }
+
+  // A few older stories to start with. (A guest gets the host's instead.)
+  function seed() {
+    for (let i = 0; i < 5; i++) filler(true);
+    articles.forEach((a, i) => { a.at -= (i + 1) * 17 * 60000; });
   }
 
   // ---- real ones
@@ -83,7 +112,11 @@
     lastLevel = level;
     if (NPCs.dead && !wasDead) add('local', `Person found knocked out in ${town()}`, ['Paramedics said the person was "in a state" and later woke up in their own bed, confused but fine.'], { ping: true });
     wasDead = NPCs.dead;
-    if (--nextFiller <= 0) { nextFiller = rnd(60, 110); filler(); if (Math.random() < 0.4) Phone.notify('news', 'Stick News', articles[0].head); }
+    if (!articles.length && !asGuest()) seed();
+    if (--nextFiller <= 0) {
+      nextFiller = rnd(60, 110);
+      if (!asGuest()) filler();   // only the host (or you, alone) writes the silly ones
+    }
   });
 
   Phone.on('reset', () => {
@@ -109,7 +142,7 @@
     open(screen, P) {
       const h = P.h;
       let tab = 'All', reading = null;
-      if (!articles.length) { for (let i = 0; i < 5; i++) filler(); articles.forEach((a, i) => { a.at -= (i + 1) * 17 * 60000; }); }
+      if (!articles.length && !asGuest()) seed();
       const CATS = ['All', 'Crash', 'Crime', 'Local', 'Sport', 'Weird', 'Money'];
       const list = h('div.list');
       const render = () => {
@@ -135,7 +168,8 @@
       const bar = h('div.cats', CATS.map(c => h('button' + (c === tab ? '.on' : ''), { onclick: e => { tab = c; reading = null; bar.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.textContent === c)); render(); } }, c)));
       screen.append(h('div.news', h('header', h('strong', 'STICK'), h('b', 'NEWS'), h('small', 'all the news that fits')), ticker, bar, list));
       render();
-      return { tick() {}, destroy() {} };
+      redraw = () => { if (!reading) render(); };
+      return { tick() {}, destroy() { redraw = null; } };
     },
   });
 })();
