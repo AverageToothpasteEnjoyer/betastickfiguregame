@@ -2,7 +2,9 @@
 // and helicopters that circle overhead with a searchlight.
 const Police = (() => {
   const STARS = 5;                 // the level at which the heavy units arrive
-  const MAX_CARS = 3;              // patrol cars out at once
+  const MAX_CARS = 3;              // patrol cars out at once (at five stars)
+  const CAR_STARS = 2;             // in a car, patrol cars come after you from here
+  const carsFor = level => (level >= STARS ? MAX_CARS : level >= 3 ? 2 : 1);
   const MAX_HELICOPTERS = 1;
   const SQUAD_LIMIT = 10;          // no more officers than this out at once
   const CAR_DELAY = 4;             // seconds between sending cars
@@ -48,22 +50,24 @@ const Police = (() => {
 
     const targets = Others.targets(me, playerHere);
     const wanted = t => Boolean(t) && Rules.police && t.here && !t.down && t.level >= STARS;
+    // Patrol cars also chase anyone who is driving from two stars up.
+    const carChase = t => Boolean(t) && Rules.police && t.here && !t.down && (t.level >= STARS || (t.level >= CAR_STARS && t.who.inCar));
 
     for (const t of targets) {
-      if (!wanted(t)) continue;
+      if (!carChase(t)) continue;
       const player = t.who;
       // Patrol cars come in from off screen, one side or the other.
       const wait = (timers.get(t.id) ?? 2) - dt;
       timers.set(t.id, wait);
       if (wait <= 0) {
         const squad = Cars.cars.filter(c => c.mode === 'police' && !c.wreck && !c.burning && (c.for || 0) === t.id);
-        if (squad.length < MAX_CARS && NPCs.dispatchedCount() < SQUAD_LIMIT) {
+        if (squad.length < carsFor(t.level) && NPCs.dispatchedCount() < SQUAD_LIMIT) {
           Cars.spawnPolice(player.x + behind(player) * rand(1100, 1500), t.id);
         }
         timers.set(t.id, CAR_DELAY);
       }
-      // A helicopter, until the heat is off.
-      if (helicopters.filter(h => !h.leaving && h.for === t.id).length < MAX_HELICOPTERS) {
+      // A helicopter, until the heat is off (five stars only).
+      if (wanted(t) && helicopters.filter(h => !h.leaving && h.for === t.id).length < MAX_HELICOPTERS) {
         const side = behind(player);
         const x = World.wrap(player.x + side * 1400);
         helicopters.push({ for: t.id, x, y: World.groundY(x) - 420, vx: 0, vy: 0, facing: -side, rotor: 0, drop: 10, spotX: player.x, phase: rand(0, 6), leaving: false, age: 0 });

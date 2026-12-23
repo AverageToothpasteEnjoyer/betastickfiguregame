@@ -47,7 +47,7 @@ const World = (() => {
   const CLASSIC = Object.keys(DISTRICTS).filter(k => !DISTRICTS[k].world);
   const BASE_Y = 500;
   const AIRPORT_LENGTH = 8200;   // room for every plane model, plus runway
-  const PRISON_LENGTH = 2300;    // room for the compound and its surroundings
+  const PRISON_LENGTH = 2800;    // room for the compound and its surroundings
   const FENCE_INSET = 300;       // airport fences sit this far inside the district
   const smooth = t => t * t * (3 - 2 * t);
 
@@ -63,6 +63,7 @@ const World = (() => {
   // right, negative go left. Only the places you have been near are ever built.
   const LENGTH = 2000;           // an ordinary district
   const PRISON_AT = -4;          // the one prison, four districts to the left
+  const PRISON_ODDS = 0.2;       // chance that any other district is a prison too, so there is always one to be taken to
   const AIRPORT_ODDS = 0.12;     // chance that a district is an airport (the first is always next door)
 
   let settings, theme, fences = [], prisonZone = null, houseX = 0, spawnX = 0;
@@ -91,6 +92,7 @@ const World = (() => {
     else if (i === PRISON_AT && hasPrison) type = 'prison';
     else if (i === 1 && canAirport) type = 'airport';
     else if (canAirport && prev.type !== 'airport' && (i > 0 || i < PRISON_AT) && hash(settings.seed * 31 + i * 17.3) < AIRPORT_ODDS) type = 'airport';
+    else if (hasPrison && (i > 1 || i < -1) && prev.type !== 'prison' && prev.type !== 'airport' && hash(settings.seed * 47 + i * 23.7) < PRISON_ODDS) type = 'prison';
     else {
       let pick = Math.floor(hash(settings.seed * 13 + i * 7.7) * others.length);
       if (others[pick] === prev.type && others.length > 1) pick = (pick + 1) % others.length;
@@ -209,7 +211,7 @@ const World = (() => {
     placeShops();
   }
 
-  const ENTERABLE = ['shop', 'building', 'skyscraper', 'house', 'cabin', 'lodge', 'warehouse', 'factory', 'barn', 'hangar'];   // control towers stay locked
+  const ENTERABLE = ['shop', 'building', 'skyscraper', 'house', 'cabin', 'lodge', 'warehouse', 'factory', 'barn', 'hangar', 'church', 'school', 'hospital', 'bank', 'hotel', 'firestation', 'cafe', 'cinema', 'townhall'];   // control towers stay locked
   // The building whose door you are standing at, if any (wrecks have no inside).
   const buildingNear = x => itemsOf(districtAt(x)).find(i => ENTERABLE.includes(i.type) && !(i.keep < 1) && Math.abs(i.x - x) < 32) || null;
 
@@ -217,11 +219,12 @@ const World = (() => {
   function placeShops() {
     shops = [];
     const airports = districtsIn(-4000, 4000).filter(d => d.type === 'airport');
+    const prisons = prisonsIn(-4000, 4000);
     const roomFor = (x, w) => {
       const half = w / 2;
       if (Math.abs(houseX - x) < 130 + half + 50) return false;
       if (airports.some(d => x > d.from - half && x < d.to + half)) return false;
-      if (prisonZone && Math.abs(prisonZone.x0 + 750 - x) < 750 + 150 + half) return false;
+      if (prisons.some(p => Math.abs(p.x0 + 950 - x) < 950 + 150 + half)) return false;
       return shops.every(s => Math.abs(s.x - x) > (s.w + w) / 2 + 60);
     };
     for (const type of ['dealership', 'store', 'ebikes']) {
@@ -295,6 +298,8 @@ const World = (() => {
   const onRunway = x => { const t = districtAt(x).type; return t === 'airport' || t === 'prison'; };
 
   // The airports between x0 and x1: { i, from, to } between the two signs.
+  // The prisons between x0 and x1: { i, from, to, x0 }, x0 being the left edge of the compound.
+  const prisonsIn = (x0, x1) => districtsIn(x0, x1).filter(d => d.type === 'prison').map(d => ({ i: d.i, from: d.from, to: d.to, x0: d.from + 400 }));
   const airportsIn = (x0, x1) => districtsIn(x0, x1).filter(d => d.type === 'airport').map(d => ({ i: d.i, from: d.from + FENCE_INSET, to: d.to - FENCE_INSET }));
 
   // Is this point inside something a plane can crash into?
@@ -652,7 +657,7 @@ const World = (() => {
     OPTIONS, clean, configure, buildingNear, wrap, dx, typeAt, insideAirport, groundY, hitsSolid, damage, repair, onRunway, paint, drawBackground, drawClouds, drawGround, drawFences, drawPreview,
     // True for areas that are always level, where the terrain setting does nothing.
     isAlwaysFlat: area => Boolean(DISTRICTS[area]?.flat),
-    BASE_Y, airportsIn, districtsIn,
+    BASE_Y, airportsIn, prisonsIn, districtsIn,
     get fences() { return fences; },
     get prison() { return prisonZone; },
     get house() { return houseX; },

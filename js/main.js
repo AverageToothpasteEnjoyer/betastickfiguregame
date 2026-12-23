@@ -7,6 +7,7 @@
   const report = document.getElementById('report');
   const wantedBox = document.getElementById('wanted');
   const coords = document.getElementById('coords');
+  const fpsBox = document.getElementById('fps');
   const prompt = document.getElementById('prompt');
   const flightPanel = document.getElementById('flight');
   const flight = Object.fromEntries(['throttle', 'throttleText', 'speed', 'speedText', 'stallMark', 'takeoffMark', 'altitude', 'climb', 'gear', 'warning']
@@ -64,6 +65,7 @@
     Police.reset();
     Aftermath.reset();
     Shop.reset();
+    Inventory.reset();
     Talk.close();
     shade = 0;
     if (playing) Home.wake(player);   // a new game starts with you asleep in bed
@@ -215,7 +217,7 @@
     if (plane && seenTrespassing) Wanted.maximum();   // flying a stolen plane, after being seen sneaking onto the airport
     if (Planes.update(plane, intent, dt)) eject();
     Cars.update(dt, intent, player);
-    Police.update(dt, player, playing && !plane);
+    if (!Rules.frozen) Police.update(dt, player, playing && !plane);
     for (const crash of Planes.takeCrashes()) {
       const caught = NPCs.crashSite(crash);
       Aftermath.add(crash);
@@ -236,9 +238,10 @@
     NPCs.stream(focus);
     Cars.stream(focus);
     Planes.stream(focus);
-    if (!plane && !Cars.driving) Player.update(player, playing ? intent : demoIntent(), dt);
+    const flew = playing && God.step(player, intent, dt, { playing, plane, say: text => { report.textContent = text; report.hidden = false; reportTime = 3; } });
+    if (!plane && !Cars.driving && !flew) Player.update(player, playing ? intent : demoIntent(), dt);
     const respawned = NPCs.update(player, playing && !plane, dt);
-    Aftermath.update(dt, focus);
+    if (!Rules.frozen) Aftermath.update(dt, focus);
     Shop.update(dt, player);
     if (playing && intent.talk && !plane && !Cars.driving) Talk.press(player);
     if (plane || Cars.driving) Talk.close();
@@ -355,7 +358,7 @@
     shownLevel = level;
     const subject = plane || player;   // X from your house, Y up from the street
     setText(coords, `X ${Math.round(subject.x)}  Y ${Math.round(World.BASE_Y - subject.y)}`);
-    setText(stats, `Health ${NPCs.health}  ·  $${NPCs.money}` + (NPCs.armor ? `  ·  Armor ${NPCs.armor}` : '') + (NPCs.boosted ? `  ·  Boost ${NPCs.boosted}s` : '') + (NPCs.might > 1 ? '  ·  Knuckles' : '') + (Prison.serving ? `  ·  Sentence ${Prison.sentence}s` + (Prison.hasKeys ? '  ·  Keys' : '') : ''));
+    setText(stats, `Health ${NPCs.health}  ·  $${NPCs.money}` + (NPCs.armor ? `  ·  Armor ${NPCs.armor}` : '') + (NPCs.boosted ? `  ·  Boost ${NPCs.boosted}s` : '') + (NPCs.might > 1 ? '  ·  Knuckles' : '') + (Prison.serving ? (Prison.life ? '  ·  Life sentence' : `  ·  Sentence ${Prison.sentence}s`) + (Prison.hasKeys ? '  ·  Keys' : '') : ''));
     flightPanel.hidden = !plane;
     if (plane) {
       setText(hint, 'Shift/Space throttle · ←/→ nose · G wheels · J get out');
@@ -586,7 +589,19 @@
   const ticker = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 50)'])));
   ticker.onmessage = () => { if (document.hidden && Net.active) advance(performance.now()); };
 
+  let fpsFrames = 0, fpsSince = 0;
+  function showFps(now) {
+    fpsFrames++;
+    if (now - fpsSince < 500) return;
+    const fps = Math.round((fpsFrames * 1000) / (now - fpsSince));
+    fpsFrames = 0;
+    fpsSince = now;
+    setText(fpsBox, fps + " FPS");
+    fpsBox.style.color = fps < 30 ? "#b3202a" : fps < 50 ? "#a15c00" : "";
+  }
+
   function frame(now) {
+    showFps(now);
     Sound.hush(Menu.paused || !playing);
     advance(Math.max(now, last));
     render();
@@ -604,7 +619,7 @@
   Menu.init({
     onMapChange: spawn,
     onPlay() { playing = true; Input.setActive(true); spawn(); },
-    onQuit() { playing = false; Input.setActive(false); spawn(); },
+    onQuit() { playing = false; Rules.frozen = false; God.toggle(false); Input.setActive(false); spawn(); },
   });
   requestAnimationFrame(frame);
 })();

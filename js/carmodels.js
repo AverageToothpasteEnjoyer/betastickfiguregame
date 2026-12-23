@@ -135,6 +135,12 @@ const CarModels = (() => {
       glass: [[[.46, .78], [.52, .92], [.61, .93], [.77, .67]]],
       scoop: [.25, .40], wing: true, crease: [.06, .46, .98, .34],
     },
+    jesko: {
+      sill: .20, rim: 'y', doors: [.46, .70], seat: [.52, .78], head: [.90, .40, .09, .04], tail: [.004, .50, .05, .04],
+      top: [[0, .34], [0, .55], [.08, .62], [.30, .80, .44, .98], [.52, 1.04, .62, .98], [.80, .66], [.96, .56, 1, .40], [1, .24]],
+      glass: [[[.37, .81], [.46, .95, .56, .95], [.71, .70]]],
+      scoop: [.30, .48], wing: true, crease: [.06, .42, .98, .33],
+    },
     taxi: {
       sill: .21, rim: 'cap', doors: [.34, .52, .70], seat: [.58, .76], head: [.95, .49, .042, .10], tail: [.004, .53, .03, .14],
       top: [[0, .28], [0, .60], [.02, .66], [.21, .67], [.30, .97], [.34, 1, .42, 1], [.60, 1], [.66, 1, .74, .67], [.97, .62], [1, .54], [1, .26]],
@@ -173,6 +179,7 @@ const CarModels = (() => {
     { id: '911',      maker: 'Porsche',    name: '911',            L: 4.52, H: 1.30, r: .33, wheels: [.19, .80], top: 800, accel: 480, hp: 105, price: 3500 },
     { id: '488',      maker: 'Ferrari',    name: '488 GTB',         L: 4.57, H: 1.21, r: .33, wheels: [.19, .80], top: 900, accel: 560, hp: 100, price: 6000 },
     { id: 'huracan',  maker: 'Lamborghini', name: 'Huracán',        L: 4.52, H: 1.17, r: .33, wheels: [.19, .80], top: 940, accel: 580, hp: 100, price: 6500 },
+    { id: 'jesko',    maker: 'Koenigsegg', name: 'Jesko',           L: 4.61, H: 1.20, r: .33, wheels: [.18, .80], top: 1000, accel: 640, hp: 95,  price: 9000 },
     ...BikeModels.BIKES,
     // Never for sale, but you will see them around town.
     { id: 'taxi',     maker: 'Ford',       name: 'Crown Victoria taxi', L: 5.38, H: 1.45, r: .33, wheels: [.19, .80], top: 480, accel: 250, hp: 110, price: 0, value: 90, color: '#f2c12e', roofSign: true },
@@ -187,13 +194,16 @@ const CarModels = (() => {
     m.value = m.value ?? Math.round(m.price * 0.4);
     m.body = BODIES[m.id];
   }
+  // Four-wheel drive and low-gear grunt: these can pull away on a steep or icy hill, ordinary cars cannot.
+  const HILL_CLIMBERS = { wrangler: 1, tacoma: 1, f150: 0.9, tahoe: 0.9, cybertruck: 0.8, rav4: 0.6, modelS: 0.3 };
+  for (const [id, crawl] of Object.entries(HILL_CLIMBERS)) Object.assign(MODELS.find(m => m.id === id), { awd: true, crawl });
   const byId = Object.fromEntries(MODELS.map(m => [m.id, m]));
 
   const COLORS = ['#c0392b', '#2c6fbb', '#e6e6ea', '#26262b', '#2e8b57', '#7f8c8d', '#8e44ad', '#e67e22', '#c9b037'];
 
   // Common models turn up more often on the road than supercars.
   const COMMON = [['corolla', 6], ['civic', 5], ['beetle', 2], ['mini', 3], ['transit', 2], ['f150', 3], ['wrangler', 2], ['tahoe', 2],
-    ['mustang', 1.5], ['model3', 1.5], ['modelS', 0.8], ['cybertruck', 0.4], ['camry', 4], ['prius', 3], ['rav4', 3], ['tacoma', 2], ['camaro', 1], ['supra', 0.6], ['taxi', 2], ['911', 0.4], ['488', 0.2], ['huracan', 0.2], ['bus', 0.5],
+    ['mustang', 1.5], ['model3', 1.5], ['modelS', 0.8], ['cybertruck', 0.4], ['camry', 4], ['prius', 3], ['rav4', 3], ['tacoma', 2], ['camaro', 1], ['supra', 0.6], ['jesko', 0.1], ['taxi', 2], ['911', 0.4], ['488', 0.2], ['huracan', 0.2], ['bus', 0.5],
     ['pedal', 0.6], ['scooter19', 0.5], ['ebike30', 0.4], ['moped', 0.8], ['g4', 0.2], ['soleil', 0.2]];
 
   // Rim styles: [spokes, spoke width, rim size] (both as shares of the wheel radius).

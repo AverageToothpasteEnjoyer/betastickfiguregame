@@ -69,6 +69,13 @@ const Wanted = (() => {
     unseen = 0;
   }
 
+  // Set the stars directly (god mode).
+  function set(level) {
+    if (level <= 0) { clear(); return; }
+    heat = LEVELS[Math.min(level, LEVELS.length - 1)];
+    unseen = 0;
+  }
+
   // Busted: the slate is wiped.
   function clear() {
     heat = 0;
@@ -77,7 +84,7 @@ const Wanted = (() => {
   }
 
   return {
-    reset, crime, update, clear, maximum,
+    reset, crime, update, clear, maximum, set,
     get level() { return levelOf(heat); },
     get heat() { return heat; },
     get cleared() { return cleared; },

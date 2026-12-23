@@ -22,6 +22,156 @@ const Scenery = (() => {
         b.rect(-22, -74, 44, 74, '#5b4636');
       },
     },
+    // ---------------------------------------------------------- More buildings (you can go inside most of them)
+    church: {
+      solid: true, w: [170, 210], h: [110, 130],
+      draw(b, w, h, r) {
+        b.rect(-w / 2, -h, w, h, r < 0.5 ? '#e9e2d0' : '#d9c7b0');
+        b.shape([[-w / 2 - 8, -h], [0, -h - 46], [w / 2 + 8, -h]], '#6b4a3a');
+        b.rect(-26, -h - 150, 52, 150, r < 0.5 ? '#e9e2d0' : '#d9c7b0');
+        b.shape([[-32, -h - 150], [0, -h - 215], [32, -h - 150]], '#4b5563');
+        b.line(0, -h - 215, 0, -h - 252);
+        b.line(-12, -h - 238, 12, -h - 238);
+        b.circle(0, -h - 120, 11, '#fff7d6');
+        b.window(-w / 2 + 18, -h + 30, 16, 40, true);
+        b.window(w / 2 - 34, -h + 30, 16, 40, true);
+        b.window(-w / 2 + 52, -h + 30, 16, 40, true);
+        b.window(w / 2 - 68, -h + 30, 16, 40, true);
+        b.rect(-18, -66, 36, 66, '#5b3a24');
+        b.dome(0, -66, 18, 14, '#5b3a24');
+      },
+    },
+    school: {
+      solid: true, w: [260, 320], h: [130, 160],
+      draw(b, w, h) {
+        b.rect(-w / 2, -h, w, h, '#c4785a');
+        b.rect(-w / 2 - 5, -h - 9, w + 10, 9, '#6b4a3a');
+        b.shape([[-46, -h - 9], [0, -h - 52], [46, -h - 9]], '#b8c0c8');
+        b.circle(0, -h - 24, 11, '#fff');
+        b.line(0, -h - 24, 0, -h - 31); b.line(0, -h - 24, 5, -h - 22);
+        for (let x = -w / 2 + 16; x < w / 2 - 20; x += 44) {
+          if (Math.abs(x + 11) < 34) continue;
+          b.window(x, -h + 22, 26, 30, true);
+          b.window(x, -h + 66 > -70 ? -h + 66 : -h + 66, 26, 26, x % 3 === 0);
+        }
+        b.rect(-24, -70, 48, 70, '#4b5563');
+        b.text('SCHOOL', 0, -h + 18, 14, '#fff7e6');
+        b.line(w / 2 + 14, 0, w / 2 + 14, -h - 30);
+        b.shape([[w / 2 + 14, -h - 30], [w / 2 + 40, -h - 22], [w / 2 + 14, -h - 14]], '#c0392b');
+      },
+    },
+    hospital: {
+      solid: true, w: [210, 270], h: [230, 320],
+      draw(b, w, h) {
+        b.rect(-w / 2, -h, w, h, '#eef1f4');
+        b.rect(-w / 2 - 5, -h - 8, w + 10, 8, '#8b95a1');
+        b.rect(-w * 0.26, -h - 36, w * 0.52, 28, '#d9dee4');
+        b.rect(-5, -h - 30, 10, 18, '#d92d2d'); b.rect(-9, -h - 26, 18, 10, '#d92d2d');
+        const cols = Math.max(3, Math.floor((w - 30) / 36)), left = -(cols * 36 - 12) / 2;
+        for (let y = -h + 70, row = 0; y < -100; y += 46, row++) for (let c = 0; c < cols; c++) b.window(left + c * 36, y, 22, 26, (row + c) % 3 !== 0);
+        b.rect(-w * 0.26 + 14, -h + 20, w * 0.52 - 28, 34, '#fff');
+        b.text('HOSPITAL', 0, -h + 44, 18, '#d92d2d');
+        b.rect(-30, -66, 60, 66, '#9fc6dd');
+        b.glass(-30, -66, 60, 66);
+      },
+    },
+    bank: {
+      solid: true, w: [190, 230], h: [120, 150],
+      draw(b, w, h) {
+        b.rect(-w / 2, -h, w, h, '#d9d3c4');
+        b.shape([[-w / 2 - 10, -h], [0, -h - 44], [w / 2 + 10, -h]], '#bfb8a6');
+        b.text('BANK', 0, -h - 8, 20, '#4a4637');
+        for (let x = -w / 2 + 16; x < w / 2; x += (w - 32) / 5) b.rect(x - 6, -h + 28, 12, h - 28, '#f2eee2');
+        b.rect(-w / 2 - 6, -12, w + 12, 12, '#a39c88');
+        b.rect(-22, -72, 44, 72, '#3b4a3f');
+        b.circle(0, -h + 14, 9, '#d4a42a');
+      },
+    },
+    hotel: {
+      solid: true, w: [170, 230], h: [300, 480],
+      draw(b, w, h, r) {
+        const colors = ['#b9a0c9', '#c9a98b', '#8fb0c4', '#c98b8b'];
+        b.rect(-w / 2, -h, w, h, colors[Math.floor(r * colors.length)]);
+        b.rect(-w / 2 - 4, -h - 10, w + 8, 10, '#5b5560');
+        const cols = Math.max(3, Math.floor((w - 20) / 30)), left = -(cols * 30 - 10) / 2;
+        for (let y = -h + 24, row = 0; y < -110; y += 34, row++) for (let c = 0; c < cols; c++) { b.window(left + c * 30, y, 18, 20, (row * 3 + c * 5 + Math.floor(r * 17)) % 3 !== 0); }
+        b.rect(-w / 2 + 14, -h + 4, w - 28, 0.1, '#000');
+        b.shape([[-50, -92], [50, -92], [58, -70], [-58, -70]], '#7a1f2b');
+        b.rect(-26, -68, 52, 68, '#2b3a47');
+        b.rect(-40, -122, 80, 28, '#3b2230');
+        b.text('HOTEL', 0, -101, 20, '#ffd97a');
+      },
+    },
+    firestation: {
+      solid: true, w: [220, 270], h: [120, 150],
+      draw(b, w, h) {
+        b.rect(-w / 2, -h, w, h, '#b83a32');
+        b.rect(-w / 2 - 4, -h - 8, w + 8, 8, '#6b2420');
+        b.rect(w / 2 - 54, -h - 70, 44, 70, '#a1322b');
+        b.rect(w / 2 - 58, -h - 80, 52, 10, '#6b2420');
+        b.circle(w / 2 - 32, -h - 40, 10, '#fff');
+        for (const cx of [-w / 4, w / 12]) {
+          b.rect(cx - 36, -86, 72, 86, '#e8e8ec');
+          for (let y = -78; y < -4; y += 12) b.line(cx - 36, y, cx + 36, y);
+        }
+        b.text('FIRE DEPT', -w / 8, -h + 18, 15, '#ffe9a8');
+        b.rect(w / 2 - 44, -56, 30, 56, '#5b3a24');
+      },
+    },
+    cafe: {
+      solid: true, w: [110, 150], h: [84, 100],
+      draw(b, w, h) {
+        b.rect(-w / 2, -h, w, h, '#e8d7c0');
+        b.rect(-w / 2 - 4, -h - 8, w + 8, 8, '#5b3a24');
+        for (let i = 0; i < 8; i++) b.rect(-w / 2 - 8 + i * ((w + 16) / 8), -66, (w + 16) / 8, 20, i % 2 ? '#fff' : '#c0392b');
+        b.window(-w / 2 + 12, -h + 24, w * 0.4, 36, true);
+        b.rect(w / 2 - 36, -48, 24, 48, '#5b3a24');
+        b.text('CAFE', 0, -h + 17, 14, '#3b2a1a');
+        b.circle(w / 2 + 22, -20, 9, '#e8e8ec'); b.rect(w / 2 + 20, -20, 4, 20, '#444');
+      },
+    },
+    cinema: {
+      solid: true, w: [200, 240], h: [130, 160],
+      draw(b, w, h) {
+        b.rect(-w / 2, -h, w, h, '#37303f');
+        b.rect(-w / 2 - 4, -h - 8, w + 8, 8, '#1f1a25');
+        b.rect(-w * 0.36, -h + 14, w * 0.72, 40, '#ffe27a');
+        b.text('CINEMA', 0, -h + 42, 24, '#b3202a');
+        for (let i = 0; i < 9; i++) b.circle(-w * 0.36 + 6 + i * (w * 0.72 - 12) / 8, -h + 8, 3, '#ffd23f');
+        b.rect(-w * 0.28, -h + 66, 34, 44, '#7a5ca0'); b.rect(-w * 0.28 + 44, -h + 66, 34, 44, '#c0504d');
+        b.rect(-24, -70, 48, 70, '#1f1a25');
+        b.shape([[-30, -70], [30, -70], [36, -56], [-36, -56]], '#b3202a');
+      },
+    },
+    townhall: {
+      solid: true, w: [220, 280], h: [150, 190],
+      draw(b, w, h) {
+        b.rect(-w / 2, -h, w, h, '#d7cdb6');
+        b.rect(-w / 2 - 6, -h - 10, w + 12, 10, '#8b7e63');
+        b.rect(-30, -h - 120, 60, 120, '#d7cdb6');
+        b.shape([[-36, -h - 120], [0, -h - 170], [36, -h - 120]], '#5f6b76');
+        b.circle(0, -h - 88, 20, '#fff'); b.line(0, -h - 88, 0, -h - 102); b.line(0, -h - 88, 11, -h - 84);
+        for (let x = -w / 2 + 18; x < w / 2 - 20; x += 40) if (Math.abs(x + 10) > 38) b.window(x, -h + 30, 22, 40, true);
+        for (const x of [-34, -12, 12, 34]) b.rect(x - 4, -86, 8, 86, '#f1ecdf');
+        b.rect(-50, -92, 100, 8, '#a89a7b');
+        b.rect(-18, -68, 36, 68, '#5b3a24');
+        b.line(w / 2 + 20, 0, w / 2 + 20, -h - 40);
+      },
+    },
+    gasstation: {
+      solid: true, w: [220, 260], h: [90, 100],
+      draw(b, w, h) {
+        b.rect(-w / 2, -h - 14, w, 14, '#c0392b');
+        b.rect(-w / 2 + 14, -h, 8, h, '#d9d9de'); b.rect(w / 2 - 22, -h, 8, h, '#d9d9de');
+        b.text('GAS', 0, -h - 2, 12, '#fff7e6');
+        for (const x of [-w / 5, w / 5]) { b.rect(x - 10, -46, 20, 46, '#e8e8ec'); b.rect(x - 7, -40, 14, 14, '#2b3a47'); b.rect(x + 10, -40, 3, 24, '#444'); }
+        b.rect(w / 2 - 90, -64, 74, 64, '#f1e6c7');
+        b.window(w / 2 - 82, -52, 36, 28, true);
+        b.line(-w / 2 + 40, -h - 14, -w / 2 + 40, -h - 60);
+        b.rect(-w / 2 + 28, -h - 78, 24, 18, '#2f6f4e');
+      },
+    },
+
     // ---------------------------------------------------------- Frostbite
     cabin: {
       solid: true, w: [130, 180], h: [88, 108],
@@ -89,18 +239,6 @@ const Scenery = (() => {
         b.line(0, -h * 0.55, -w / 2, -h * 0.8);
         b.line(0, -h * 0.7, w / 2, -h * 0.95);
         b.line(0, -h * 0.35, w / 2.4, -h * 0.55);
-      },
-    },
-    skilift: {
-      solid: true, w: [190, 190], h: [190, 250],
-      draw(b, w, h) {
-        b.rect(-5, -h, 10, h, '#555a60');
-        b.rect(-22, -h, 44, 7, '#3c4046');
-        b.line(-w / 2, -h + 4, w / 2, -h + 6);
-        for (const x of [-w / 4, w / 4]) {
-          b.line(x, -h + 5, x, -h + 24);
-          b.rect(x - 9, -h + 24, 18, 8, '#c0392b');
-        }
       },
     },
 
@@ -380,16 +518,16 @@ const Scenery = (() => {
 
   // items: [type, how often]. gap: space between objects. flat: no hills here.
   const DISTRICTS = {
-    city:    { label: 'City', town: true,    flat: true,  road: true,  gap: 30,  ground: '#b3b3b3', items: [['building', 6], ['lamp', 2], ['tree', 1], ['shop', 1]] },
-    suburbs: { label: 'Suburbs', town: true, flat: true,  road: true,  gap: 55,  ground: '#9ccf7c', items: [['house', 5], ['tree', 2], ['fence', 2], ['mailbox', 1], ['lamp', 1], ['shop', 1]] },
+    city:    { label: 'City', town: true,    flat: true,  road: true,  gap: 30,  ground: '#b3b3b3', items: [['building', 6], ['lamp', 2], ['tree', 1], ['shop', 1], ['bank', 0.8], ['hotel', 0.8], ['cafe', 0.8], ['hospital', 0.5], ['school', 0.5], ['cinema', 0.5], ['firestation', 0.4], ['church', 0.4], ['townhall', 0.3], ['gasstation', 0.4]] },
+    suburbs: { label: 'Suburbs', town: true, flat: true,  road: true,  gap: 55,  ground: '#9ccf7c', items: [['house', 5], ['tree', 2], ['fence', 2], ['mailbox', 1], ['lamp', 1], ['shop', 1], ['church', 0.5], ['school', 0.5], ['cafe', 0.5], ['gasstation', 0.4], ['firestation', 0.3]] },
     forest:  { label: 'Forest',  flat: false, road: false, gap: 25,  ground: '#74b05a', items: [['pine', 5], ['tree', 4], ['bush', 2], ['rock', 1]] },
     farm:    { label: 'Farm',    flat: true,  road: false, gap: 110, ground: '#b9c96a', items: [['barn', 2], ['silo', 2], ['hay', 3], ['fence', 3], ['tree', 1]] },
     desert:  { label: 'Desert',  flat: false, road: false, gap: 170, ground: '#e8cf8b', items: [['cactus', 5], ['rock', 3]] },
     prison:  { label: 'Prison',  flat: true,  road: false, gap: 999, ground: '#a3a3a8', items: [] },
-    village:    { label: 'Ski village', world: 'frost', town: true, flat: true,  road: true,  gap: 70, ground: '#edf2f7', items: [['cabin', 6], ['lodge', 1], ['snowman', 2], ['snowpine', 3], ['lamp', 2], ['fence', 1], ['shop', 1]] },
+    village:    { label: 'Ski village', world: 'frost', town: true, flat: true,  road: true,  gap: 70, ground: '#edf2f7', items: [['cabin', 6], ['lodge', 1], ['church', 0.5], ['cafe', 0.6], ['firestation', 0.25], ['snowman', 2], ['snowpine', 3], ['lamp', 2], ['fence', 1], ['shop', 1]] },
     snowforest: { label: 'Snow forest', world: 'frost', flat: false, road: false, gap: 28, ground: '#e3ebf3', items: [['snowpine', 8], ['snowrock', 2], ['deadtree', 2]] },
-    slopes:     { label: 'Ski slopes',  world: 'frost', flat: false, road: false, gap: 80, ground: '#f6f9fc', items: [['skilift', 4], ['snowpine', 2], ['snowrock', 1]] },
-    downtown:   { label: 'Downtown',    world: 'harbor', town: true, flat: true, road: true,  gap: 14, ground: '#aab1ba', items: [['skyscraper', 8], ['building', 1], ['lamp', 2], ['shop', 1]] },
+    slopes:     { label: 'Ski slopes',  world: 'frost', flat: false, road: false, gap: 80, ground: '#f6f9fc', items: [['snowpine', 4], ['snowrock', 1]] },
+    downtown:   { label: 'Downtown',    world: 'harbor', town: true, flat: true, road: true,  gap: 14, ground: '#aab1ba', items: [['skyscraper', 8], ['building', 1], ['lamp', 2], ['shop', 1], ['hotel', 1], ['bank', 1], ['hospital', 0.6], ['cinema', 0.5], ['cafe', 0.7], ['townhall', 0.3]] },
     docks:      { label: 'Docks',       world: 'harbor', flat: true, road: true, sea: true, gap: 36, ground: '#8d98a3', items: [['container', 9], ['crane', 1], ['warehouse', 3], ['lamp', 1]] },
     factory:    { label: 'Industrial',  world: 'harbor', flat: true, road: true, gap: 50, ground: '#9b958c', items: [['factory', 3], ['tank', 3], ['smokestack', 2], ['warehouse', 1]] },
     airport: { label: 'Airport', flat: true,  road: true,  gap: 500, ground: '#a9b3a0', items: [['hangar', 2], ['tower', 1]] },

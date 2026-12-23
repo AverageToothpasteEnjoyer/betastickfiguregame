@@ -345,3 +345,98 @@ h3 { margin: 18px 0 8px; padding-bottom: 2px; font-size: 21px; font-weight: norm
   h2 { font-size: 28px; }
 }
 @media (prefers-reduced-motion: reduce) { h1 { animation: none; } }
+
+/* ---- Premium pass: motion, paper texture, icons, a sticky note and a key guide on the title screen. */
+.screen .panel {
+  background:
+    radial-gradient(rgba(90, 70, 30, 0.07) 1px, transparent 1.3px) 0 0 / 7px 7px,
+    linear-gradient(180deg, #fffdf4, #f7f1de);
+  box-shadow: 6px 7px 0 var(--ink), 0 22px 40px rgba(10, 14, 40, 0.28);
+}
+.screen .panel::after {               /* a turned-up corner */
+  content: ''; position: absolute; right: 0; bottom: 0; width: 30px; height: 30px; pointer-events: none;
+  background: linear-gradient(315deg, transparent 50%, #e6dcbd 50%, #f7f1de 100%);
+  border-top-left-radius: 8px; box-shadow: -2px -2px 3px rgba(0, 0, 0, 0.12);
+}
+#main-menu .panel::after { display: none; }
+
+/* things arriving */
+@keyframes drop { from { opacity: 0; transform: translateY(-60px) rotate(-9deg) scale(0.92); } }
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } }
+@keyframes slap { from { opacity: 0; transform: scale(1.6) rotate(-6deg); } }
+h1 { animation: drop 0.75s cubic-bezier(0.2, 1.4, 0.4, 1) backwards, bob 3.4s 0.9s ease-in-out infinite; }
+h1 .beta { animation: slap 0.35s 0.75s cubic-bezier(0.2, 1.6, 0.4, 1) backwards; }
+.tagline { animation: rise 0.5s 0.35s ease-out backwards; }
+#main-menu .online { animation: rise 0.5s 0.45s ease-out backwards; }
+#singleplayer { animation: rise 0.5s 0.5s ease-out backwards; }
+#multiplayer { animation: rise 0.5s 0.62s ease-out backwards; }
+
+/* big buttons: a doodle, a title, a line of small print and an arrow that wiggles in */
+.screen button.big {
+  display: grid; grid-template-columns: 54px 1fr 24px; align-items: center; column-gap: 12px; row-gap: 0; text-align: left; padding: 12px 16px 13px 14px;
+}
+.screen button.big .ico { grid-row: 1 / 3; width: 54px; height: 42px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.screen button.big b { grid-column: 2; font-weight: normal; line-height: 1.05; }
+.screen button.big small { grid-column: 2; margin-top: 2px; }
+.screen button.big .go { grid-column: 3; grid-row: 1 / 3; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transform: translateX(-8px); transition: opacity 0.15s, transform 0.2s; }
+.screen button.big:hover .go, .screen button.big:focus-visible .go { opacity: 1; transform: translateX(0); }
+
+/* a key guide */
+.keys { position: absolute; left: 50%; bottom: 16px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 10px; width: min(920px, 94vw); transform: translateX(-50%); animation: rise 0.5s 1.1s ease-out backwards; }
+.keys span { display: inline-flex; align-items: center; gap: 7px; padding: 2px 11px 2px 5px; font-size: 17px; color: var(--ink); background: var(--paper); border: 2px solid var(--ink); border-radius: 9px 5px 10px 5px; box-shadow: 2px 3px 0 var(--ink); }
+.keys kbd { min-width: 22px; padding: 0 6px; text-align: center; font: normal 15px "Permanent Marker", "Comic Sans MS", sans-serif; background: #fff; border: 2px solid var(--ink); border-radius: 6px; box-shadow: 0 2px 0 var(--ink); }
+
+/* maps and difficulty */
+.screen .map-card { position: relative; }
+.screen .map-card[aria-pressed="true"]::after {
+  content: 'PICKED'; position: absolute; top: 14px; right: 12px; padding: 1px 9px; font: normal 15px "Permanent Marker", sans-serif; letter-spacing: 1px;
+  color: var(--red); border: 3px solid var(--red); border-radius: 6px; background: rgba(255, 255, 255, 0.85); transform: rotate(8deg); animation: slap 0.3s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+}
+#difficulty button::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 7px; border-radius: 50%; border: 2px solid var(--ink); background: var(--dot, #fff); vertical-align: 1px; }
+#difficulty [data-difficulty="veryeasy"] { --dot: #7bd88f; } #difficulty [data-difficulty="easy"] { --dot: #b9e36b; }
+#difficulty [data-difficulty="medium"] { --dot: #ffd93b; } #difficulty [data-difficulty="hard"] { --dot: #ff9f40; }
+#difficulty [data-difficulty="impossible"] { --dot: #e5484d; }
+#pause .panel button { display: block; width: min(280px, 70vw); margin: 10px auto; }
+#pause .panel #resume { background: var(--hi); }
+
+@media (max-width: 700px), (max-height: 600px) { .keys { display: none; } .screen button.big { grid-template-columns: 44px 1fr 20px; } .screen button.big .ico { width: 44px; } }
+@media (prefers-reduced-motion: reduce) { h1, h1 .beta, .tagline, .online, #singleplayer, #multiplayer, .keys { animation: none !important; } }
+
+/* The hotbar: five slots along the bottom */
+#hud #hotbar { position: fixed; left: 50%; bottom: 58px; transform: translateX(-50%); flex-direction: row; align-items: flex-end; gap: 9px; }
+.slot { position: relative; width: 54px; height: 54px; padding: 0; display: grid; place-items: center; font: inherit; color: var(--ink, #15151a); background: #fbf7ea; border: 2.5px solid #15151a; border-radius: 11px 5px 12px 6px; box-shadow: 3px 3px 0 #15151a; cursor: pointer; transition: transform .12s; }
+.slot:nth-child(odd) { transform: rotate(-1.5deg); }
+.slot:nth-child(even) { transform: rotate(1.2deg); }
+.slot.empty { background: rgba(251, 247, 234, .55); border-style: dashed; box-shadow: none; cursor: default; }
+.slot.on { background: #ffd93b; transform: translateY(-7px) rotate(0); }
+.slot .pic { font-size: 28px; line-height: 1; filter: saturate(.9); }
+.slot .num { position: absolute; left: 4px; top: 1px; font: bold 12px "Patrick Hand", sans-serif; opacity: .65; }
+.slot .qty { position: absolute; right: 3px; bottom: 0; font: bold 15px "Permanent Marker", "Patrick Hand", sans-serif; text-shadow: 1px 1px 0 #fbf7ea, -1px -1px 0 #fbf7ea, 1px -1px 0 #fbf7ea, -1px 1px 0 #fbf7ea; }
+.slot.pop { animation: slotpop .35s; }
+@keyframes slotpop { 40% { transform: scale(1.18) rotate(-4deg); } }
+#hotbar .tip { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); width: max-content; max-width: 80vw; padding: 3px 12px; font: 16px "Patrick Hand", sans-serif; color: #15151a; background: #fbf7ea; border: 2px solid #15151a; border-radius: 8px 4px 9px 4px; pointer-events: none; opacity: 0; transition: opacity .25s; }
+#hotbar .tip.show { opacity: 1; }
+body.touch #hud #hotbar { bottom: auto; top: 56px; }
+body.touch .slot { width: 44px; height: 44px; }
+body.touch #hotbar .tip { bottom: auto; top: 54px; }
+#hud .slot span { padding: 0; background: none; border-radius: 0; color: #15151a; }
+#hud .slot .pic { display: grid; place-items: center; }
+#hud .slot .pic svg { display: block; }
+#hud .slot .num { font: bold 12px "Patrick Hand", sans-serif; }
+#hud .slot .qty { font: bold 15px "Permanent Marker", "Patrick Hand", sans-serif; }
+
+/* God mode panel */
+#god { position: fixed; left: 12px; top: 56px; bottom: 12px; z-index: 40; width: 270px; overflow-y: auto; padding: 12px 14px; color: #15151a; background: #fbf7ea; border: 3px solid #15151a; border-radius: 12px 6px 13px 5px; box-shadow: 5px 5px 0 #15151a; font: 17px "Patrick Hand", "Comic Sans MS", sans-serif; }
+#god[hidden] { display: none; }
+#god h3 { margin: 0 0 6px; font: normal 26px "Permanent Marker", "Comic Sans MS", sans-serif; }
+#god h4 { margin: 12px 0 4px; font: normal 17px "Permanent Marker", "Comic Sans MS", sans-serif; opacity: .75; }
+#god .god-row { display: flex; flex-wrap: wrap; gap: 5px; margin: 4px 0; }
+#god button, #god select, #god input { font: inherit; color: #15151a; background: #fff; border: 2px solid #15151a; border-radius: 7px 3px 8px 3px; padding: 2px 8px; cursor: pointer; }
+#god select { width: 100%; cursor: default; }
+#god button:hover { background: #ffd93b; }
+#god button.lit { background: #7ad63a; }
+#god button.ico { padding: 2px; line-height: 0; }
+#god button.ico svg { width: 30px; height: 30px; }
+#god small { display: block; opacity: .65; font-size: 14px; }
+#hud #god-btn { padding: 3px 12px; font: 15px "Patrick Hand", sans-serif; }
+.slot .fill { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--hold, 0) * 100%); background: rgba(122, 214, 58, .55); border-radius: 0 0 9px 4px; pointer-events: none; }

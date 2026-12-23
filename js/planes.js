@@ -24,6 +24,9 @@ const Planes = (() => {
   const AUTO_GEAR = 150;         // low and slowing with the wheels up: they come down by themselves
   const FLARE_HEIGHT = 90;       // the plane eases the descent out by itself when landing, from this high
   const CRASH_FALL = 320;        // sinking faster than this on touchdown is a crash
+  const BELLY_FALL = 170;        // gear up, but touching down gently and level: a belly landing you can walk away from
+  const BELLY_PITCH = 0.22;
+  const STEEP = 0.5;             // rolling into a rise steeper than this at speed is a crash
   const CRASH_PITCH = 0.45;      // so is landing nose-down by more than this
   const CLIMB_OUT = 560;         // after takeoff, it climbs this high by itself (above the tallest buildings in town)
   const TURN_SPEED = 3.5;        // how quickly the plane swings round when turning back
@@ -96,6 +99,15 @@ const Planes = (() => {
     };
   }
 
+  // God mode: a parked plane of the chosen model, beside the player.
+  function spawnAt(index, x) {
+    const model = MODELS[index];
+    if (!model) return null;
+    const plane = create(model, World.wrap(x));
+    fleet.push(plane);
+    return plane;
+  }
+
   // ------------------------------------------------------------ air traffic
   // Other aircraft going about their business: taking off from the airport, landing at it,
   // and flying over. They are for show: you cannot board them, and they cannot crash.
@@ -113,12 +125,28 @@ const Planes = (() => {
     return { model, ...size(model), phase, x, y, facing, speed: 0, pitch: 0, gear: true, alpha: 1, t: 0, ...extra };
   }
 
+  // Departures: the last plane in the parking line pulls out and takes off (if nobody is using it).
+  // With nothing parked, a plane just turns up at the end of the line.
   function startDeparture(field) {
+    const idle = fleet.filter(p => !p.wrecked && !p.busy && !p.heldBy && !p.claimed && !p.remote && !p.disabled && p !== ownPlane
+      && p.onGround && p.speed < 5 && p.x >= field.from && p.x < field.to).sort((a, b) => b.x - a.x)[0];
+    if (idle) {
+      fleet = fleet.filter(p => p !== idle);
+      field.parkEnd = Math.max(field.from + 120, idle.x - idle.length / 2);
+      flights.push({ ...newFlight('roll', idle.x, idle.y, 1, { field, cruise: randomBetween(900, 2200) }), model: idle.model, ...size(idle.model) });
+      return;
+    }
     const f = newFlight('roll', 0, 0, 1, { field, alpha: 0, cruise: randomBetween(900, 2200) });
     f.x = field.parkEnd + f.length / 2 + 120;   // lined up just beyond the parked planes
     f.y = World.groundY(f.x);
     flights.push(f);
   }
+
+  // Where an arriving plane parks: the next space in the line, if there is room left.
+  const parkingFor = f => {
+    const x = f.field.parkEnd + f.length / 2;
+    return x + f.length / 2 <= f.field.from + (f.field.to - f.field.from) * 0.55 ? x : null;
+  };
 
   function startArrival(field) {
     const f = newFlight('approach', field.to + 7600, 0, -1, { field, touchdown: field.to - 500 });
@@ -168,13 +196,33 @@ const Planes = (() => {
       f.speed = Math.max(25, f.speed - 85 * dt);
       f.x += f.facing * f.speed * dt;
       f.y = World.groundY(f.x);
-      if (f.speed <= 25) { f.phase = 'taxi'; f.t = 0; }
+      if (f.speed <= 25) {
+        f.phase = 'taxi';
+        f.t = 0;
+        f.spot = parkingFor(f);
+        if (f.spot === null || f.spot > f.x) f.spot = null;   // no room: it drives off and goes
+      }
     } else if (f.phase === 'taxi') {          // slowly off to the terminal
       f.t += dt;
-      f.x += f.facing * f.speed * dt;
       f.y = World.groundY(f.x);
-      if (f.t > 1.2) f.alpha -= dt / 2.5;
-      if (f.alpha <= 0) f.done = true;
+      if (f.spot !== null && f.spot !== undefined) {
+        // Taxi to the end of the parking line, turn round and stay there, ready to be flown.
+        f.speed = Math.max(f.speed, 60);
+        f.x += f.facing * f.speed * dt;
+        if (f.x <= f.spot) {
+          const p = create(f.model, f.spot);
+          p.facing = 1;
+          p.drawFacing = f.facing;   // swings round to face the runway
+          p.aboard = Math.round(f.model.seats * 0.2);
+          fleet.push(p);
+          f.field.parkEnd = f.spot + f.length / 2 + 130;
+          f.done = true;
+        }
+      } else {
+        f.x += f.facing * f.speed * dt;
+        if (f.t > 1.2) f.alpha -= dt / 2.5;
+        if (f.alpha <= 0) f.done = true;
+      }
     } else {                                  // 'over': straight and level
       f.x += f.facing * f.speed * dt;
     }
@@ -188,7 +236,10 @@ const Planes = (() => {
       if (fromWatchers((field.from + field.to) / 2) > 9000) continue;   // nobody is watching
       field.wait -= dt;
       if (field.wait <= 0 && !flights.some(f => f.field === field && f.phase !== 'leave')) {
-        (Math.random() < 0.5 ? startDeparture : startArrival)(field);
+        const parked = fleet.filter(p => !p.wrecked && p.x >= field.from && p.x < field.to).length;
+        const room = field.parkEnd + 400 < field.from + (field.to - field.from) * 0.55;
+        // Keep a few planes parked: below that only arrivals, and with no room left only departures.
+        (parked <= 2 && room ? startArrival : !room ? startDeparture : Math.random() < 0.5 ? startDeparture : startArrival)(field);
         field.wait = randomBetween(18, 40);
       }
     }
@@ -218,6 +269,8 @@ const Planes = (() => {
   // (vx, vy) = how the plane was moving on impact. severity: 0 gentle, 1 total.
   function crash(p, vx, vy, severity) {
     Crash.wreck(p, vx, vy, severity);
+    if (p.rammed !== undefined) Prison.crashAt(p.rammed);   // flew into a prison: it is out of action
+    p.rammed = undefined;
     p.severity = severity;
     p.wrecked = true;   // for good: it does not come back
 
@@ -246,7 +299,9 @@ const Planes = (() => {
     for (let f = -0.5; f <= 0.501; f += 0.05) {
       const x = f * p.length * p.facing;
       for (const y of [p.bottom, p.top]) {
-        if (World.hitsSolid(p.x + x * cos - y * sin, p.y + x * sin + y * cos)) return true;
+        const px = p.x + x * cos - y * sin, py = p.y + x * sin + y * cos;
+        if (Prison.hits(px, py)) { p.rammed = px; return true; }   // remember where, in case it was the prison
+        if (World.hitsSolid(px, py)) return true;
       }
     }
     return false;
@@ -270,7 +325,7 @@ const Planes = (() => {
     p.drawFacing = approach(p.drawFacing, p.facing, TURN_SPEED * dt);
 
     const height = World.groundY(p.x) - p.y;
-    const thrust = p.spool * accel * ENGINE;
+    const thrust = p.disabled ? 0 : p.spool * accel * ENGINE;
     const dragBase = accel * ENGINE * (p.speed / maxSpeed) ** 2 * (p.gear ? GEAR_DRAG : 1);
 
     if (p.climbOut && height >= CLIMB_OUT) {   // settled into the climb: wheels up
@@ -287,9 +342,16 @@ const Planes = (() => {
       // Wheel brakes (A / Space) and a parked, unattended plane stop it much faster than rolling on its own.
       const braking = c.throttle < 0 || !controls;
       const rolling = p.speed > 0 ? ROLL_FRICTION : 0;
-      p.speed = Math.max(0, p.speed + (thrust - dragBase - rolling - (braking ? accel * 2 : 0)) * dt);
+      p.speed = Math.max(0, p.speed + (thrust - dragBase - rolling - (braking ? accel * 2 : 0) - (p.disabled ? accel * 1.1 : 0)) * dt);
+      if (p.disabled && p.speed > 30) Crash.scrape(p.x, World.groundY(p.x), p.speed, dt);
       p.x += p.facing * p.speed * dt;
       p.y = World.groundY(p.x);
+      // Driving into a hillside: the ground ahead climbs too steeply to follow.
+      const rise = (World.groundY(p.x) - World.groundY(p.x + p.facing * 45)) / 45;
+      if (rise > STEEP && p.speed > 140) {
+        crash(p, p.facing * p.speed * 0.5, 0, clamp(0.2 + p.speed / 900));
+        return;
+      }
 
       // Rotate: the nose comes up when you pull back past takeoff speed, or by itself once it is going fast
       // with the throttle open. It leaves the ground when the wings carry the weight.
@@ -360,12 +422,19 @@ const Planes = (() => {
       const floor = World.groundY(p.x);
       if (p.y >= floor) {
         p.y = floor;
-        if (!p.gear || fall > CRASH_FALL || p.pitch < -CRASH_PITCH || p.pitch > TAIL_STRIKE) {
-          const severity = clamp((fall - 100) / 350 + Math.max(0, p.speed - 400) / 1000
-            + (p.pitch < -CRASH_PITCH ? 0.15 : 0) + (p.gear ? 0 : 0.05));
-          crash(p, p.facing * Math.cos(p.gamma) * p.speed, fall, severity);
+        // What counts is how hard it meets the ground itself, so flying into a slope is a crash even in level flight.
+        const sl = (World.groundY(p.x + 8) - World.groundY(p.x - 8)) / 16;
+        const along = p.facing * Math.cos(p.gamma) * p.speed;
+        const closing = (fall - along * sl) / Math.sqrt(1 + sl * sl);
+        const rel = p.pitch + Math.atan(sl * p.facing);   // the nose against the ground ahead
+        const belly = !p.gear && closing < BELLY_FALL && Math.abs(rel) < BELLY_PITCH && p.speed < p.model.takeoff * 1.7;
+        if ((!p.gear && !belly) || closing > CRASH_FALL || rel < -CRASH_PITCH || rel > TAIL_STRIKE) {
+          const severity = clamp((closing - 100) / 350 + Math.max(0, p.speed - 400) / 1000
+            + (rel < -CRASH_PITCH ? 0.15 : 0) + (p.gear ? 0 : 0.05));
+          crash(p, along, fall, severity);
           return;
         }
+        if (belly) { p.disabled = true; p.throttle = 0; }   // scrapes to a stop and is going nowhere
         p.onGround = true;
         p.speed *= Math.cos(p.gamma);
         p.gamma = 0;
@@ -388,9 +457,10 @@ const Planes = (() => {
     ownPlane = piloted;
     if (isHost() && performance.now() < adoptUntil) reclaim();
     if (isGuest()) for (const f of flights) f.x += f.facing * f.speed * dt;
-    else updateFlights(dt);
+    else if (!Rules.frozen) updateFlights(dt);
     fleet.forEach(p => {
       if (p.wrecked) return;
+      if (Rules.frozen && p !== piloted) return;   // god mode: only yours moves
       if (p.remote) { glide(p, dt); return; }
       if (p.heldBy && follow(p)) return;
       if (p !== piloted && performance.now() < p.waitUntil) return;
@@ -544,6 +614,7 @@ const Planes = (() => {
   // Someone else's crash: the wreckage, the damage and the scene, without the blame.
   function wreckage(p, vx, vy, severity) {
     Crash.wreck(p, vx, vy, severity);
+    Prison.crashAt(p.x, p.length * 0.45);   // someone else's crash: close enough to a prison counts
     p.severity = severity;
     p.wrecked = true;
     const radius = p.length * 0.35 + severity * 350;
@@ -595,5 +666,5 @@ const Planes = (() => {
   // Hand over the crash reports since the last call.
   const takeCrashes = () => crashes.splice(0);
 
-  return { reset, stream, nearest, update, draw, takeCrashes, claim, release, adopt, snapshot, sync, fromHost, fromGuest, get flights() { return flights; }, get fleet() { return fleet; } };
+  return { spawnAt, reset, stream, nearest, update, draw, takeCrashes, claim, release, adopt, snapshot, sync, fromHost, fromGuest, get flights() { return flights; }, get fleet() { return fleet; } };
 })();

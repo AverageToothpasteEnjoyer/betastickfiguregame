@@ -19,7 +19,7 @@ const Input = (() => {
     if (!active || e.target.tagName !== 'CANVAS') return;
     if (document.body.classList.contains('touch')) return;   // a tap on the screen is not a punch: there are buttons
     if (e.button === 0) pressed.add('Click');
-    if (e.button === 2) pressed.add('KeyK');
+    if (e.button === 2 && !(typeof Inventory !== 'undefined' && Inventory.wantsRight())) pressed.add('KeyK');   // right click kicks, unless you are holding something to use
   });
   addEventListener('contextmenu', e => { if (active) e.preventDefault(); });
   // Otherwise keys stay "stuck" if you alt-tab while holding them.
@@ -35,6 +35,7 @@ const Input = (() => {
       down.add(code);
     },
     release(code) { down.delete(code); },
+    get active() { return active; },
     setActive(value) {
       active = value;
       down.clear();

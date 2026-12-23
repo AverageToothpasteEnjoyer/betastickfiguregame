@@ -18,12 +18,12 @@ const Shop = (() => {
     { floor: 2, at: -150, id: 'medkit', name: 'First aid kit', note: 'restores all health', price: 40, apply: () => NPCs.heal(100) },
     { floor: 2, at: -50, id: 'energy', name: 'Energy drink', note: 'run faster for 30 seconds', price: 30, apply: () => NPCs.boost(30) },
     { floor: 2, at: 50, id: 'armor', name: 'Body armor', note: 'soaks up damage', price: 120, apply: () => NPCs.giveArmor(60) },
-    { floor: 2, at: 150, id: 'knuckles', name: 'Knuckles', note: 'your punches hit 50% harder, for good', price: 150, owned: () => NPCs.might > 1, apply: () => NPCs.arm(1.5) },
+    { floor: 2, at: 150, id: 'knuckles', name: 'Knuckles', note: 'your punches hit 50% harder, for good', price: 150, owned: () => NPCs.might > 1, apply: () => NPCs.arm(1.5), once: true },
   ];
   const SHELVES = { 1: 'Food & drink', 2: 'Health & gear' };
   const CLERKS = ['Dev', 'Imani', 'Pete', 'Mina', 'Luca', 'Hana', 'Otis', 'Greta', 'Sami', 'Wren'];
   const isShop = type => type === 'store' || type === 'shop';
-  const SIGNS = { house: 'House', cabin: 'Cabin', lodge: 'Ski lodge', building: 'Apartments', skyscraper: 'Offices', warehouse: 'Warehouse', factory: 'Factory', barn: 'Barn', hangar: 'Hangar', tower: 'Control tower' };
+  const SIGNS = { house: 'House', cabin: 'Cabin', lodge: 'Ski lodge', building: 'Apartments', skyscraper: 'Offices', warehouse: 'Warehouse', church: 'Church', school: 'School', hospital: 'Hospital', bank: 'Bank', hotel: 'Hotel', firestation: 'Fire station', cafe: 'Cafe', cinema: 'Cinema', townhall: 'Town hall', factory: 'Factory', barn: 'Barn', hangar: 'Hangar', tower: 'Control tower' };
 
   let staff = {};                // the person working in each shop
   let note = null;               // a short message after you buy (or cannot)
@@ -136,9 +136,16 @@ const Shop = (() => {
       say(result.ok ? 'Sold! It is parked outside.' : result.reason);
     } else if (thing.item.owned && thing.item.owned()) {
       say('You already have those');
+    } else if (!thing.item.once && !Inventory.roomFor(thing.item.id)) {
+      say('Your hotbar is full');
     } else if (NPCs.spend(thing.item.price)) {
-      thing.item.apply();
-      say(`${thing.item.name}: thank you!`);
+      if (thing.item.once) {
+        thing.item.apply();
+        say(`${thing.item.name}: thank you!`);
+      } else {
+        Inventory.add(thing.item.id);
+        say(`${thing.item.name}: on your hotbar`);
+      }
     } else {
       say('Not enough money');
     }
@@ -247,6 +254,8 @@ const Shop = (() => {
 
   // The goods on the shelves, standing on the shelf at (x, y).
   function drawGood(ctx, id, x, y) {
+    const pic = Inventory.image(id);
+    if (pic) { ctx.drawImage(pic, x - 26, y - 52, 52, 52); return; }
     if (id === 'burger') {
       for (const [fill, top, w] of [['#d99a4e', 16, 24], ['#4caf50', 9, 28], ['#6b3a1f', 7, 26], ['#d99a4e', 4, 24]]) box(ctx, x - w / 2, y - top, w, top === 16 ? 7 : 4, fill);
     } else if (id === 'medkit') {
@@ -293,6 +302,35 @@ const Shop = (() => {
         ctx.moveTo(spot + dx, y - dy); ctx.lineTo(spot + dx + 30, y - dy + 30);
         ctx.stroke();
       }
+    } else if (t === 'church') {
+      for (const dx of [-44, -12, 20, 52]) { box(ctx, spot + dx - 10, y - 20, 20, 8, '#8a5a3a'); box(ctx, spot + dx - 10, y - 32, 5, 20, '#8a5a3a'); }
+      box(ctx, spot - 6, y - 70, 12, 70, '#cbb68a');
+    } else if (t === 'school') {
+      for (const dx of [-50, -10, 30]) { box(ctx, spot + dx, y - 22, 30, 5, '#9a6b45'); box(ctx, spot + dx + 3, y - 17, 4, 17, '#6b7280'); box(ctx, spot + dx + 23, y - 17, 4, 17, '#6b7280'); }
+      box(ctx, spot + 60, y - 56, 50, 30, '#1f4d3a');
+    } else if (t === 'hospital') {
+      for (const dx of [-40, 36]) { box(ctx, spot + dx - 30, y - 22, 60, 14, '#e8eef2'); box(ctx, spot + dx - 30, y - 8, 4, 8, '#6b7280'); box(ctx, spot + dx + 26, y - 8, 4, 8, '#6b7280'); box(ctx, spot + dx - 30, y - 36, 10, 14, '#d92d2d'); }
+    } else if (t === 'bank') {
+      box(ctx, spot - 40, y - 30, 80, 8, '#9a8f73');
+      for (const dx of [-34, 0, 34]) box(ctx, spot + dx - 2, y - 30, 4, 30, '#9a8f73');
+      box(ctx, spot + 50, y - 62, 30, 62, '#4b5563');
+      box(ctx, spot + 60, y - 36, 10, 10, '#d4a42a');
+    } else if (t === 'cafe') {
+      for (const dx of [-50, 10]) { box(ctx, spot + dx, y - 26, 34, 5, '#8a5a3a'); box(ctx, spot + dx + 15, y - 21, 4, 21, '#8a5a3a'); box(ctx, spot + dx + 36, y - 40, 8, 8, '#e8e8ec'); }
+      box(ctx, spot + 60, y - 30, 56, 30, '#7a5232');
+    } else if (t === 'cinema') {
+      box(ctx, spot - 46, y - 80, 92, 56, '#e8e8ec');
+      for (let dx = -44; dx < 40; dx += 26) { box(ctx, spot + dx, y - 22, 20, 16, '#b3202a'); box(ctx, spot + dx, y - 6, 20, 6, '#7a1620'); }
+    } else if (t === 'firestation') {
+      box(ctx, spot - 50, y - 36, 100, 22, '#c0392b');
+      box(ctx, spot - 20, y - 52, 40, 16, '#e8e8ec');
+      ctx.fillStyle = '#222';
+      ctx.beginPath(); ctx.arc(spot - 32, y - 12, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(spot + 32, y - 12, 8, 0, Math.PI * 2); ctx.fill();
+    } else if (t === 'townhall') {
+      box(ctx, spot - 60, y - 34, 120, 10, '#7a5232');
+      box(ctx, spot - 54, y - 24, 6, 24, '#7a5232'); box(ctx, spot + 48, y - 24, 6, 24, '#7a5232');
+      box(ctx, spot - 12, y - 66, 24, 32, '#1f2937');
     } else if (t === 'barn') {
       for (const [dx, dy] of [[-30, 22], [6, 22], [-12, 44]]) box(ctx, spot + dx, y - dy, 36, 22, '#e3b94f');
     } else if (t === 'skyscraper' || t === 'tower') {
@@ -327,7 +365,7 @@ const Shop = (() => {
     const b = player.building;
     if (!b || b.x + b.half < cam.x || b.x - b.half > cam.x + view.w) return;
     const shop = lots(b.type) || isShop(b.type);
-    const wall = { dealership: '#e8edf3', ebikes: '#e6f1f6', store: '#f3e9d2', shop: '#f3e9d2', warehouse: '#d6d3cc', factory: '#d6d3cc', hangar: '#d9dee5', barn: '#e9d3bb', cabin: '#e4cdb0', lodge: '#e4cdb0', skyscraper: '#e3e8ef', tower: '#e3e8ef' }[b.type] || '#efe6d2';
+    const wall = { dealership: '#e8edf3', ebikes: '#e6f1f6', store: '#f3e9d2', shop: '#f3e9d2', warehouse: '#d6d3cc', factory: '#d6d3cc', hangar: '#d9dee5', barn: '#e9d3bb', cabin: '#e4cdb0', lodge: '#e4cdb0', skyscraper: '#e3e8ef', church: '#efe7d6', school: '#f0e4d0', hospital: '#f2f6f8', bank: '#eee8d8', hotel: '#f1e6ee', firestation: '#f1dad6', cafe: '#f3e6d2', cinema: '#3d3547', townhall: '#eee6d2', tower: '#e3e8ef' }[b.type] || '#efe6d2';
     const left = b.x - b.half, width = b.half * 2;
     ctx.save();
     ctx.strokeStyle = World.lineColor;
@@ -382,5 +420,5 @@ const Shop = (() => {
     ctx.restore();
   }
 
-  return { reset, update, draw, enter, use, prompt, reachable, staffNear, barriers, plan, move, stairsAt, FLOOR_H, get staff() { return staff; } };
+  return { itemById: id => ITEMS.find(i => i.id === id), reset, update, draw, enter, use, prompt, reachable, staffNear, barriers, plan, move, stairsAt, FLOOR_H, get staff() { return staff; } };
 })();

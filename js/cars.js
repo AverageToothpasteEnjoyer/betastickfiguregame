@@ -4,12 +4,10 @@ const Cars = (() => {
   const SELL_RANGE = 280;       // how close to the dealership you must be to sell a car
   const CAR_FIRE_TIME = 3.5;    // seconds a wrecked car burns before it blows up
   const WRECK_TIME = 70;        // how long the burnt-out shell stays
-  const REPLACE_TIME = 30;      // an owned car that is destroyed is replaced this much later
   const DOOR_REACH = 26;        // how far beyond the bumpers you can still reach the door
 
   let cars = [];
   let driving = null;           // the car you are in
-  let replacements = [];        // owned cars on their way back to your driveway
   let events = [];
   let thePlayer = null;
   let clock = 0;
@@ -90,7 +88,6 @@ const Cars = (() => {
   function reset() {
     cars = [];
     driving = null;
-    replacements = [];
     events = [];
     chunks = new Set();
     blocked = [];
@@ -131,8 +128,7 @@ const Cars = (() => {
     car.wreck = WRECK_TIME;
     car.vx = 0;
     if (car.owned) {
-      replacements.push({ model: car.model, color: car.color, owner: car.owner, time: REPLACE_TIME });
-      tell(car.owner, `Your ${car.model.title} was destroyed. A replacement is on the way.`);
+      tell(car.owner, `Your ${car.model.title} was destroyed.`);   // and that is that: no replacement
     }
   }
 
@@ -264,6 +260,10 @@ const Cars = (() => {
     return { mph, text: `${mph} mph · MANUAL gear ${car.gear} · ${rpm} rpm${state}`, hint: 'A/D gas · hold Q clutch · ↑/↓ shift · Space brake · R auto · J get out' };
   }
 
+  // Four-wheel drive keeps more of its grip on ice, and trucks have low-gear grunt to pull away uphill.
+  const traction = (m, grip) => (m.awd ? 0.8 + 0.2 * grip : 0.5 + 0.5 * grip);
+  const grunt = (m, speed) => 1 + (m.crawl || 0) * Math.max(0, 1 - speed / (m.top * 0.3));
+
   function drive(car, move, brake, dt, ctl = {}) {
     const m = car.model;
     let v = car.vx;
@@ -280,7 +280,7 @@ const Cars = (() => {
         if (v * move < 0) v = approach(v, 0, 1300 * grip * dt);   // brake first, then reverse
         else {
           const room = Math.max(0.12, 1 - Math.abs(v) / m.top);
-          v = Math.max(-m.top, Math.min(m.top, v + move * m.accel * room * (0.5 + 0.5 * grip) * dt));
+          v = Math.max(-m.top, Math.min(m.top, v + move * m.accel * room * traction(m, grip) * grunt(m, Math.abs(v)) * dt));
         }
       } else {
         v = approach(v, 0, (55 + Math.abs(v) * 0.25) * grip * dt);   // coasting
@@ -304,7 +304,7 @@ const Cars = (() => {
         if (v * move < 0) v = approach(v, 0, 1300 * grip * dt);
         else if (speed < gt) {
           const room = Math.max(0.1, 1 - speed / gt);
-          v += move * m.accel * room * (1.55 - R[car.gear]) * (0.5 + 0.5 * grip) * dt;
+          v += move * m.accel * room * (1.55 - R[car.gear]) * traction(m, grip) * grunt(m, speed) * dt;
           if (Math.abs(v) > gt) v = Math.sign(v) * gt;
         } else v = approach(v, Math.sign(v) * gt, 500 * dt);       // rev limiter
       } else {
@@ -389,7 +389,10 @@ const Cars = (() => {
   function policeDrive(car, dt) {
     const suspect = thePlayer && Others.targets(thePlayer, true).find(t => t.id === (car.for || 0));
     const p = suspect?.who;
-    const chase = p && suspect.level >= 5 && !p.inHome && !p.inPrison && !p.inShop && !suspect.down;
+    // Five stars: always. From two stars: while you are driving, and once a car is on you it stays on you.
+    const hunting = p && (suspect.level >= 5 || (suspect.level >= 2 && (p.inCar || car.engaged)));
+    if (hunting && p.inCar) car.engaged = true;
+    const chase = hunting && !p.inHome && !p.inPrison && !p.inShop && !suspect.down;
     const gap = p ? World.dx(car.x, p.x) : 0;
     if (!chase) {
       // The heat is off: head home.
@@ -482,6 +485,7 @@ const Cars = (() => {
     if (isHost() && performance.now() < adoptUntil) reclaim();
     for (const car of cars) {
       if (car.remote) { glide(car, dt); continue; }
+      if (Rules.frozen && car !== driving) continue;   // god mode: only yours moves
       if (car.heldBy && follow(car)) continue;
       if (car.wreck) {
         car.wreck -= dt;
@@ -540,17 +544,6 @@ const Cars = (() => {
     for (const car of cars) if (!car.air && !car.remote && !car.heldBy) car.y = World.groundY(car.x);
     cars = cars.filter(c => !(c.leave && c !== driving));
 
-    // Replacements for your destroyed cars show up at your front door.
-    for (const r of replacements) r.time -= dt;
-    const ready = replacements.find(r => r.time <= 0);
-    if (ready && Home.exists) {
-      replacements = replacements.filter(r => r !== ready);
-      const car = make(ready.model, Home.x + Home.half + 150, { owned: true, owner: ready.owner, color: ready.color });
-      car.facing = 1;
-      cars.push(car);
-      tell(ready.owner, `Your ${ready.model.title} is back outside your house.`);
-    }
-
     if (driving) {
       const car = driving;
       player.x = car.x;
@@ -566,7 +559,7 @@ const Cars = (() => {
 
   // Put a destroyed car back after a while, but not in front of you.
   function respawn(car, player) {
-    if (car.owned || car.mode === 'police') { cars = cars.filter(c => c !== car); return; }   // replaced at your house, or just gone
+    if (car.owned || car.mode === 'police') { cars = cars.filter(c => c !== car); return; }   // gone for good
     if (Math.abs(World.dx(player.x, car.home)) < 700) { car.wreck = 5; return; }
     car.x = car.home;
     car.hp = car.model.hp;
@@ -598,6 +591,19 @@ const Cars = (() => {
   function paid(price, model) {
     NPCs.earn(price);
     events.push(`Sold the ${model.title} for $${price}.`);
+  }
+
+  // God mode: a car of any model, dropped beside the player, free.
+  function spawnAt(id, x, exact = false) {
+    const model = CarModels.byId[id];
+    if (!model) return null;
+    const side = 1;
+    x = World.wrap(x);
+    for (let tries = 0; !exact && tries < 8 && cars.some(c => Math.abs(World.dx(c.x, x)) < (c.model.length + model.length) / 2 + 12); tries++) x += side * (model.length + 24);
+    const car = make(model, x, { owned: true, color: model.bike ? model.color : CarModels.COLORS[Math.floor(Math.random() * 4)] });
+    car.facing = side;
+    cars.push(car);
+    return car;
   }
 
   // Buy a new car: it is delivered to the dealership's forecourt.
@@ -806,7 +812,7 @@ const Cars = (() => {
   }
 
   return {
-    reset, update, dash, stream, draw, mine, adopt, snapshot, sync, fromGuest, fromHost, blast, nearest, enter, exit, sell, buy, prompt, sellPrice, inSellZone, spawnPolice,
+    reset, update, dash, stream, draw, mine, adopt, snapshot, sync, fromGuest, fromHost, blast, nearest, enter, exit, sell, buy, spawnAt, prompt, sellPrice, inSellZone, spawnPolice,
     takeEvents: () => events.splice(0),
     get driving() { return driving; },
     get cars() { return cars; },

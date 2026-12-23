@@ -14,7 +14,7 @@ const Menu = (() => {
     },
     {
       id: 'frostbite', name: 'Frostbite',
-      blurb: 'A snowy mountain resort: cabins, a ski lodge, ski lifts and frozen forest. It is icy, so everything slides, and it is quiet.',
+      blurb: 'A snowy mountain resort: cabins, a ski lodge and frozen forest. It is icy, so everything slides, and it is quiet.',
       settings: { area: 'frostbite', size: 'large', terrain: 'mountains', theme: 'frost', density: 'medium', seed: 2 },
     },
     {
@@ -26,13 +26,14 @@ const Menu = (() => {
 
   // Saving can fail (private browsing, blocked storage); the game works anyway.
   function load() {
-    const fallback = { map: MAPS[0].id, npcs: true, police: true, difficulty: 'easy' };
+    const fallback = { map: MAPS[0].id, npcs: true, police: true, god: false, difficulty: 'easy' };
     try {
       const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
       return {
         map: MAPS.some(m => m.id === saved?.map) ? saved.map : fallback.map,
         npcs: saved?.npcs !== false,
         police: saved?.police !== false,
+        god: saved?.god === true,
         difficulty: ['veryeasy', 'easy', 'medium', 'hard', 'impossible'].includes(saved?.difficulty) ? saved.difficulty : fallback.difficulty,
       };
     } catch { return fallback; }
@@ -46,6 +47,18 @@ const Menu = (() => {
     $('hud').hidden = name !== null;
   }
 
+  // On the title screen, Enter starts a game and up and down move between the big buttons.
+  document.addEventListener('keydown', e => {
+    const menu = $('main-menu');
+    if (menu.hidden) return;
+    if (e.key === 'Enter' && (!document.activeElement || document.activeElement === document.body)) { $('singleplayer').click(); return; }
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const buttons = [...menu.querySelectorAll('button.big')];
+    const at = buttons.indexOf(document.activeElement);
+    buttons[(at + (e.key === 'ArrowDown' ? 1 : buttons.length - 1)) % buttons.length].focus();
+    e.preventDefault();
+  });
+
   function init({ onMapChange, onPlay, onQuit }) {
     let state = load();
     let playing = false;
@@ -58,6 +71,7 @@ const Menu = (() => {
       World.configure(map.settings);
       Rules.npcs = state.npcs;
       Rules.police = state.police;
+      Rules.god = state.god;
       Rules.difficulty = state.difficulty;
       $('difficulty').hidden = !state.police;
       for (const button of document.querySelectorAll('[data-difficulty]')) {
@@ -70,6 +84,8 @@ const Menu = (() => {
       $('toggle-npcs').setAttribute('aria-pressed', state.npcs);
       $('toggle-police').textContent = `Police: ${state.police ? 'On' : 'Off'}`;
       $('toggle-police').setAttribute('aria-pressed', state.police);
+      $('toggle-god').textContent = `God mode: ${state.god ? 'On' : 'Off'}`;
+      $('toggle-god').setAttribute('aria-pressed', state.god);
       onMapChange();
     }
 
@@ -86,6 +102,7 @@ const Menu = (() => {
     }
     $('toggle-npcs').onclick = () => apply({ npcs: !state.npcs });
     $('toggle-police').onclick = () => apply({ police: !state.police });
+    $('toggle-god').onclick = () => apply({ god: !state.god });
     for (const button of document.querySelectorAll('[data-difficulty]')) {
       button.onclick = () => apply({ difficulty: button.dataset.difficulty });
     }

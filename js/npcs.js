@@ -158,9 +158,17 @@ const NPCs = (() => {
   }
 
   // Call every step with where you are (or where your plane is).
+  let postWatch = 0;
   function stream(x) {
     // A host keeps people around every player, not just themselves.
     const around = [x, ...(isHost() ? [...Net.players.values()].map(p => p.state.x) : [])];
+    // Every prison near anyone gets its guards, the first time someone goes there.
+    if (Rules.police && !isGuest() && ++postWatch >= 30) {
+      postWatch = 0;
+      for (const home of Prison.guardHomes(...around)) {
+        if (!people.some(n => n.warder && Math.abs(World.dx(home, n.home)) < 1)) people.push(create(home, 'guard'));
+      }
+    }
     for (const at of around) {
       for (let k = Math.floor((at - NEAR) / CHUNK); k <= Math.floor((at + NEAR) / CHUNK); k++) {
         if (!chunks.has(k)) { chunks.add(k); fill(k); }
@@ -359,7 +367,9 @@ const NPCs = (() => {
   }
 
   // Armor soaks most of whatever hits you.
+  let god = false;                // god mode: nothing hurts you, nobody can cuff you
   function soak(amount) {
+    if (god) return 0;
     if (hero.armor <= 0) return amount;
     const absorbed = Math.min(hero.armor, amount * 0.75);
     hero.armor -= absorbed;
@@ -522,13 +532,14 @@ const NPCs = (() => {
       Prison.recapture(player);
       events.push('Back in your cell: +10 seconds');
     } else {
+      const life = Wanted.level >= 5;          // five stars: no sentence, you stay until you break out
       const sentence = 25 + Wanted.level * 8;
       const lost = Math.round(hero.money * 0.5);
       hero.money -= lost;
       Wanted.clear();
       people = people.filter(n => !(n.dispatched && !n.for));
-      Prison.lock(player, sentence);
-      events.push(`BUSTED! Sentence: ${sentence} seconds`);
+      Prison.lock(player, sentence, life);
+      events.push(life ? 'BUSTED! Life sentence: break out to be free' : `BUSTED! Sentence: ${sentence} seconds`);
     }
     player.speedScale = 1;
     player.attack = null;
@@ -571,7 +582,7 @@ const NPCs = (() => {
     if (holding) {
       intent.aim = true;
       // Jumping about makes you hard to hold.
-      npc.cuff += dt * (player.grounded ? 1 : 0.3);
+      if (!god) npc.cuff += dt * (player.grounded ? 1 : 0.3);
       if (npc.cuff >= skill().cuff && !player.stun) arrestBy = arrestBy || npc;
       return;
     }
@@ -801,7 +812,7 @@ const NPCs = (() => {
         if (npc.mood !== 'escape') startEscape(npc, intake);
         npc.timer = 0;
       }
-      if (playerHere && !player.inCar && hero.down <= 0) {
+      if (playerHere && !player.inCar && hero.down <= 0 && !god) {
         const d = pulled(player);
         if (d === null) continue;
         if (Math.abs(d) < SUCTION_KILL) { hero.hp = 0; bleed(player, intake); killPlayer(player, intake, 0); }
@@ -849,7 +860,7 @@ const NPCs = (() => {
 
     // Dispatch: officers turn up off screen, from either side, until there are enough.
     for (const e of isGuest() ? [] : everyone) {
-      if (!Rules.police || !e.here || e.level <= 0 || e.down) continue;
+      if (!Rules.police || !e.here || e.level <= 0 || e.down || Rules.frozen) continue;
       const wait = (dispatchTimers.get(e.id) || 0) - dt;
       dispatchTimers.set(e.id, wait);
       const hunters = people.filter(n => n.dispatched && n.for === e.id && n.mood !== 'out').length;
@@ -904,6 +915,7 @@ const NPCs = (() => {
     for (let i = 0; i < people.length; i++) {
       const npc = people[i];
       if (npc.remote) { glide(npc, dt); continue; }
+      if (Rules.frozen) continue;   // god mode: everyone else stands still
       const { who, here, id } = npc.target || me;   // no target yet: someone who turned up this step
       if (npc.mood === 'out') {
         Player.update(npc.body, { move: 0 }, dt);
@@ -950,7 +962,7 @@ const NPCs = (() => {
 
     // Taser darts. They fly straight and level, so jumping over one works.
     for (const dart of darts) {
-      const step = dart.speed * dt;
+      const step = Rules.frozen ? 0 : dart.speed * dt;
       dart.x = World.wrap(dart.x + dart.dir * step);
       dart.travelled += step;
       for (const { id, who, here, down } of everyone) {
@@ -1073,6 +1085,7 @@ const NPCs = (() => {
 
   // A dart or a bullet reaches you.
   function darted(player, bullet, fromX) {
+    if (god) return;
     if (bullet) {
       const { gun } = skill();
       if (gun && gun.kill) {          // one shot, armor or not
@@ -1137,7 +1150,7 @@ const NPCs = (() => {
     }
     // Too far from the prison to have seen a guard: man that post again.
     if (Rules.police) {
-      for (const home of Prison.guardHomes()) {
+      for (const home of Prison.guardHomes(thePlayer?.x ?? World.spawnX)) {
         if (!people.some(n => n.warder && Math.abs(World.dx(home, n.home)) < 1)) people.push(create(home, 'guard'));
       }
     }
@@ -1287,7 +1300,7 @@ const NPCs = (() => {
   // Put every guard back at his post, rested and unhurt.
   function respawnGuards() {
     people = people.filter(n => !n.warder);
-    if (Rules.police) for (const home of Prison.guardHomes()) people.push(create(home, 'guard'));
+    if (Rules.police) for (const home of Prison.guardHomes(thePlayer?.x ?? World.spawnX)) people.push(create(home, 'guard'));
   }
 
   // The red line is the officer's aim: step out of it, or jump when they fire.
@@ -1493,12 +1506,20 @@ const NPCs = (() => {
     return npc;
   }
 
+  // God mode: a person or officer, standing there, whatever the settings.
+  function spawnPerson(x, kind = 'civilian') {
+    if (isGuest()) return null;
+    const npc = create(x, kind);
+    people.push(npc);
+    return npc;
+  }
+
   // Messages for the game to show, oldest first.
   const takeEvents = () => events.splice(0);
 
   return {
     reset, update, stream, draw, near, crashSite, takeEvents, shout,
-    explode, spawnCivilian, hurtPlayer, say, dispatchOfficer,
+    explode, spawnCivilian, spawnPerson, hurtPlayer, say, dispatchOfficer,
     adopt, snapshot, sync, dartSnapshot, syncDarts, fromHost, fromGuest,
     dispatchedCount: () => people.filter(n => n.dispatched && n.mood !== 'out').length,
     bodies: () => people.map(n => n.body),
@@ -1506,6 +1527,9 @@ const NPCs = (() => {
     spend(amount) { if (hero.money < amount) return false; hero.money -= amount; return true; },
     heal(amount) { hero.hp = Math.min(100, hero.hp + amount); },
     boost(seconds) { hero.boost = seconds; },
+    set invincible(on) { god = Boolean(on); if (god) hero.hp = Math.max(hero.hp, 1); },
+    get invincible() { return god; },
+    fill() { hero.hp = 100; },
     arm(factor) { hero.might = factor; },
     get might() { return hero.might; },
     get boosted() { return Math.ceil(hero.boost); },

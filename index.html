@@ -14,8 +14,17 @@
       <h1>KRAVIX <span class="beta">BETA</span></h1>
       <p class="tagline">Wreck the town. Outrun the cops. Try not to get caught.</p>
       <p class="online" hidden></p>
-      <button class="big primary" id="singleplayer">Singleplayer<small>Play on your own, no account needed</small></button>
-      <button class="big" id="multiplayer">Multiplayer<small>Host or join a game with friends</small></button>
+      <button class="big primary" id="singleplayer"><svg class="ico" viewBox="0 0 54 42" aria-hidden="true"><circle cx="30" cy="8" r="5"/><path d="M28 14 L22 28 L12 36 M22 28 L32 31 L31 40 M26 17 L16 20 M26 17 L38 13"/></svg><b>Singleplayer</b><small>Solo, no account needed</small><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12 H20 M13 5 L20 12 L13 19"/></svg></button>
+      <button class="big" id="multiplayer"><svg class="ico" viewBox="0 0 54 42" aria-hidden="true"><circle cx="15" cy="9" r="4.4"/><path d="M15 14 V28 M15 28 L9 38 M15 28 L21 38 M15 19 L8 25 M15 19 L22 24"/><circle cx="39" cy="9" r="4.4"/><path d="M39 14 V28 M39 28 L33 38 M39 28 L45 38 M39 19 L32 24 M39 19 L47 16"/></svg><b>Multiplayer</b><small>Online, with friends</small><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12 H20 M13 5 L20 12 L13 19"/></svg></button>
+    </div>
+    <div class="keys" aria-label="Controls">
+      <span><kbd>A</kbd><kbd>D</kbd> move</span>
+      <span><kbd>Shift</kbd> run</span>
+      <span><kbd>Space</kbd> jump</span>
+      <span><kbd>X</kbd> use / punch</span>
+      <span><kbd>J</kbd> cars and planes</span>
+      <span><kbd>T</kbd> chat</span>
+      <span><kbd>Esc</kbd> menu</span>
     </div>
   </section>
 
@@ -28,6 +37,7 @@
         <div class="choices">
           <button id="toggle-npcs"></button>
           <button id="toggle-police"></button>
+          <button id="toggle-god" title="Singleplayer cheats: fly, spawn cars, set your wanted level and more"></button>
         </div>
       </div>
       <div class="row switches" id="difficulty">
@@ -155,9 +165,12 @@
       <span id="stats"></span>
       <span id="prompt" hidden></span>
     </div>
+    <div id="hotbar"></div>
     <div id="top-right">
+      <span id="fps" title="Frames per second">-- FPS</span>
       <span id="coords" title="Where you are: X along the map from your house, Y up from street level"></span>
       <span id="wanted" title="Not wanted">☆☆☆☆☆</span>
+      <button id="god-btn" hidden title="God mode panel (`)">God</button>
       <button id="quit">Menu</button>
     </div>
   </div>
@@ -195,6 +208,8 @@
   <script src="js/net.js"></script>
   <script src="js/others.js"></script>
   <script src="js/chat.js"></script>
+  <script src="js/inventory.js"></script>
+  <script src="js/god.js"></script>
   <script src="js/touchpad.js"></script>
   <script src="js/menu.js"></script>
   <script src="js/main.js"></script>

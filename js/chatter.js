@@ -426,12 +426,231 @@ const Chatter = (() => {
       See you same time tomorrow, maybe.`),
 
     // Only said on certain maps.
+    coffee: topic(`I need coffee before I can have opinions.
+      The café on the corner burnt my toast and my soul.
+      I have had four cups. I can see sounds.
+      Decaf is just hot sadness.
+      Somebody wrote my name wrong on the cup again.
+      I do not trust people who like tea more than coffee.
+      They put a leaf in my latte. A leaf.
+      My coffee order has six words in it.
+      I once drank a whole pot waiting for a bus.
+      The smell alone gets me out of bed.`,
+    `Do not talk to me until the second cup.
+      I would trade my bike for a refill.
+      It is a lifestyle, not a drink.
+      Be kind to your barista. They know things.
+      Medically, I am about forty percent bean.
+      Do not tell my doctor.
+      Some mornings it is the only thing holding me up.
+      Black. Like my mood.
+      I tip well. Out of fear.
+      Mind the cup. It is hot, like they said.`),
+    movies: topic(`Have you seen that new movie about the talking car?
+      I fell asleep at the cinema again.
+      The popcorn cost more than the ticket.
+      Every film is a sequel these days.
+      I cried at a cartoon last week.
+      Somebody talked through the whole film.
+      I can do the whole speech from my favourite one.
+      They made a remake of a remake.
+      The trailer was better than the movie.
+      I watched a whole series in one night.`,
+    `No spoilers. I mean it.
+      The book was better. Always is.
+      I liked the dog. The dog was good.
+      Five stars for the snacks.
+      Two thumbs up. I only have the two.
+      I would watch it again, with a pillow.
+      The ending made no sense. I loved it.
+      Do they ever just let the hero lose?
+      Never trust a film with a number in the title.
+      I am still thinking about the car chase.`),
+    gardening: topic(`My tomatoes are finally coming in.
+      Something is eating my lettuce.
+      I talk to my plants. They listen.
+      The cactus has been blooming for a week.
+      My neighbour's hedge is attacking my fence.
+      I grew a pumpkin the size of a tire.
+      Weeds again. They never take a day off.
+      I planted sunflowers and now I have a jungle.
+      The garden gnome has moved again.
+      Compost is the secret to everything.`,
+    `Gardening is just waiting with dirt on your hands.
+      I think the squirrels are working together.
+      Plants never judge you. Much.
+      Bring a hat. The sun is rude out there.
+      I am up to my elbows in mulch.
+      One day I will grow something that lives.
+      It is cheaper than therapy.
+      They say the roses like jazz.
+      The bees and I have an understanding.
+      Do not step on the beans.`),
+    books: topic(`I am reading a book about a lighthouse keeper.
+      The library has a new section for mysteries.
+      I only read the last page first.
+      I have a stack of books taller than me.
+      Someone spoiled the ending in the first chapter.
+      I dog-eared a page and felt terrible.
+      There is a book club on my street. It is mostly cake.
+      I read the whole thing in one sitting.
+      The sequel is never as good.
+      I found a note inside a used book.`,
+    `Ten out of ten, would read the back cover again.
+      It is lighter than my phone, honestly.
+      I smell every new book. Do not judge.
+      The cat sat on the bookmark.
+      A good book is a free holiday.
+      I lend them out and never see them again.
+      Nobody told me the dragon dies.
+      Reading by the window, that is the dream.
+      The author lives somewhere near here, I hear.
+      Page one hundred is where it gets good.`),
+    fitness: topic(`I started jogging this week.
+      My gym membership is mostly a donation.
+      I did ten push ups and then the floor won.
+      I just bought running shoes. Halfway there.
+      My smartwatch says I should stand up.
+      Stretching feels better than it should.
+      I tried yoga. My back says no.
+      Everyone at the gym stares at themselves.
+      I ran for a bus and missed it anyway.
+      I did a plank for a whole minute. Felt like a year.`,
+    `Tomorrow I will run twice as far.
+      My legs filed a complaint.
+      It is mostly the snacks after that count.
+      If you see me running, something is chasing me.
+      Do not tell me about protein.
+      Sore, but in a good way. Mostly.
+      Cardio is just walking, but sweatier.
+      At least stick figures have no belly to lose.
+      I would rather punch a bag. Or a guard.
+      Mind the stairs. They are the real workout.`),
+    space: topic(`Did you know there are more stars than grains of sand?
+      I looked at the moon for an hour last night.
+      Imagine living on a rocket.
+      Somebody said they saw a UFO over the airport.
+      I wanted to be an astronaut.
+      The sky was so clear I could see the planets.
+      They found another planet, apparently.
+      I wonder what it is like with no gravity.
+      There was a shooting star last night.
+      Space is cold and empty. Like my fridge.`,
+    `I would go, if the snacks are good.
+      I made a wish. Cannot say what.
+      I bet it has no parking either.
+      Makes your problems look tiny.
+      Wake me when we have a moon base.
+      The planes here are as high as I go.
+      If they find a nice planet, save me a seat.
+      I would miss the burgers.
+      Somewhere out there a stick figure looks back.
+      Do not stare too long. You will get dizzy.`),
+    fashion: topic(`Is it just me, or are hats back?
+      I have worn the same line for a decade.
+      Everyone is wearing orange lately.
+      My cousin has a shirt with a pocket on the pocket.
+      Stripes make you look taller. Probably.
+      I bought a scarf and it was a mistake.
+      Sunglasses make me feel invisible.
+      I wore my best shoes and then it rained.
+      Socks with sandals is a bold choice.
+      I dressed up for nothing.`,
+    `Style is just confidence with better lighting.
+      At least my outfit matches the street.
+      Hats hide everything. Try one.
+      Black goes with everything. Even prison.
+      Never trust anyone in white at a barbecue.
+      I think I look great. That is what counts.
+      Fashion is a form of self defence.
+      I will spend more on shoes than on the rent.
+      You could pull off a beanie.
+      Look sharp, you never know who is watching.`),
+    sleep: topic(`I did not sleep at all last night.
+      I slept twelve hours and still feel tired.
+      My alarm and I are not on speaking terms.
+      I had a dream about a giant sandwich.
+      The neighbour's dog barked all night.
+      I counted sheep and lost count at four.
+      I nap whenever I can. It is a talent.
+      I fell asleep on the bus and rode to the end.
+      Whoever invented mornings should apologise.
+      My pillow and I have grown close.`,
+    `Five more minutes. Always five more.
+      If I fall asleep standing, wake me gently.
+      Sleep is the best thing I do.
+      A nap is just a small holiday.
+      I will sleep when I am retired.
+      Do not wake me for anything less than pizza.
+      It is the only honest rest in this town.
+      Even prison has a bed. I checked.
+      The secret is a cold room.
+      Tell the dog to be quiet, please.`),
+    town: topic(`This town used to be so much quieter.
+      Did you know there is an airport out past downtown?
+      I have lived here my whole life and still get lost.
+      There is a shop in the basement of that building. Stairs and everything.
+      The old buildings are being knocked down.
+      I heard the mayor is a retired wrestler.
+      Somebody painted the fence overnight.
+      The hills out there look nice in the evening.
+      They put a new crossing in. It does nothing.
+      Folks around here talk about everything but the prison.`,
+    `It grows on you, like moss.
+      Keep walking, you will find something.
+      Right. That is why I never leave.
+      I like it, honestly. Mostly the quiet bits.
+      Everyone knows everyone. Sadly.
+      I miss the old market.
+      Ask anyone. They will point the wrong way.
+      It could use more benches.
+      Not bad for a place made of lines.
+      If you get lost, go toward the tall buildings.`),
+    shopping: topic(`I stood in the shop for an hour and bought one pack of gum.
+      The prices in the basement shop are fair.
+      I keep a bag of snacks for emergencies.
+      I always buy water and never drink it.
+      The clerk knows my order already.
+      I tried the energy drink. I could see time.
+      Armor is expensive, but so are hospitals.
+      I carry a first aid kit now. Just in case.
+      Do not buy the pizza when you are angry.
+      Sales make me spend more, somehow.`,
+    `Save the good stuff for when you need it.
+      Keep it on your hotbar for later.
+      A full bag is a happy bag.
+      Money is only paper with extra steps.
+      I always check the second basement first.
+      I never leave home without a burger.
+      Spend it, or someone will take it. Ask the police.
+      Worth every dollar. Almost.
+      The knuckles are tempting, I will admit.
+      Stock up before you go anywhere dangerous.`),
+    prison: topic(`I heard the food in the prison is terrible.
+      Somebody told me the cells have numbers.
+      I know a guy who was inside for a week.
+      They say nobody gets out of there easy.
+      There was a plane crash near the prison, I think.
+      The guards do not blink. I have checked.
+      If you ever get caught, stay quiet and wait.
+      I would never survive a day in there.
+      They say the bars can be broken, if you are loud.
+      I do not even jaywalk, for the record.`,
+    `Take the keys from a guard and run.
+      I would just read the whole time.
+      Five stars and they do not let you out. That is the rumour.
+      Stay on the right side of the cops.
+      I bring them cookies. Just in case.
+      Break a door and the alarm goes. Everyone knows.
+      Never go there. Not even to visit.
+      Orange is not my colour.
+      Someone has to make it out one day.
+      Eight cells. Three of them are always empty.`),
     snow: topic(`It is freezing out here.
       I cannot feel my circle. My head, I mean.
       The roads are pure ice today.
       I built a snowman and it moved.
       I fell over three times on the way here.
-      The ski lift has been squeaking all morning.
       My cocoa froze solid.
       There is snow in my everything.
       I saw a car slide straight past its house.
@@ -506,6 +725,26 @@ const Chatter = (() => {
       Have a lawful afternoon.
       I retire in thirty one years.
       Keep your fists to yourself.`, 'cop'),
+    wantedMax: topic(`It is you. Five stars. Please stay away from me.
+      Is that a whole army behind you?
+      I have never seen so many sirens.
+      The whole town is looking for you.
+      You are the most wanted stick in the world.
+      I am not looking. I am looking away.
+      They say they will lock you up forever.
+      The helicopters are loud, you know.
+      You are on every screen.
+      They are not going to let this go.`,
+    `If they catch you, you are not coming out. Unless you break out.
+      Run. Or hide. Or run and hide.
+      Forever is a long time in a cell.
+      I will say I never met you.
+      I admire your commitment, truly.
+      Do not come near my house.
+      The prison is a bad place for a holiday.
+      Whatever you did, it was a lot.
+      Good luck. You will need all of it.
+      I did not see anything, officer. Nothing.`, 'wanted'),
     wantedLow: topic(`Hang on. I know that face.
       An officer was just asking about you.
       You have got a star on you, don\'t you?
@@ -695,7 +934,7 @@ const Chatter = (() => {
     const t = kind === 'clerk' || kind === 'salesman' || kind === 'biker' ? TOPICS.wantedStaff
       : kind === 'wimp' ? TOPICS.wantedScared
       : kind === 'tough' || kind === 'brute' ? TOPICS.wantedTough
-      : level >= 3 ? TOPICS.wantedHigh : TOPICS.wantedLow;
+      : level >= 5 ? TOPICS.wantedMax : level >= 3 ? TOPICS.wantedHigh : TOPICS.wantedLow;
     return [draw(t.open), draw(t.close)];
   }
 

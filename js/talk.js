@@ -56,6 +56,7 @@ const Talk = (() => {
     clerk: [
       ['Welcome in!', 'Stand by anything on the tables and press X to buy it.'],
       ['Hurt? The first aid kit fixes you right up.', 'The armor stops you getting hurt in the first place.'],
+      ['Anything you buy goes on your hotbar.', 'Press its number to pick it, then hold right click to use it.'],
       ['Everything is in the basements.', 'Food and drink on the first, health and gear on the second.'],
     ],
     biker: [

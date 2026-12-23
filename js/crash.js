@@ -113,29 +113,48 @@ const Crash = (() => {
 
   // Standard rigid body contact: push back and add friction at each corner
   // that is in the ground, which is what makes pieces tumble and settle flat.
+  // The push is along the slope's own normal, so wreckage bounces off a hillside
+  // and slides down it instead of only ever being pushed straight up.
   function collideGround(p) {
     let deepest = 0, impact = 0, touching = false;
     for (const [rx, ry] of corners(p)) {
-      const sunk = p.y + ry - World.groundY(p.x + rx);
+      const gx = p.x + rx;
+      const sunk = p.y + ry - World.groundY(gx);
       if (sunk <= 0) continue;
       touching = true;
       deepest = Math.max(deepest, sunk);
-      const down = p.vy + p.spin * rx;
-      if (down <= 0) continue;
-      const bounce = down > 160 ? 0.28 : 0;
-      const normal = ((1 + bounce) * down) / (1 + (rx * rx) / p.inertia);
-      p.vy -= normal;
-      p.spin -= (rx * normal) / p.inertia;
-      const slide = p.vx - p.spin * ry;
-      const grip = p.kind === 'wheel' ? 0.15 : 0.5;
+      const sl = (World.groundY(gx + 5) - World.groundY(gx - 5)) / 10;
+      const len = Math.sqrt(1 + sl * sl);
+      const nx = sl / len, ny = -1 / len;            // out of the ground
+      const tx = -ny, ty = nx;                         // along it
+      const vcx = p.vx - p.spin * ry, vcy = p.vy + p.spin * rx;   // the corner's own velocity
+      const into = -(vcx * nx + vcy * ny);
+      if (into <= 0) continue;
+      const bounce = into > 160 ? 0.28 : 0;
+      const arm = rx * ny - ry * nx;
+      const normal = ((1 + bounce) * into) / (1 + (arm * arm) / p.inertia);
+      p.vx += normal * nx;
+      p.vy += normal * ny;
+      p.spin += (normal * arm) / p.inertia;
+      const slide = vcx * tx + vcy * ty;
+      const lever = rx * ty - ry * tx;
+      const grip = p.kind === 'wheel' ? 0.15 : 0.6;
       const limit = grip * normal;
-      const friction = Math.max(-limit, Math.min(limit, -slide / (1 + (ry * ry) / p.inertia)));
-      p.vx += friction;
-      p.spin -= (ry * friction) / p.inertia;
-      impact = Math.max(impact, down);
+      const friction = Math.max(-limit, Math.min(limit, -slide / (1 + (lever * lever) / p.inertia)));
+      p.vx += friction * tx;
+      p.vy += friction * ty;
+      p.spin += (friction * lever) / p.inertia;
+      impact = Math.max(impact, into);
     }
     p.y -= deepest;
     return { touching, impact };
+  }
+
+  // Sparks from a plane sliding along on its belly.
+  function scrape(x, y, speed, dt) {
+    if (Math.random() < dt * Math.min(40, speed / 8)) spark(x + rand(-40, 40), y, 'ember', -Math.sign(speed || 1) * rand(20, 120), rand(-240, -60), rand(1.5, 3.2), rand(0.25, 0.7));
+    if (Math.random() < dt * 4) spark(x, y - 6, 'smoke', rand(-30, 10), rand(-60, -20), rand(14, 26), rand(0.8, 1.6));
+    shake = Math.max(shake, Math.min(5, speed / 90));
   }
 
   function movePiece(p, dt) {
@@ -167,8 +186,8 @@ const Crash = (() => {
     if (Math.abs(p.vx) > 90 && Math.random() < dt * 25) {
       spark(p.x, World.groundY(p.x), 'ember', -p.vx * rand(0.1, 0.5), rand(-200, -40), rand(1.5, 3), rand(0.2, 0.6));
     }
-    p.vx *= 1 - 0.6 * dt;
-    p.spin *= 1 - 1.5 * dt;
+    p.vx *= 1 - 1.1 * dt;      // dragging through dirt
+    p.spin *= 1 - 1.8 * dt;
     p.still = Math.abs(p.vx) + Math.abs(p.vy) < 25 && Math.abs(p.spin) < 0.25 ? p.still + dt : 0;
     if (p.still > 0.4) {
       p.asleep = true;
@@ -347,7 +366,7 @@ const Crash = (() => {
   }
 
   return {
-    wreck, update, draw, clear,
+    wreck, update, draw, clear, scrape,
     // Wreckage near a crash site stays until the site is cleared away.
     hold(x, range) { for (const p of pieces) if (Math.abs(p.x - x) < range) p.stay = true; for (const l of litter) if (Math.abs(l.x - x) < range) l.stay = true; },
     release(x, range) { pieces = pieces.filter(p => !(p.stay && Math.abs(p.x - x) < range)); litter = litter.filter(l => !(l.stay && Math.abs(l.x - x) < range)); },

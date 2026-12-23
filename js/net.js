@@ -6,6 +6,8 @@ const Net = (() => {
   const JOIN_TIMEOUT = 15000;
   const HANDOVER_TIMEOUT = 40000;   // the server can take this long to notice a host has vanished
   const DIRECT_TIMEOUT = 7000;      // no direct connection by now: use the server's relay
+  const WS_TIMEOUT = 4000;          // no word from the websocket by now: use plain HTTP requests
+  const SEND_BATCH = 100;           // over HTTP, game frames wait this long so they share a request
   const RELAY_STATE_GAP = 80;       // relayed positions go at most ~10 times a second...
   const RELAY_PEOPLE_GAP = 150;     // ...and the shared world ~5 times a second, to save the server's data
 
@@ -316,7 +318,7 @@ const Net = (() => {
     pc.onconnectionstatechange = () => {
       if (pc.connectionState === 'failed') { if (s.linked) hostLost(s, 'Lost the connection to the host.'); else useRelay(s); }
     };
-    s.direct = setTimeout(() => useRelay(s), CONFIG.forceRelay ? 0 : DIRECT_TIMEOUT);
+    s.direct = setTimeout(() => useRelay(s), CONFIG.forceRelay ? 0 : s.socket.http ? DIRECT_TIMEOUT / 2 : DIRECT_TIMEOUT);
     pc.createOffer()
       .then(offer => pc.setLocalDescription(offer))
       .then(() => signal({ description: pc.localDescription }))
@@ -430,15 +432,44 @@ const Net = (() => {
         resolve(lobby);
       };
 
-      try {
-        s.socket = new WebSocket(CONFIG.server.replace(/^http/, 'ws') + '/ws');
-      } catch {
-        end(s, 'The server address in js/config.js is not valid.');
-        return;
+      // A websocket first. Some networks (schools) block them but allow ordinary web
+      // requests, so if it does not come up, the same messages go in HTTP requests instead.
+      const attach = sock => {
+        s.socket = sock;
+        sock.onopen = () => sock.send(JSON.stringify({ token: account && account.token }));
+        sock.onmessage = onMessage;
+        sock.onclose = () => {
+          if (s !== session || sock !== s.socket) return;
+          if (!s.heard && !sock.http) { useHttp(); return; }
+          // Once you are playing, the direct connections carry on without the server.
+          if (!s.playing || s.relay) end(s, 'Lost the connection to the server.');
+        };
+      };
+      const useHttp = () => {
+        if (s !== session || (s.socket && s.socket.http)) return;
+        clearTimeout(s.wsTimer);
+        const old = s.socket;
+        if (old) { old.onopen = old.onmessage = old.onclose = old.onerror = null; try { old.close(); } catch { /* gone */ } }
+        attach(httpSocket(() => s === session));
+      };
+      if (CONFIG.forceHttp || httpPreferred()) {
+        attach(httpSocket(() => s === session));
+      } else {
+        try {
+          attach(new WebSocket(CONFIG.server.replace(/^http/, 'ws') + '/ws'));
+          s.socket.onerror = () => { if (!s.heard) useHttp(); };
+          s.wsTimer = setTimeout(() => { if (!s.heard) useHttp(); }, WS_TIMEOUT);
+        } catch {
+          useHttp();
+        }
       }
-      s.socket.onopen = () => s.socket.send(JSON.stringify({ token: account && account.token }));
-      s.socket.onmessage = e => {
+      function onMessage(e) {
         if (s !== session) return;
+        if (!s.heard) {
+          s.heard = true;
+          clearTimeout(s.wsTimer);
+          if (s.socket.http) httpPreferred(true);   // remember that this network needs it
+        }
         if (e.data[0] === '~') { hearRelay(s, e.data); return; }
         const m = JSON.parse(e.data);
         if (m.type === 'ready') s.socket.send(JSON.stringify(first));
@@ -468,16 +499,135 @@ const Net = (() => {
           if (m.message === 'Please log in again') remember(null);
           end(s, m.message);
         }
-      };
-      // Once you are playing, the direct connections carry on without the server.
-      s.socket.onclose = () => { if (!s.playing || s.relay) end(s, 'Lost the connection to the server.'); };
+      }
     });
+  }
+
+  // ---- the server over plain HTTP requests, for networks that block websockets
+
+  const HTTP_KEY = 'kravix.http';
+  function httpPreferred(set) {
+    try {
+      if (set) sessionStorage.setItem(HTTP_KEY, '1');
+      return sessionStorage.getItem(HTTP_KEY) === '1';
+    } catch { return false; }
+  }
+
+  // Looks like a WebSocket (send, close, readyState, onopen/onmessage/onclose). What you
+  // send is queued and posted in batches, one at a time and in order. What the server has
+  // for you is fetched with a long poll that waits until there is news, then asks for the
+  // next frames by number, so an answer that goes missing is simply asked for again.
+  // Messages do not contain line breaks, so one line is one message.
+  function httpSocket(alive) {
+    const base = CONFIG.server + '/api/tunnel';
+    const stop = new AbortController();
+    const sock = {
+      http: true, readyState: 0, onopen: null, onmessage: null, onclose: null,
+      get bufferedAmount() { return size; },
+      send(text) {
+        if (sock.readyState > 1) return;
+        if (text.includes('\n')) text = text.replace(/\n/g, ' ');
+        queue.push(text);
+        size += text.length;
+        // Setup messages go at once; game frames wait a moment so several share a request.
+        schedule(text[0] === '~' ? SEND_BATCH : 15);
+      },
+      close() {
+        if (sock.readyState > 1) return;
+        sock.readyState = 3;
+        clearTimeout(timer);
+        stop.abort();
+        if (sid) fetch(`${base}/close?s=${sid}`, { method: 'POST', keepalive: true }).catch(() => {});
+      },
+    };
+    let sid = null, seq = 0, queue = [], size = 0, sending = false, timer = 0, due = 0;
+
+    function die() {
+      if (sock.readyState > 1) return;
+      sock.readyState = 3;
+      clearTimeout(timer);
+      stop.abort();
+      if (alive()) sock.onclose?.();
+    }
+
+    function schedule(ms) {
+      if (sending || sock.readyState !== 1) return;
+      const at = performance.now() + ms;
+      if (timer && due <= at) return;
+      clearTimeout(timer);
+      due = at;
+      timer = setTimeout(flush, ms);
+    }
+
+    async function flush() {
+      timer = 0;
+      if (sending || !queue.length || sock.readyState !== 1) return;
+      // Up to about 100 KB at a time; the rest goes in the next request.
+      let count = 0, bytes = 0;
+      while (count < queue.length && (count === 0 || bytes + queue[count].length < 100000)) bytes += queue[count++].length + 1;
+      const batch = queue.splice(0, count);
+      size -= batch.reduce((n, t) => n + t.length, 0);
+      const number = ++seq;
+      sending = true;
+      for (let attempt = 0; sock.readyState === 1; attempt++) {
+        try {
+          const r = await fetch(`${base}/send?s=${sid}&q=${number}`, {
+            method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: batch.join('\n'), signal: stop.signal,
+          });
+          if (r.status === 410) { die(); return; }
+          if (r.ok) break;
+        } catch { /* try again */ }
+        if (attempt >= 3) { die(); return; }
+        await new Promise(done => setTimeout(done, 300 * (attempt + 1)));
+      }
+      sending = false;
+      if (queue.length) schedule(SEND_BATCH);
+    }
+
+    async function poll() {
+      let from = 0, fails = 0;
+      while (sock.readyState === 1) {
+        try {
+          const r = await fetch(`${base}/poll?s=${sid}&f=${from}&r=${Math.random().toString(36).slice(2, 7)}`, { cache: 'no-store', signal: stop.signal });
+          if (r.status === 410) { die(); return; }
+          if (!r.ok) throw new Error('poll');
+          const text = await r.text();
+          fails = 0;
+          const cut = text.indexOf('\n');
+          const next = Number(cut < 0 ? text : text.slice(0, cut));
+          if (Number.isFinite(next) && next >= from) from = next;
+          if (cut >= 0 && cut < text.length - 1) {
+            for (const frame of text.slice(cut + 1).split('\n')) {
+              if (frame && sock.readyState === 1 && alive()) sock.onmessage?.({ data: frame });
+            }
+          }
+        } catch {
+          if (sock.readyState !== 1) return;
+          if (++fails > 4) { die(); return; }
+          await new Promise(done => setTimeout(done, 400 * fails));
+        }
+      }
+    }
+
+    (async () => {
+      try {
+        const r = await fetch(`${base}/open`, { method: 'POST', signal: stop.signal });
+        if (!r.ok) throw new Error('open');
+        sid = (await r.json()).s;
+      } catch { die(); return; }
+      if (sock.readyState !== 0) return;
+      sock.readyState = 1;
+      sock.onopen?.();
+      poll();
+    })();
+    return sock;
   }
 
   function close(s) {
     clearInterval(s.probe);
     clearTimeout(s.waiting);
     clearTimeout(s.direct);
+    clearTimeout(s.wsTimer);
     if (s.control) s.control.onclose = null;
     if (s.socket) { s.socket.onclose = null; s.socket.close(); }
     for (const guest of s.guests.values()) guest.pc.close();
