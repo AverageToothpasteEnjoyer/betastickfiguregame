@@ -141,6 +141,30 @@ const CarModels = (() => {
       glass: [[[.37, .81], [.46, .95, .56, .95], [.71, .70]]],
       scoop: [.30, .48], wing: true, crease: [.06, .42, .98, .33],
     },
+    bmw330: {
+      sill: .21, rim: 'star', doors: [.34, .52, .70], seat: [.58, .76], head: [.93, .50, .06, .06], tail: [.005, .58, .05, .06], kidney: true,
+      top: [[0, .28], [0, .60], [.02, .67, .12, .68], [.26, .69], [.37, .98, .50, 1], [.62, 1, .74, .68], [.94, .60, .99, .48], [1, .40, 1, .26]],
+      glass: [[[.30, .70], [.38, .93, .50, .93], [.50, .70]], [[.53, .70], [.53, .93], [.64, .92, .71, .68]]],
+      crease: [.05, .48, .95, .46],
+    },
+    m2: {
+      sill: .20, rim: 'star', doors: [.40, .66], seat: [.56, .75], head: [.93, .48, .06, .06], tail: [.005, .58, .05, .06], kidney: true, flares: true,
+      top: [[0, .29], [0, .64], [.03, .70], [.22, .70], [.36, .96, .48, 1], [.62, 1, .72, .70], [.93, .62, .99, .50], [1, .40, 1, .24]],
+      glass: [[[.34, .72], [.44, .93, .56, .93], [.68, .70]]],
+      crease: [.06, .46, .95, .48],
+    },
+    m3: {
+      sill: .19, rim: 'star', doors: [.34, .52, .70], seat: [.58, .76], head: [.93, .48, .06, .06], tail: [.005, .58, .05, .06], kidney: true, flares: true,
+      top: [[0, .28], [0, .62], [.02, .70, .12, .71], [.26, .71], [.37, .98, .50, 1], [.62, 1, .74, .68], [.94, .60, .99, .47], [1, .38, 1, .24]],
+      glass: [[[.30, .71], [.38, .93, .50, .93], [.50, .71]], [[.53, .71], [.53, .93], [.64, .92, .71, .69]]],
+      crease: [.05, .46, .95, .44],
+    },
+    m5: {
+      sill: .20, rim: 'star', doors: [.34, .52, .70], seat: [.58, .76], head: [.93, .48, .06, .06], tail: [.004, .58, .06, .06], kidney: true, flares: true,
+      top: [[0, .28], [0, .62], [.02, .70, .12, .71], [.27, .71], [.38, .97, .51, 1], [.63, 1, .75, .69], [.94, .61, .99, .48], [1, .39, 1, .24]],
+      glass: [[[.31, .71], [.39, .93, .51, .93], [.51, .71]], [[.54, .71], [.54, .93], [.65, .92, .72, .69]]],
+      crease: [.04, .47, .96, .44],
+    },
     taxi: {
       sill: .21, rim: 'cap', doors: [.34, .52, .70], seat: [.58, .76], head: [.95, .49, .042, .10], tail: [.004, .53, .03, .14],
       top: [[0, .28], [0, .60], [.02, .66], [.21, .67], [.30, .97], [.34, 1, .42, 1], [.60, 1], [.66, 1, .74, .67], [.97, .62], [1, .54], [1, .26]],
@@ -173,6 +197,10 @@ const CarModels = (() => {
     { id: 'tacoma',   maker: 'Toyota',     name: 'Tacoma',          L: 5.39, H: 1.79, r: .38, wheels: [.19, .80], top: 510, accel: 250, hp: 135, price: 620 },
     { id: 'rav4',     maker: 'Toyota',     name: 'RAV4',            L: 4.60, H: 1.69, r: .35, wheels: [.20, .79], top: 520, accel: 250, hp: 125, price: 700 },
     { id: 'camaro',   maker: 'Chevrolet',  name: 'Camaro SS',       L: 4.78, H: 1.35, r: .34, wheels: [.19, .80], top: 730, accel: 410, hp: 115, price: 1500 },
+    { id: 'bmw330', maker: 'BMW',        name: '330i',           L: 4.71, H: 1.43, r: .32, wheels: [.20, .79], top: 640, accel: 360, hp: 105, price: 1700 },
+    { id: 'm2',      maker: 'BMW',        name: 'M2',             L: 4.58, H: 1.41, r: .33, wheels: [.19, .80], top: 760, accel: 450, hp: 108, price: 2500 },
+    { id: 'm3',      maker: 'BMW',        name: 'M3',             L: 4.80, H: 1.43, r: .33, wheels: [.19, .80], top: 800, accel: 480, hp: 108, price: 3200 },
+    { id: 'm5',      maker: 'BMW',        name: 'M5',             L: 5.09, H: 1.47, r: .33, wheels: [.19, .80], top: 840, accel: 500, hp: 118, price: 3800 },
     { id: 'supra',    maker: 'Toyota',     name: 'GR Supra',        L: 4.38, H: 1.29, r: .33, wheels: [.19, .80], top: 770, accel: 460, hp: 105, price: 2600 },
     { id: 'modelS',   maker: 'Tesla',      name: 'Model S',         L: 4.98, H: 1.44, r: .33, wheels: [.20, .79], top: 720, accel: 520, hp: 115, price: 2800 },
     { id: 'cybertruck', maker: 'Tesla',    name: 'Cybertruck',      L: 5.68, H: 1.91, r: .40, wheels: [.19, .81], top: 700, accel: 480, hp: 170, price: 3000 },
@@ -203,7 +231,7 @@ const CarModels = (() => {
 
   // Common models turn up more often on the road than supercars.
   const COMMON = [['corolla', 6], ['civic', 5], ['beetle', 2], ['mini', 3], ['transit', 2], ['f150', 3], ['wrangler', 2], ['tahoe', 2],
-    ['mustang', 1.5], ['model3', 1.5], ['modelS', 0.8], ['cybertruck', 0.4], ['camry', 4], ['prius', 3], ['rav4', 3], ['tacoma', 2], ['camaro', 1], ['supra', 0.6], ['jesko', 0.1], ['taxi', 2], ['911', 0.4], ['488', 0.2], ['huracan', 0.2], ['bus', 0.5],
+    ['mustang', 1.5], ['model3', 1.5], ['modelS', 0.8], ['cybertruck', 0.4], ['camry', 4], ['prius', 3], ['rav4', 3], ['tacoma', 2], ['camaro', 1], ['supra', 0.6], ['bmw330', 1.2], ['m2', 0.4], ['m3', 0.3], ['m5', 0.25], ['jesko', 0.1], ['taxi', 2], ['911', 0.4], ['488', 0.2], ['huracan', 0.2], ['bus', 0.5],
     ['pedal', 0.6], ['scooter19', 0.5], ['ebike30', 0.4], ['moped', 0.8], ['g4', 0.2], ['soleil', 0.2]];
 
   // Rim styles: [spokes, spoke width, rim size] (both as shares of the wheel radius).
@@ -445,6 +473,7 @@ const CarModels = (() => {
     const bumper = paint(model.id === 'f150' || model.id === 'tacoma' || model.id === 'tahoe' || model.id === 'beetle' ? '#cfd3da' : '#2b2c31');
     box(.965, body.sill + .02, .045, .09, bumper);
     box(-.01, body.sill + .02, .045, .09, bumper);
+    if (body.kidney) { box(.955, .42, .03, .09, paint('#17171a')); stroke(1, paint('#8a8d94'), [.97, .425], [.97, .505]); }
     if (body.grille) for (let i = 0; i < 4; i++) stroke(1.2, paint('#1d1d20'), [.945 + i * .014, .40], [.945 + i * .014, .56]);
     else if (['f150', 'tahoe', 'taxi', 'police', 'transit', 'rav4'].includes(model.id)) box(.975, .38, .025, .16, paint('#3a3d44'));
     const lamp = ([x, y, w, h, round], fill) => {

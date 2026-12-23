@@ -16,13 +16,13 @@ const Others = (() => {
       attack: player.attack ? { kind: player.attack.kind, progress: round(player.attack.progress) } : null,
       talk: Talk.current?.speaker.netId ?? null,
       grounded: player.grounded, parachute: player.parachute, spin: round(player.spin),
-      tased: player.tased > 0, hat: player.hat,
+      tased: player.tased > 0, hat: player.hat, gun: player.gun || null,
       pose: POSE.map(key => round(player.pose[key])),
       wanted: Wanted.level, health: NPCs.health, alarm: Prison.alarmed,
       car: car ? {
         id: car.netId ?? (Net.isHost ? car.id : null), hp: round(car.hp),
         model: car.model.id, color: car.color, facing: car.facing, angle: round(car.angle), wheel: round(car.wheel),
-        sf: round(car.sf), sr: round(car.sr), back: car.lane === 'back', lights: car.lights,
+        sf: round(car.sf), sr: round(car.sr), tilt: round(car.tilt || 0), back: car.lane === 'back', lights: car.lights,
       } : null,
       plane: plane ? { id: plane.netId ?? (Net.isHost ? plane.id : null), speed: round(plane.speed), spool: round(plane.spool), onGround: plane.onGround, model: plane.model.name, facing: plane.drawFacing, pitch: round(plane.pitch), gear: plane.gear } : null,
     };
@@ -44,11 +44,11 @@ const Others = (() => {
       wanted: Math.max(0, Math.min(5, Math.floor(num(s.wanted)))),
       health: Math.max(0, Math.min(100, num(s.health, 100))),
       grounded: Boolean(s.grounded), parachute: Boolean(s.parachute), spin: num(s.spin),
-      tased: Boolean(s.tased), hat: colour(s.hat),
+      tased: Boolean(s.tased), hat: colour(s.hat), gun: typeof s.gun === 'string' && Object.prototype.hasOwnProperty.call(Guns.SPECS, s.gun) ? s.gun : null,
       pose: POSE.map((_, i) => num(s.pose[i])),
       car: c && Object.prototype.hasOwnProperty.call(CarModels.byId, c.model) ? {
         id: Number.isInteger(c.id) ? c.id : null, hp: num(c.hp, 1), model: c.model, color: colour(c.color) || '#888888', facing: side(c.facing), angle: num(c.angle), wheel: num(c.wheel),
-        sf: num(c.sf), sr: num(c.sr), back: Boolean(c.back), lights: Boolean(c.lights),
+        sf: num(c.sf), sr: num(c.sr), tilt: Math.max(0, Math.min(2.6, num(c.tilt))), back: Boolean(c.back), lights: Boolean(c.lights),
       } : null,
       plane: p && PlaneModels.MODELS.some(m => m.name === p.model) ? {
         id: Number.isInteger(p.id) ? p.id : null, speed: num(p.speed), spool: num(p.spool), onGround: Boolean(p.onGround),
@@ -142,6 +142,7 @@ const Others = (() => {
         ctx.translate(x, y + (car.back ? -6 : 1));
         ctx.rotate(car.angle);
         if (car.back) ctx.scale(0.93, 0.93);
+        if (car.tilt) { const rear = -car.facing * model.length * 0.33; ctx.translate(rear, 0); ctx.rotate(-car.tilt * car.facing); ctx.translate(-rear, 0); }
         CarModels.draw(ctx, model, {
           color: car.color, facing: car.facing, wheel: car.wheel, susF: car.sf, susR: car.sr, lights: car.lights,
           siren: null, driver: World.lineColor, paint: World.paint, line: World.lineColor,
@@ -151,7 +152,7 @@ const Others = (() => {
       } else {
         Player.draw(ctx, {
           x, y, facing: s.facing, grounded: s.grounded, parachute: s.parachute, spin: s.spin, size: 1,
-          tased: s.tased ? 1 : 0, hat: s.hat, bruises: [], look: { color: World.lineColor, thickness: 3 },
+          tased: s.tased ? 1 : 0, hat: s.hat, gun: s.gun, bruises: [], look: { color: World.lineColor, thickness: 3 },
           pose: Object.fromEntries(POSE.map((key, i) => [key, s.pose[i]])),
         });
       }

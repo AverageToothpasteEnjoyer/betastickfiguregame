@@ -239,6 +239,8 @@
     Cars.stream(focus);
     Planes.stream(focus);
     const flew = playing && God.step(player, intent, dt, { playing, plane, say: text => { report.textContent = text; report.hidden = false; reportTime = 3; } });
+    if (playing && !plane && !Cars.driving && !flew) Guns.update(player, intent, dt);
+    else player.gun = null;
     if (!plane && !Cars.driving && !flew) Player.update(player, playing ? intent : demoIntent(), dt);
     const respawned = NPCs.update(player, playing && !plane, dt);
     if (!Rules.frozen) Aftermath.update(dt, focus);
@@ -407,7 +409,7 @@
     const shop = shopAt();
     if (shop && !NPCs.near(player) && !player.stun) {
       const busy = Cars.nearest(player) || Planes.nearest(player.x, player.y);
-      const name = shop.type === 'dealership' ? 'the dealership' : shop.type === 'ebikes' ? 'the bike shop' : shop.type === 'store' ? 'the convenience store' : shop.type === 'shop' ? 'the shop' : 'the building';
+      const name = shop.type === 'dealership' ? 'the dealership' : shop.type === 'ebikes' ? 'the bike shop' : shop.type === 'store' ? 'the convenience store' : shop.type === 'shop' ? 'the shop' : shop.type === 'gunstore' ? 'the gun store' : 'the building';
       drawLabel('Press X: go into ' + name, 0, busy ? 144 : 100);
     }
     const car = Cars.nearest(player);
@@ -481,7 +483,7 @@
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 14px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText((Talk.target(player) ? 'E talk  ·  ' : '') + 'X punch  ·  Y kick', x, y - 2);
+    ctx.fillText((Talk.target(player) ? 'E talk  ·  ' : '') + (player.gun ? 'Click shoot  ·  Y kick' : 'X punch  ·  Y kick'), x, y - 2);
   }
 
   // Indoors, the world outside the walls goes dark and only your room stays lit.
@@ -510,7 +512,7 @@
       ctx.translate(-camera.x + jitterX, -camera.y + jitterY);
     };
     ctx.setTransform(view.scale, 0, 0, view.scale, 0, 0);
-    World.drawBackground(ctx, view);
+    World.drawBackground(ctx, view, camera);
     toWorld();
     World.drawClouds(ctx, camera, view);
     layer(cam => World.drawGround(ctx, cam, view));

@@ -227,9 +227,9 @@ const World = (() => {
       if (prisons.some(p => Math.abs(p.x0 + 950 - x) < 950 + 150 + half)) return false;
       return shops.every(s => Math.abs(s.x - x) > (s.w + w) / 2 + 60);
     };
-    for (const type of ['dealership', 'store', 'ebikes']) {
+    for (const type of ['dealership', 'store', 'ebikes', 'gunstore']) {
       const w = TYPES[type].w[0];
-      const spot = (type === 'ebikes' ? [830, -830, 1190, -1190] : [-470, 450, -830, 830, -1190, 1190]).map(offset => houseX + offset).find(x => roomFor(x, w));
+      const spot = (type === 'ebikes' ? [830, -830, 1190, -1190] : type === 'gunstore' ? [-1190, 1190, -830, 830, -470, 450] : [-470, 450, -830, 830, -1190, 1190]).map(offset => houseX + offset).find(x => roomFor(x, w));
       if (spot !== undefined) shops.push({ type, x: spot, w });
     }
   }
@@ -261,8 +261,23 @@ const World = (() => {
   }
 
   // Wreck everything near an impact at (x, y). Returns how many things were hit.
+  let lastHits = [];   // the buildings the latest impact hit
+  // How many people are in a building when it is hit: [fewest, most].
+  const INSIDE = {
+    house: [1, 3], cabin: [1, 2], lodge: [2, 3], shop: [2, 4], cafe: [3, 5], cinema: [5, 8], school: [6, 9], hospital: [5, 8],
+    bank: [3, 5], hotel: [4, 7], church: [4, 7], townhall: [3, 5], firestation: [2, 3], building: [3, 6], skyscraper: [5, 8],
+    warehouse: [1, 3], factory: [2, 4], barn: [0, 1], hangar: [1, 3],
+  };
+  // Where the people inside a hit building end up, as x positions.
+  function occupants(hit) {
+    const [lo, hi] = INSIDE[hit.type] || [0, 1];
+    const n = lo + Math.floor(Math.random() * (hi - lo + 1));
+    return Array.from({ length: n }, () => hit.x + (Math.random() - 0.5) * hit.w * 0.8);
+  }
+
   function damage(x, y, radius) {
     let count = 0;
+    lastHits = [];
     for (const d of districtsIn(x - radius - 400, x + radius + 400)) {
       for (const item of itemsOf(d)) {
         const dist = Math.max(0, Math.abs(item.x - x) - item.w / 2);
@@ -272,6 +287,7 @@ const World = (() => {
         if (keep < (item.keep ?? 1)) {
           item.keep = keep;
           count++;
+          if (TYPES[item.type].solid) lastHits.push({ type: item.type, x: item.x, w: item.w, h: item.h, keep });
         }
       }
     }
@@ -357,6 +373,41 @@ const World = (() => {
         ctx.closePath();
         finish(paint(color));
       },
+      // Overlapping round blobs drawn as one outline (leaves, bushes): [x, y, r] each. `light` is a
+      // highlight on the top left of every blob, which leaves the underside and the right in shade.
+      cloud(blobs, color, light) {
+        ctx.lineJoin = 'round';
+        const width = ctx.lineWidth;
+        ctx.lineWidth = width * 2;
+        for (const [x, y, r] of blobs) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke(); }
+        ctx.lineWidth = width;
+        ctx.fillStyle = paint(color);
+        for (const [x, y, r] of blobs) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
+        if (light) {
+          ctx.fillStyle = paint(light);
+          for (const [x, y, r] of blobs) { ctx.beginPath(); ctx.arc(x - r * 0.18, y - r * 0.22, r * 0.72, 0, Math.PI * 2); ctx.fill(); }
+        }
+      },
+      // A filled shape with no outline, for shading inside something already drawn.
+      poly(points, color) {
+        ctx.beginPath();
+        points.forEach(([x, y]) => ctx.lineTo(x, y));
+        ctx.closePath();
+        ctx.fillStyle = paint(color);
+        ctx.fill();
+      },
+      // A branch: a line with its own thickness.
+      limb(x1, y1, x2, y2, thickness) {
+        const width = ctx.lineWidth;
+        ctx.lineWidth = thickness;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.lineWidth = width;
+        ctx.lineCap = 'butt';
+      },
       // Chimney smoke: a few puffs that drift up and fade.
       smoke(x, y) {
         const t = Date.now() / 2600;
@@ -396,9 +447,50 @@ const World = (() => {
     };
   }
 
-  function drawBackground(ctx, view) {
-    ctx.fillStyle = theme.sky;
+  // Outer space: from about Y 2400 the sky darkens, by Y 6000 it is black with stars and a moon, and
+  // much higher still the curve of the earth rises into view below you.
+  const SPACE_FROM = 2400, SPACE_FULL = 6000, EARTH_FROM = 8500;
+  const hexOf = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+  const mixHex = (a, b, t) => { const A = hexOf(a), B = hexOf(b); return 'rgb(' + A.map((n, i) => Math.round(n + (B[i] - n) * t)).join(',') + ')'; };
+  const smooth01 = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
+
+  function drawBackground(ctx, view, cam) {
+    const alt = cam ? BASE_Y - (cam.y + view.h * 0.6) : 0;
+    const space = smooth01((alt - SPACE_FROM) / (SPACE_FULL - SPACE_FROM));
+    ctx.fillStyle = space > 0 ? mixHex(theme.paper ? '#ffffff' : theme.sky, theme.paper ? '#161616' : '#02030a', space) : theme.sky;
     ctx.fillRect(0, 0, view.w, view.h);
+    if (space <= 0.12) return;
+    const stars = smooth01((space - 0.12) / 0.6), now = performance.now() / 1000;
+    const ink = theme.paper ? '255, 255, 255' : '235, 240, 255';
+    // Stars, drifting a little against the camera so you can tell you are moving.
+    for (let i = 0; i < 160; i++) {
+      const x = ((hash(i * 3 + 1) * view.w * 1.4 - (cam.x || 0) * 0.04) % view.w + view.w) % view.w;
+      const y = ((hash(i * 3 + 2) * view.h * 1.4 - (cam.y || 0) * 0.04) % view.h + view.h) % view.h;
+      const size = 0.7 + hash(i * 3 + 3) * 1.7, twinkle = 0.65 + 0.35 * Math.sin(now * (1 + hash(i) * 2) + i);
+      ctx.fillStyle = 'rgba(' + ink + ', ' + (stars * twinkle * (0.5 + hash(i * 7) * 0.5)).toFixed(3) + ')';
+      ctx.fillRect(x, y, size, size);
+    }
+    if (stars > 0.4) {   // the moon
+      const mx = view.w * 0.78 - ((cam.x || 0) * 0.01) % 60, my = view.h * 0.2 - ((cam.y || 0) * 0.01) % 40, mr = Math.min(view.w, view.h) * 0.09;
+      ctx.globalAlpha = Math.min(1, (stars - 0.4) / 0.4);
+      ctx.fillStyle = theme.paper ? '#e4e4e4' : '#e9e6da';
+      ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = theme.paper ? '#cfcfcf' : '#c9c5b6';
+      for (const [dx, dy, r] of [[-0.35, -0.2, 0.2], [0.25, 0.1, 0.28], [-0.1, 0.45, 0.15], [0.4, -0.4, 0.12]]) { ctx.beginPath(); ctx.arc(mx + dx * mr, my + dy * mr, r * mr, 0, Math.PI * 2); ctx.fill(); }
+      ctx.globalAlpha = 1;
+    }
+    // The earth, a huge curve rising from the bottom of the screen.
+    const rise = smooth01((alt - EARTH_FROM) / 7000);
+    if (rise > 0) {
+      const R = view.w * 3.2, top = view.h - rise * view.h * 0.3;
+      ctx.fillStyle = theme.paper ? '#bdbdbd' : '#2c6aa8';
+      ctx.beginPath(); ctx.arc(view.w / 2, top + R, R, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = theme.paper ? '#ffffff' : 'rgba(140, 200, 255, 0.85)';
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(view.w / 2, top + R, R, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = theme.paper ? '#d9d9d9' : 'rgba(255, 255, 255, 0.35)';   // clouds over it
+      for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.ellipse(view.w * (0.1 + hash(i + 40) * 0.8), top + 30 + hash(i + 50) * 70, 40 + hash(i + 60) * 80, 5 + hash(i + 70) * 7, 0, 0, Math.PI * 2); ctx.fill(); }
+    }
   }
 
   // Clouds high up, so you can tell you are moving when flying.
@@ -654,7 +746,7 @@ const World = (() => {
   configure(DEFAULTS);
 
   return {
-    OPTIONS, clean, configure, buildingNear, wrap, dx, typeAt, insideAirport, groundY, hitsSolid, damage, repair, onRunway, paint, drawBackground, drawClouds, drawGround, drawFences, drawPreview,
+    OPTIONS, clean, configure, buildingNear, wrap, dx, typeAt, insideAirport, groundY, hitsSolid, damage, occupants, lastHits: () => lastHits.slice(), repair, onRunway, paint, drawBackground, drawClouds, drawGround, drawFences, drawPreview,
     // True for areas that are always level, where the terrain setting does nothing.
     isAlwaysFlat: area => Boolean(DISTRICTS[area]?.flat),
     BASE_Y, airportsIn, prisonsIn, districtsIn,

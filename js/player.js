@@ -303,6 +303,31 @@ const Player = (() => {
 
     limb(hip, q.thigh1, q.thigh1 - q.knee1, THIGH, SHIN);
     limb(shoulder, q.arm1, q.arm1 + q.elbow1, UPPER_ARM, FOREARM);
+    if (p.gun && typeof Guns !== 'undefined' && Guns.SPECS[p.gun]) {
+      // A gun in the front hand, pointing where they face.
+      const hand = reach(reach(shoulder, q.arm1, UPPER_ARM), q.arm1 + q.elbow1, FOREARM);
+      const len = Guns.SPECS[p.gun].len, long = len > 12;
+      ctx.save();
+      ctx.lineWidth = (long ? 3.2 : 4) / scale * 1.1;
+      ctx.strokeStyle = '#2b2f36';
+      ctx.beginPath();
+      ctx.moveTo(hand.x - f * (long ? 6 : 1), hand.y - 1);
+      ctx.lineTo(hand.x + f * len, hand.y - 1);
+      ctx.stroke();
+      if (!long) {
+        ctx.beginPath();
+        ctx.moveTo(hand.x + f * 1, hand.y);
+        ctx.lineTo(hand.x, hand.y + 5);
+        ctx.stroke();
+      } else {
+        ctx.strokeStyle = p.gun === 'smg' ? '#2b2f36' : '#6b4423';
+        ctx.beginPath();
+        ctx.moveTo(hand.x - f * 10, hand.y + 1.5);
+        ctx.lineTo(hand.x - f * 2, hand.y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
 
     if (p.hat) {
       ctx.fillStyle = p.hat;

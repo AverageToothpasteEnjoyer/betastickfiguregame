@@ -12,6 +12,10 @@ const TouchPad = (() => {
       left: [['KeyA', '◀'], ['KeyD', '▶']],
       right: [['KeyJ', 'Get out', 'J'], ['KeyW', 'Brake']],
     },
+    bike: {
+      left: [['KeyA', '◀'], ['KeyD', '▶']],
+      right: [['KeyJ', 'Get out', 'J'], ['KeyQ', 'Wheelie', 'Q'], ['KeyW', 'Brake']],
+    },
     plane: {
       left: [['ArrowLeft', 'Nose up'], ['ArrowRight', 'Nose down']],
       right: [['KeyG', 'Wheels', 'G'], ['ShiftLeft', 'Power +'], ['KeyJ', 'Get out', 'J'], ['Space', 'Power −']],
@@ -61,7 +65,7 @@ const TouchPad = (() => {
   // Keep the buttons matched to what you are doing.
   function refresh() {
     const playing = !$('hud').hidden && $('pause').hidden;
-    const next = !playing ? null : Cars.driving ? 'car' : !$('flight').hidden ? 'plane' : 'foot';
+    const next = !playing ? null : Cars.driving ? (Cars.driving.model.bike ? 'bike' : 'car') : !$('flight').hidden ? 'plane' : 'foot';
     if (next !== mode) {
       releaseAll();
       mode = next;

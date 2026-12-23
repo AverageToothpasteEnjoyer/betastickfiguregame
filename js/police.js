@@ -75,6 +75,7 @@ const Police = (() => {
     }
 
     for (const h of helicopters) {
+      if (h.crashed) { fall(h, dt); continue; }
       h.age += dt;
       h.rotor += dt * 42;
       const t = targets.find(t => t.id === h.for);
@@ -118,7 +119,37 @@ const Police = (() => {
       }
     }
     const from = h => targets.find(t => t.id === h.for)?.who.x ?? me.x;
-    helicopters = helicopters.filter(h => !(h.leaving && (h.age > 6 && Math.abs(World.dx(h.x, from(h))) > 1700 || h.y < World.groundY(h.x) - 880)));
+    helicopters = helicopters.filter(h => !h.gone && !(h.leaving && (h.age > 6 && Math.abs(World.dx(h.x, from(h))) > 1700 || h.y < World.groundY(h.x) - 880)));
+  }
+
+  // ---- hit by a plane: it drops out of the sky burning and blows up on the ground.
+  function bringDown(h, byPlayer = true) {
+    if (!h || h.crashed) return;
+    Object.assign(h, { crashed: true, rope: null, leaving: true, byPlayer, vy: Math.min(h.vy || 0, 0) * 0.3 });
+    Crash.boom(h.x, h.y, 0.55);
+    Crash.bump(8);
+  }
+  // A guest's plane hit one: the host brings down whichever is there.
+  function bringDownAt(x, y, byPlayer = false) {
+    const h = helicopters.find(h => !h.crashed && Math.abs(World.dx(h.x, x)) < 140 && Math.abs(h.y - y) < 120);
+    if (h) bringDown(h, byPlayer);
+  }
+  function fall(h, dt) {
+    h.age = (h.age || 0) + dt;
+    h.vy = (h.vy || 0) + 760 * dt;
+    h.vx = approach(h.vx || 0, 0, 90 * dt);
+    h.x = World.wrap(h.x + h.vx * dt);
+    h.y += h.vy * dt;
+    h.rotor += dt * 6;
+    if (Math.random() < dt * 40) Crash.flame(h.x + rand(-26, 26), h.y + rand(-12, 14));
+    if (Math.random() < dt * 30) Crash.smoke(h.x + rand(-20, 20), h.y - 10, 16);
+    const ground = World.groundY(h.x) - 20;
+    if (h.y >= ground) {
+      Crash.boom(h.x, ground, 1.1);
+      Crash.bump(12);
+      if (!Net.active || Net.isHost) NPCs.explode(h.x, 220, 80, Boolean(h.byPlayer));
+      h.gone = true;
+    }
   }
 
   // A rope goes down with two officers waiting to follow it.
@@ -171,7 +202,8 @@ const Police = (() => {
   function drawHelicopter(ctx, h) {
     const f = h.facing;
     const { body = '#f2f4f8', trim = '#1f3a8a', label = 'POLICE' } = h.livery || {};
-    const tilt = Math.max(-0.18, Math.min(0.18, (h.vx / 520) * 0.18));
+    let tilt = Math.max(-0.18, Math.min(0.18, (h.vx / 520) * 0.18));
+    if (h.crashed) tilt = (h.tumble = (h.tumble || 0) + 0.07) * f;   // spinning as it falls
     ctx.save();
     ctx.translate(h.x, h.y);
     ctx.rotate(tilt);
@@ -282,14 +314,14 @@ const Police = (() => {
     timers = new Map();
   }
   const round = v => Math.round(v * 100) / 100;
-  const snapshot = () => helicopters.slice(0, 8).map(h => [h.x, h.y, h.vx, h.facing, h.spotX, h.leaving ? 1 : 0,
+  const snapshot = () => helicopters.slice(0, 8).map(h => [h.x, h.y, h.vx, h.facing, h.spotX, h.crashed ? 2 : h.leaving ? 1 : 0,
     h.rope ? h.rope.length : -1, h.rope ? h.rope.x : 0].map(round));
 
   function sync(list) {
     if (!Net.active || Net.isHost || !Array.isArray(list)) return;
     helicopters = list.slice(0, 8).filter(r => Array.isArray(r) && r.length === 8 && r.every(Number.isFinite))
       .map(([x, y, vx, facing, spotX, leaving, rope, ropeX], i) => ({
-        x, y, vx, facing: facing < 0 ? -1 : 1, spotX, leaving: Boolean(leaving), rotor: helicopters[i]?.rotor ?? 0,
+        x, y, vx, facing: facing < 0 ? -1 : 1, spotX, leaving: Boolean(leaving), crashed: leaving === 2, rotor: helicopters[i]?.rotor ?? 0,
         rope: rope >= 0 ? { x: ropeX, length: rope, officers: [] } : null,
       }));
   }
@@ -300,14 +332,14 @@ const Police = (() => {
         // Even off to the side its beam may be on screen.
         if (h.spotX + 80 < cam.x || h.spotX - 80 > cam.x + view.w) continue;
       }
-      if (!h.leaving) drawSearchlight(ctx, h);
+      if (!h.leaving && !h.crashed) drawSearchlight(ctx, h);
       if (h.rope) drawRope(ctx, h);
       drawHelicopter(ctx, h);
     }
   }
 
   return {
-    reset, update, draw, sees, drawHelicopter, adopt, snapshot, sync,
+    reset, update, draw, sees, drawHelicopter, adopt, snapshot, sync, bringDown, bringDownAt,
     get helicopters() { return helicopters; },
     get siren() { return Math.floor(clock * 4) % 2; },
   };

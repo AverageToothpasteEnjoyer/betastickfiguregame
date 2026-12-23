@@ -21,7 +21,13 @@ const NPCs = (() => {
   const ATTACKS = {
     punch: { damage: 10, reach: 38, push: 130 },
     kick:  { damage: 16, reach: 48, push: 240 },
+    // Guns from the gun store: hitscan, so no reach. A shot loses or keeps its damage by how far it went (scale).
+    ...Object.fromEntries(Object.entries(Guns.SPECS).map(([id, g]) => [id, { damage: g.damage, reach: 0, push: g.push, gun: true }])),
   };
+  // How hard a blow lands. Guns scale by distance, fists by your knuckles.
+  const power = (kind, scale) => Math.round(ATTACKS[kind].damage * (ATTACKS[kind].gun ? Math.max(0.2, Math.min(1, Number(scale) || 1)) : (Number(scale) || 1)));
+  const factorOf = (kind, attack) => (ATTACKS[kind].gun ? attack.scale : hero.might);
+  let tracers = [];            // bullet trails: { x1, x2, y, t }
   const SPACING = 420;        // roughly one person per this many units of map
   const RESPAWN_TIME = 25;
   const GREY = '#7d7d89';      // everyone looks alike; you find out who is tough by fighting
@@ -295,7 +301,7 @@ const NPCs = (() => {
   // `guest` is set when another player landed the blow: the crime and the cash are theirs.
   function hitNpc(npc, player, attack, guest = null) {
     const { push } = ATTACKS[attack.kind];
-    let damage = Math.round(ATTACKS[attack.kind].damage * (guest ? guest.might : hero.might));
+    let damage = power(attack.kind, guest ? guest.might : factorOf(attack.kind, attack));
     const crime = guest ? () => {} : Wanted.crime;
     const knockedOut = () => {
       if (!guest) { knockedOutByPlayer(npc); return; }
@@ -304,7 +310,7 @@ const NPCs = (() => {
       npc.money = 0;
     };
     npc.foe = player.id || 0;
-    const blocked = npc.body.guarding && World.dx(npc.body.x, player.x) * npc.body.facing >= 0;
+    const blocked = !ATTACKS[attack.kind].gun && npc.body.guarding && World.dx(npc.body.x, player.x) * npc.body.facing >= 0;
     // Hitting someone who was minding their own business is assault. Fighting back
     // against someone already attacking you is not, but police are always police.
     const peaceful = npc.mood === 'calm' || npc.mood === 'flee' || npc.mood === 'escape';
@@ -515,6 +521,38 @@ const NPCs = (() => {
     }
   }
 
+  // You fire a gun: the bullet goes straight ahead from your chest and hits whoever is in the way first.
+  function shoot(player, kind) {
+    const spec = Guns.SPECS[kind];
+    if (!spec) return;
+    shots++;
+    const dir = player.facing, y = player.y - (player.crouching ? 22 : 34);
+    const layer = Player.layerOf(player);
+    const gap = x => World.dx(player.x, x) * dir;
+    const inLine = (x, feet, crouching, here = true) => here && gap(x) > -6 && gap(x) < spec.range
+      && y > feet - (crouching ? 36 : 62) && y < feet + 6;
+    const hits = [];
+    for (const n of people) {
+      if (n.mood !== 'out' && Player.layerOf(n.body) === layer && inLine(n.body.x, n.body.y, n.body.crouching)) hits.push({ at: gap(n.body.x), npc: n });
+    }
+    if (Net.active) {
+      for (const o of Others.proxies()) {
+        if (o.here && !o.inCar && Player.layerOf(o) === layer && inLine(o.x, o.y, o.crouching)) hits.push({ at: gap(o.x), rival: o });
+      }
+    }
+    hits.sort((a, b) => a.at - b.at);
+    const struck = hits.slice(0, spec.pierce);
+    for (const h of struck) {
+      const attack = { kind, scale: spec.falloff ? 1 - 0.75 * (h.at / spec.range) : 1 };
+      if (h.rival) hitRival(h.rival, player, attack);
+      else if (h.npc.remote) hitShared(h.npc, player, attack);
+      else hitNpc(h.npc, player, attack);
+    }
+    const last = struck[struck.length - 1];
+    const x1 = player.x + dir * (14 + spec.len);
+    tracers.push({ x1, x2: last ? player.x + dir * last.at : player.x + dir * spec.range, y, t: 0.09, layer, size: spec.len > 20 ? 3 : 0 });
+  }
+
   // Fire a taser dart, or a bullet, straight ahead from chest height.
   function fire(npc, direction) {
     const bullet = npc.gun;
@@ -667,7 +705,7 @@ const NPCs = (() => {
   // True while that is what they are doing.
   function useDoors(npc, player, intent) {
     const body = npc.body;
-    const chasing = npc.mood === 'fight' && Boolean(player.building) && (player.inShop === 'dealership' || player.inShop === 'ebikes' || player.inShop === 'store' || player.inShop === 'shop');
+    const chasing = npc.mood === 'fight' && Boolean(player.building) && (player.inShop === 'dealership' || player.inShop === 'ebikes' || player.inShop === 'store' || player.inShop === 'shop' || player.inShop === 'gunstore');
     if (!body.inShop && !chasing) return false;
     const b = body.inShop ? body.building : player.building;
     const together = chasing && b.x === player.building.x;
@@ -960,6 +998,9 @@ const NPCs = (() => {
       }
     }
 
+    for (const t of tracers) t.t -= dt;
+    tracers = tracers.filter(t => t.t > 0);
+
     // Taser darts. They fly straight and level, so jumping over one works.
     for (const dart of darts) {
       const step = Rules.frozen ? 0 : dart.speed * dt;
@@ -1108,13 +1149,14 @@ const NPCs = (() => {
   const onMe = n => n.police && n.mood !== 'out' && (n.remote || !n.target?.id);
 
   // ---- player against player
-  const blowOf = (kind, might) => Math.round(ATTACKS[kind].damage * might);
+  const blowOf = power;
 
   function hitRival(rival, player, attack) {
-    say(rival.x, rival.y - 70, `-${blowOf(attack.kind, hero.might)}`, '#e5484d');
+    const factor = factorOf(attack.kind, attack);
+    say(rival.x, rival.y - 70, `-${blowOf(attack.kind, factor)}`, '#e5484d');
     Wanted.crime(8, rival.x, { what: 'assault' });
-    if (isGuest()) Net.toHost({ pvp: [rival.id, attack.kind, hero.might] });
-    else Net.toGuest(rival.id, { pvp: [blowOf(attack.kind, hero.might), player.x, attack.kind === 'kick'] });
+    if (isGuest()) Net.toHost({ pvp: [rival.id, attack.kind, factor] });
+    else Net.toGuest(rival.id, { pvp: [blowOf(attack.kind, factor), player.x, attack.kind === 'kick'] });
   }
 
   // Someone already angry stays on the player who started it; otherwise, the closest.
@@ -1221,7 +1263,8 @@ const NPCs = (() => {
 
   // Guest: you hit a copy. The host works out what happens to them; the crime is yours.
   function hitShared(npc, player, attack) {
-    const damage = Math.round(ATTACKS[attack.kind].damage * hero.might);
+    const factor = factorOf(attack.kind, attack);
+    const damage = power(attack.kind, factor);
     const peaceful = npc.mood !== 'fight';
     if (npc.warder && npc.hp <= damage) Prison.noise();
     if (npc.police) {
@@ -1234,7 +1277,7 @@ const NPCs = (() => {
     npc.assaulted = true;
     bleed(npc.body, player.x);
     say(npc.body.x, npc.body.y - 70, `-${damage}`, '#e5484d');
-    Net.toHost({ hit: [npc.netId, attack.kind, hero.might] });
+    Net.toHost({ hit: [npc.netId, attack.kind, factor] });
   }
 
   // Guest: something the host says happened to you.
@@ -1267,26 +1310,29 @@ const NPCs = (() => {
     const { hit, pvp, civilian, crash, boom } = message;
     if (Array.isArray(pvp)) {
       const [id, kind, might] = pvp;
-      if (!Object.prototype.hasOwnProperty.call(ATTACKS, kind) || !often('pvp', 200)) return;
-      const damage = blowOf(kind, might > 1 ? 1.5 : 1);
+      if (!Object.prototype.hasOwnProperty.call(ATTACKS, kind) || !often('pvp', ATTACKS[kind].gun ? 60 : 200)) return;
+      const gun = ATTACKS[kind].gun, reach = gun ? Guns.SPECS[kind].range + 60 : 150;
+      const damage = blowOf(kind, gun ? might : might > 1 ? 1.5 : 1);
       if (id === 0) {
-        if (thePlayer && near(thePlayer.x, 150) && hero.down <= 0) struck(thePlayer, damage, guest.x, false);
+        if (thePlayer && near(thePlayer.x, reach) && hero.down <= 0) struck(thePlayer, damage, guest.x, false);
       } else {
         const other = Others.proxies().find(o => o.id === id);
-        if (other && near(other.x, 150)) Net.toGuest(id, { pvp: [damage, guest.x, kind === 'kick'] });
+        if (other && near(other.x, reach)) Net.toGuest(id, { pvp: [damage, guest.x, kind === 'kick'] });
       }
     } else if (Array.isArray(hit)) {
       const [id, kind, might] = hit;
       const npc = people.find(n => n.id === id && n.mood !== 'out');
-      if (npc && Object.prototype.hasOwnProperty.call(ATTACKS, kind) && near(npc.body.x, 150) && often('hit', 200)) {
-        hitNpc(npc, guest, { kind }, { id: guest.id, might: might > 1 ? 1.5 : 1 });
+      const gun = Object.prototype.hasOwnProperty.call(ATTACKS, kind) && ATTACKS[kind].gun;
+      if (npc && Object.prototype.hasOwnProperty.call(ATTACKS, kind) && near(npc.body.x, gun ? Guns.SPECS[kind].range + 60 : 150) && often('hit', gun ? 60 : 200)) {
+        hitNpc(npc, guest, { kind }, { id: guest.id, might: gun ? might : might > 1 ? 1.5 : 1 });
       }
     } else if (Array.isArray(civilian) && Number.isFinite(civilian[0]) && near(civilian[0], 300) && often('civilian', 500)) {
       const npc = spawnCivilian(civilian[0], 'flee');
       if (npc) npc.foe = guest.id;
     } else if (finite(crash) && near(crash[0], 3000) && often('crash', 2000)) {
-      const [x, radius, survived, died] = crash;
-      crashSite({ x, radius: Math.max(0, Math.min(600, radius)), survived, died }, false);
+      const [x, radius, survived, died, ...inside] = crash;
+      const trapped = inside.filter(at => Math.abs(World.dx(x, at)) < 900);
+      crashSite({ x, radius: Math.max(0, Math.min(600, radius)), survived, died, trapped }, false);
     } else if (finite(boom) && near(boom[0], 3000) && often('boom', 100)) {
       const [x, radius, power] = boom;
       blast(x, Math.max(1, Math.min(300, radius)), Math.max(0, Math.min(100, power)), false);
@@ -1316,6 +1362,21 @@ const NPCs = (() => {
       ctx.lineTo(body.x + body.facing * (npc.gun ? GUN_RANGE : skill().tase + 15), body.y - 34);
       ctx.stroke();
       ctx.setLineDash([]);
+    }
+    for (const t of tracers) {
+      if (layer || t.layer) continue;
+      ctx.globalAlpha = Math.min(1, t.t / 0.07);
+      ctx.strokeStyle = '#ffd34a';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(t.x1, t.y);
+      ctx.lineTo(t.x2, t.y);
+      ctx.stroke();
+      ctx.fillStyle = '#fff3b0';
+      ctx.beginPath();
+      ctx.arc(t.x1, t.y, 5 + t.size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
     }
     for (const d of shownDarts.length ? darts.concat(shownDarts) : darts) {
       if (layer ? d.layer !== layer : d.layer === 3 || d.layer === 4) continue;
@@ -1400,8 +1461,8 @@ const NPCs = (() => {
 
   // A plane came down: anyone close is caught in it, and passengers appear.
   // Only a handful of figures are shown, whatever the real numbers are.
-  function crashSite({ x, radius, survived, died }, mine = true) {
-    if (mine && isGuest()) Net.toHost({ crash: [x, radius, survived, died] });
+  function crashSite({ x, radius, survived, died, trapped = [] }, mine = true) {
+    if (mine && isGuest()) Net.toHost({ crash: [x, radius, survived, died, ...trapped.slice(0, 10)] });
     let caught = 0;
     for (const npc of people) {
       if (npc.mood === 'out') continue;
@@ -1428,6 +1489,13 @@ const NPCs = (() => {
     if (Rules.npcs && !isGuest() && people.length < 150) {
       for (let i = 0; i < Math.min(12, survived); i++) add(false);
       for (let i = 0; i < Math.min(8, died); i++) add(true);
+      // People who were inside the buildings it hit: they are found hurt, for the ambulance crews.
+      for (const at of trapped.slice(0, 10)) {
+        const npc = create(World.wrap(at), 'civilian');
+        Object.assign(npc, { temporary: true, age: 0, money: 0 });
+        knockOut(npc, at + (Math.random() < 0.5 ? -40 : 40));
+        people.push(npc);
+      }
     }
     return caught;
   }
@@ -1518,7 +1586,7 @@ const NPCs = (() => {
   const takeEvents = () => events.splice(0);
 
   return {
-    reset, update, stream, draw, near, crashSite, takeEvents, shout,
+    reset, update, stream, draw, near, shoot, crashSite, takeEvents, shout,
     explode, spawnCivilian, spawnPerson, hurtPlayer, say, dispatchOfficer,
     adopt, snapshot, sync, dartSnapshot, syncDarts, fromHost, fromGuest,
     dispatchedCount: () => people.filter(n => n.dispatched && n.mood !== 'out').length,

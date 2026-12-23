@@ -138,6 +138,47 @@ const Menu = (() => {
 
     // ---- how many people are playing, shown on the title screen and the multiplayer screen
 
+    // Under each counter: a button that lists who they are.
+    const whoLists = [];
+    for (const pill of document.querySelectorAll('.online')) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'who';
+      button.textContent = "Who's online";
+      button.setAttribute('aria-expanded', 'false');
+      const list = document.createElement('ul');
+      list.className = 'who-list';
+      list.hidden = true;
+      pill.after(button, list);
+      pill.who = { button, list };
+      whoLists.push(pill.who);
+      button.addEventListener('click', () => {
+        list.hidden = !list.hidden;
+        button.setAttribute('aria-expanded', String(!list.hidden));
+        if (!list.hidden) showWho();
+      });
+    }
+
+    async function showWho() {
+      const open = whoLists.filter(w => !w.list.hidden);
+      if (!open.length) return;
+      const people = await Net.whoIsOnline();
+      for (const { list } of open) {
+        list.replaceChildren();
+        if (people === null) { list.append(Object.assign(document.createElement('li'), { textContent: 'Cannot reach the server', className: 'none' })); continue; }
+        if (!people.length) { list.append(Object.assign(document.createElement('li'), { textContent: 'No one is playing right now', className: 'none' })); continue; }
+        for (const p of people) {
+          const item = document.createElement('li');
+          const name = document.createElement('b');
+          name.textContent = String(p.name).slice(0, 20);   // text, never markup
+          const where = document.createElement('small');
+          where.textContent = (p.host ? 'hosting ' : 'in ') + String(p.lobby || 'a game').slice(0, 40);
+          item.append(name, where);
+          list.append(item);
+        }
+      }
+    }
+
     async function showOnline() {
       if ($('main-menu').hidden && $('multiplayer-menu').hidden) return;   // nobody is looking
       const count = await Net.online();
@@ -146,7 +187,10 @@ const Menu = (() => {
         pill.classList.toggle('off', count === null);
         pill.textContent = count === null ? 'Server waking up…' : count === 0 ? 'No one playing yet' : `${count} playing now`;
         if (count !== null) pill.dataset.seen = '1';
+        if (pill.who) pill.who.button.hidden = pill.hidden || count === null;
+        if (pill.who && pill.who.button.hidden) pill.who.list.hidden = true;
       }
+      showWho();
     }
     setInterval(showOnline, 15000);
     showOnline();

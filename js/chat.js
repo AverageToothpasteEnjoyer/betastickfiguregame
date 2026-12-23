@@ -42,8 +42,22 @@ const Chat = (() => {
     Input.setActive(!Menu.paused);
   }
 
+  // Big green / red banner at the top of the screen when somebody joins or leaves.
+  function notice(kind, name) {
+    const box = $('notices');
+    if (!box) return;
+    const line = document.createElement('div');
+    line.className = kind === 'join' ? 'notice join' : 'notice left';
+    line.textContent = `${name} ${kind === 'join' ? 'joined' : 'left'} the game`;
+    box.append(line);
+    while (box.children.length > 3) box.firstChild.remove();
+    setTimeout(() => line.classList.add('fade'), 3200);
+    setTimeout(() => line.remove(), 4000);
+  }
+
   function init() {
     Net.onChat = add;
+    Net.onNotice = notice;
     addEventListener('keydown', e => {
       const opens = e.key === 'Enter' || e.code === 'Enter' || e.code === 'KeyT';
       if (!opens || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !Net.active || Menu.paused || !$('chat-input').hidden) return;

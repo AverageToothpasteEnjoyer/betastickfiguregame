@@ -17,6 +17,7 @@ const Net = (() => {
   let session = null;      // the lobby you are in, or are joining
   let onClosed = () => {};
   let onChat = () => {};
+  let onNotice = () => {};
   let myId = 0;            // your number in the lobby: the host is 0
   const players = new Map();   // id -> { name, state, at, velocity }: everyone but you
 
@@ -42,6 +43,20 @@ const Net = (() => {
     try {
       const data = await (await fetch(CONFIG.server + '/', { signal: stop.signal })).json();
       return Number.isInteger(data.players) ? data.players : null;   // an older server does not say
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  // The usernames of everyone playing right now (and their lobby), or null if the server cannot be reached.
+  async function whoIsOnline() {
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), 8000);
+    try {
+      const data = await (await fetch(CONFIG.server + '/api/online', { signal: stop.signal })).json();
+      return Array.isArray(data.players) ? data.players.filter(p => p && typeof p.name === 'string') : null;
     } catch {
       return null;
     } finally {
@@ -201,6 +216,12 @@ const Net = (() => {
 
   // ---- host
 
+  // Everyone is told when somebody joins or leaves (the one it is about is not told about themselves).
+  function announce(s, kind, name, exceptId) {
+    onNotice(kind, name);
+    for (const [other, g] of s.guests) if (other !== exceptId && g.linked) post(g.control, { notice: { [kind]: name } });
+  }
+
   function addGuest(s, id, name) {
     const signal = data => s.socket.send(JSON.stringify({ type: 'signal', to: id, data }));
     const pc = connect(s, signal);
@@ -237,6 +258,7 @@ const Net = (() => {
       };
       channel.onopen = () => {
         guest.linked = true;
+        if (s === session) announce(s, 'join', clip(name), id);
         // Tell the newcomer where everyone already is.
         if (s.mine) post(channel, { id: 0, name: account.username, state: s.mine });
         for (const [other, p] of players) if (other !== id) post(channel, { id: other, name: p.name, state: p.state });
@@ -271,6 +293,7 @@ const Net = (() => {
     guest.pc.close();
     if (s !== session) return;
     players.delete(id);
+    if (guest.linked) announce(s, 'left', clip(guest.name), id);
     for (const other of s.guests.values()) post(other.control, { gone: id });
   }
 
@@ -283,11 +306,17 @@ const Net = (() => {
       if (!message || s !== session) return;
       if (Number.isFinite(message.ping)) { post(s.control, { pong: message.ping }); return; }
       if (Number.isFinite(message.pong)) { s.ms = performance.now() - message.pong; return; }
+      if (message.notice) {
+        const kind = message.notice.join ? 'join' : message.notice.left ? 'left' : null;
+        if (kind) onNotice(kind, clip(message.notice.join || message.notice.left));
+        return;
+      }
       if (message.chat) { show(message.chat.id, clip(message.chat.name), clip(message.chat.text)); return; }
       if ('people' in message) {
         NPCs.sync(message.people);
         NPCs.syncDarts(message.darts);
         Cars.sync(message.cars);
+        Cars.syncTilt(message.tilts);
         Police.sync(message.helicopters);
         Planes.sync(message.planes);
         return;
@@ -673,7 +702,7 @@ const Net = (() => {
       if (p) {
         post(guest.state, {
           people: NPCs.snapshot(p.state.x, guest.id), darts: NPCs.dartSnapshot(),
-          cars: Cars.snapshot(p.state.x, guest.id), helicopters: Police.snapshot(),
+          cars: Cars.snapshot(p.state.x, guest.id), tilts: Cars.snapshotTilts(p.state.x, guest.id), helicopters: Police.snapshot(),
           planes: Planes.snapshot(p.state.x, guest.id),
         });
       }
@@ -683,9 +712,10 @@ const Net = (() => {
   return {
     toHost, toGuest, sharePeople, say, connections,
     set onChat(handler) { onChat = handler; },
+    set onNotice(handler) { onNotice = handler; },
     get id() { return myId; },
     get isHost() { return Boolean(session?.isHost); },
-    online, friends, friendAct,
+    online, whoIsOnline, friends, friendAct,
     register: signIn('/api/register'),
     login: signIn('/api/login'),
     logout, lobbies, leave, send, players,

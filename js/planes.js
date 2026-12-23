@@ -8,7 +8,6 @@ const Planes = (() => {
   const A_STALL = 0.3;           // nose this far above the flight path and the wings stall
   const MAX_G = 3.2;             // the most lift the airframe can take, in G
   const SPOOL_RATE = 0.55;       // engines take a moment to spool up or down (whole range per second)
-  const CEILING = 2000;          // the highest you can fly (the Y readout)
   const THROTTLE_RATE = 1.2;     // how fast the throttle lever moves (whole range per second)
   const PITCH_RATE = 1.0;        // how fast the nose swings while you hold a pitch key (at full control authority)
   const LEVEL_RATE = 0.9;        // how fast the nose follows the autotrim when you let go
@@ -283,12 +282,15 @@ const Planes = (() => {
     const share = Math.min(1, Math.pow(severity, 1.7) * (0.85 + Math.random() * 0.3));
     const died = Math.round(p.aboard * share);
     const radius = p.length * 0.35 + severity * 350;
+    const damaged = World.damage(p.x, p.y, radius);
+    const hits = World.lastHits();
     crashes.push({
       by: p === ownPlane ? 0 : p.lastPilot || 0,   // whose doing it was
       x: p.x, radius, severity, died,
       survived: p.aboard - died,
       name: p.model.name,
-      damaged: World.damage(p.x, p.y, radius),
+      damaged, hits,
+      trapped: hits.flatMap(World.occupants).slice(0, 10),   // people inside the buildings it hit
     });
   }
 
@@ -305,6 +307,27 @@ const Planes = (() => {
       }
     }
     return false;
+  }
+
+  // Helicopters (the police ones and the news ones) are in the way of a plane too: the fuselage
+  // against the body and the spinning rotor. Gives { heli, news } for the one it hit.
+  function hitsHelicopter(p) {
+    const police = Police.helicopters.filter(h => !h.crashed).map(h => ({ heli: h, news: false }));
+    const all = police.concat(Aftermath.choppers().map(h => ({ heli: h, news: true })));
+    if (!all.length) return null;
+    const angle = -p.pitch * p.facing;
+    const cos = Math.cos(angle), sin = Math.sin(angle);
+    for (let f = -0.5; f <= 0.501; f += 0.1) {
+      const x = f * p.length * p.facing;
+      for (const y of [p.bottom, 0, p.top]) {
+        const px = p.x + x * cos - y * sin, py = p.y + x * sin + y * cos;
+        for (const hit of all) {
+          const dx = World.dx(hit.heli.x, px), dy = py - hit.heli.y;
+          if ((Math.abs(dx) < 56 && dy > -30 && dy < 38) || (Math.abs(dx) < 92 && Math.abs(dy + 34) < 10)) return hit;
+        }
+      }
+    }
+    return null;
   }
 
   // controls = the pilot's intent, or null when nobody is flying.
@@ -412,12 +435,6 @@ const Planes = (() => {
       p.fall = fall;
       p.x += p.facing * Math.cos(p.gamma) * p.speed * dt;
       p.y = p.y + fall * dt;
-      // Height limit: 2000 on the altitude readout. At the ceiling it just stops climbing.
-      const ceiling = World.BASE_Y - CEILING;
-      if (p.y < ceiling) {
-        p.y = ceiling;
-        if (p.gamma > 0 && p.gamma < Math.PI / 2) p.gamma = 0;
-      }
 
       const floor = World.groundY(p.x);
       if (p.y >= floor) {
@@ -439,6 +456,19 @@ const Planes = (() => {
         p.speed *= Math.cos(p.gamma);
         p.gamma = 0;
         p.climbOut = false;
+      }
+    }
+
+    if (p.speed > 30 && !p.onGround) {
+      const hit = hitsHelicopter(p);
+      if (hit) {
+        // Both come down: the helicopter burning, the plane crashing where it was hit.
+        const mine = p === ownPlane;
+        if (hit.news) Aftermath.bringDown(hit.heli);
+        else if (isGuest()) { Police.bringDown(hit.heli, mine); Net.toHost({ heliDown: [hit.heli.x, hit.heli.y] }); }
+        else Police.bringDown(hit.heli, mine);
+        crash(p, p.facing * p.speed * 0.3, 0, clamp(0.4 + p.speed / 800));
+        return;
       }
     }
 
@@ -618,7 +648,8 @@ const Planes = (() => {
     p.severity = severity;
     p.wrecked = true;
     const radius = p.length * 0.35 + severity * 350;
-    const report = { x: p.x, radius, severity, died: 0, survived: 0, name: p.model.name, damaged: World.damage(p.x, p.y, radius) };
+    const damaged = World.damage(p.x, p.y, radius);
+    const report = { x: p.x, radius, severity, died: 0, survived: 0, name: p.model.name, damaged, hits: World.lastHits(), trapped: [] };
     Aftermath.add(report);
     return report;
   }
@@ -639,7 +670,7 @@ const Planes = (() => {
 
   // Host: what a guest did with a plane.
   function fromGuest(guest, message) {
-    const { fly: take, land, wrecked } = message;
+    const { fly: take, land, wrecked, heliDown } = message;
     const near = (x, range) => Math.abs(World.dx(guest.x, x)) < range;
     if (take !== undefined) {
       const p = fleet.find(p => p.id === take);
@@ -651,6 +682,8 @@ const Planes = (() => {
       Object.assign(p, { heldBy: 0, throttle: 0, speed: Math.max(0, Math.min(speed, p.model.speed * 1.3)), facing: facing < 0 ? -1 : 1, pitch, gamma, gear: Boolean(gear), onGround: Boolean(onGround) });
       p.drawFacing = p.facing;
       if (near(x, 800)) Object.assign(p, { x: World.wrap(x), y });
+    } else if (Array.isArray(heliDown) && heliDown.length === 2 && heliDown.every(Number.isFinite) && near(heliDown[0], 1500)) {
+      Police.bringDownAt(heliDown[0], heliDown[1], true);
     } else if (Array.isArray(wrecked) && wrecked.every(Number.isFinite)) {
       const [id, x, y, vx, vy, severity, pitch, facing] = wrecked;
       const p = fleet.find(p => p.id === id);

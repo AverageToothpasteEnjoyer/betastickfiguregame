@@ -132,7 +132,7 @@ button.wide { width: 100%; padding: 9px; margin-top: 2px; }
 #connection { margin-top: 10px; font: 14px sans-serif; }
 #connection div { display: flex; justify-content: center; align-items: center; gap: 8px; }
 
-#chat { position: fixed; left: 12px; bottom: 110px; width: min(360px, 60vw); font: 14px sans-serif; color: #fff; pointer-events: none; }
+#chat { position: fixed; left: 12px; top: 84px; width: min(360px, 60vw); font: 14px sans-serif; color: #fff; pointer-events: none; }
 #chat-log div { margin-top: 3px; padding: 3px 8px; background: rgba(0, 0, 0, 0.6); border-radius: 6px; width: fit-content; max-width: 100%; overflow-wrap: anywhere; transition: opacity 1s; }
 #chat-log div.old { opacity: 0; }
 #chat.typing #chat-log div.old { opacity: 1; }
@@ -201,7 +201,7 @@ body.touch #hud #hint { display: none; }
 body.touch #flight { top: 100px; bottom: auto; gap: 8px; padding: 6px 10px; }
 body.touch #report { top: 100px; bottom: auto; white-space: pre-wrap; width: max-content; max-width: 90vw; }
 body.touch #dialogue { bottom: 160px; }
-body.touch #chat { top: 56px; bottom: auto; width: min(300px, 70vw); }
+body.touch #chat { top: 84px; width: min(300px, 70vw); }
 body.touch #chat-input, body.touch #multiplayer-menu input { font-size: 16px; }
 @media (max-width: 700px), (max-height: 500px) {
   .panel { padding: 16px; }
@@ -440,3 +440,29 @@ body.touch #hotbar .tip { bottom: auto; top: 54px; }
 #god small { display: block; opacity: .65; font-size: 14px; }
 #hud #god-btn { padding: 3px 12px; font: 15px "Patrick Hand", sans-serif; }
 .slot .fill { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--hold, 0) * 100%); background: rgba(122, 214, 58, .55); border-radius: 0 0 9px 4px; pointer-events: none; }
+
+/* ---- who is online: a small button under the player counter, and the list it opens */
+.who {
+  display: block; margin: -14px auto 14px; padding: 2px 12px; font: 16px "Patrick Hand", "Comic Sans MS", sans-serif; color: var(--ink); background: var(--paper);
+  border: 2.5px solid var(--ink); border-radius: 6px 12px 5px 11px; box-shadow: 2px 2px 0 var(--ink); cursor: pointer; transform: rotate(-1deg);
+}
+.who:hover { background: var(--hi); }
+.who[hidden] { display: none; }
+#multiplayer-menu .who { margin: -6px auto 12px; }
+.who-list {
+  list-style: none; margin: -4px auto 16px; padding: 6px 10px; max-width: 320px; max-height: 190px; overflow-y: auto; text-align: left;
+  font-size: 17px; color: var(--ink); background: var(--paper); border: 2.5px solid var(--ink); border-radius: 8px 4px 9px 4px; box-shadow: 3px 3px 0 var(--ink);
+}
+.who-list[hidden] { display: none; }
+.who-list li { padding: 2px 0; border-bottom: 1px dashed rgba(21, 21, 26, 0.35); }
+.who-list li:last-child { border-bottom: 0; }
+.who-list li small { display: block; font-size: 14px; color: #555; }
+.who-list li.none { color: #555; font-style: italic; }
+
+/* Somebody joined or left the game */
+#notices { position: fixed; top: 14px; left: 0; right: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; }
+.notice { font: 800 30px/1.15 system-ui, sans-serif; text-align: center; padding: 0 16px; transition: opacity .8s; text-shadow: 2px 2px 0 #000, -2px 2px 0 #000, 2px -2px 0 #000, -2px -2px 0 #000, 0 3px 8px rgba(0,0,0,.6); }
+.notice.join { color: #3ddc57; }
+.notice.left { color: #ff4a4a; }
+.notice.fade { opacity: 0; }
+body.touch .notice { font-size: 22px; }

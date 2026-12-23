@@ -20,9 +20,16 @@ const Shop = (() => {
     { floor: 2, at: 50, id: 'armor', name: 'Body armor', note: 'soaks up damage', price: 120, apply: () => NPCs.giveArmor(60) },
     { floor: 2, at: 150, id: 'knuckles', name: 'Knuckles', note: 'your punches hit 50% harder, for good', price: 150, owned: () => NPCs.might > 1, apply: () => NPCs.arm(1.5), once: true },
   ];
+  // The gun store sells guns, one basement down. They go on your hotbar and you can only carry one of each.
+  Object.entries(Guns.SPECS).forEach(([id, g], i) => ITEMS.push({
+    type: 'gunstore', floor: 1, at: -150 + i * 100, id, name: g.name, note: g.note, price: g.price, gun: true,
+    owned: () => Inventory.has(id), apply: () => {},
+  }));
   const SHELVES = { 1: 'Food & drink', 2: 'Health & gear' };
+  // The goods of the shop you are in (the gun store has its own).
+  const goods = b => ITEMS.filter(i => (i.type === 'gunstore') === (b.type === 'gunstore'));
   const CLERKS = ['Dev', 'Imani', 'Pete', 'Mina', 'Luca', 'Hana', 'Otis', 'Greta', 'Sami', 'Wren'];
-  const isShop = type => type === 'store' || type === 'shop';
+  const isShop = type => type === 'store' || type === 'shop' || type === 'gunstore';
   const SIGNS = { house: 'House', cabin: 'Cabin', lodge: 'Ski lodge', building: 'Apartments', skyscraper: 'Offices', warehouse: 'Warehouse', church: 'Church', school: 'School', hospital: 'Hospital', bank: 'Bank', hotel: 'Hotel', firestation: 'Fire station', cafe: 'Cafe', cinema: 'Cinema', townhall: 'Town hall', factory: 'Factory', barn: 'Barn', hangar: 'Hangar', tower: 'Control tower' };
 
   let staff = {};                // the person working in each shop
@@ -41,7 +48,7 @@ const Shop = (() => {
   // dir is -1 when further floors are upstairs, 1 when they are basements.
   function plan(thing) {
     if (lots(thing.type)) return { type: thing.type, x: thing.x, half: 280, floors: Math.ceil(stock(thing.type).length / 2), dir: 1 };
-    if (isShop(thing.type)) return { type: thing.type, x: thing.x, half: 300, floors: 3, dir: 1 };
+    if (isShop(thing.type)) return { type: thing.type, x: thing.x, half: 300, floors: thing.type === 'gunstore' ? 2 : 3, dir: 1 };
     return {
       type: thing.type, x: thing.x, dir: -1,
       half: Math.max(110, thing.w / 2),
@@ -55,7 +62,7 @@ const Shop = (() => {
   function reset() {
     staff = {};
     note = null;
-    for (const [type, at, hat, name, kind] of [['dealership', -32, '#7c3aed', 'Marty', 'salesman'], ['ebikes', -32, '#0ea5e9', 'Volt', 'biker'], ['store', -110, '#16a34a', 'Rosa', 'clerk'], ['shop', -110, '#0e7490', 'Dev', 'clerk']]) {
+    for (const [type, at, hat, name, kind] of [['dealership', -32, '#7c3aed', 'Marty', 'salesman'], ['ebikes', -32, '#0ea5e9', 'Volt', 'biker'], ['store', -110, '#16a34a', 'Rosa', 'clerk'], ['shop', -110, '#0e7490', 'Dev', 'clerk'], ['gunstore', -110, '#7f1d1d', 'Rusty', 'clerk']]) {
       // The shops out in the towns all share one clerk, who moves in when you walk through the door.
       const shop = type === 'shop' ? { type, x: 0 } : World.shops.find(s => s.type === type);
       if (!shop) continue;
@@ -116,7 +123,7 @@ const Shop = (() => {
       const car = stock(b.type).find(c => c.floor === floor && Math.abs(from - c.at) < Math.max(40, c.model.length / 2));
       return car ? { kind: 'car', ...car } : null;
     }
-    const item = isShop(b.type) && ITEMS.find(i => i.floor === floor && Math.abs(from - i.at) < 36);
+    const item = isShop(b.type) && goods(b).find(i => i.floor === floor && Math.abs(from - i.at) < 36);
     return item ? { kind: 'item', item } : null;
   }
 
@@ -365,7 +372,7 @@ const Shop = (() => {
     const b = player.building;
     if (!b || b.x + b.half < cam.x || b.x - b.half > cam.x + view.w) return;
     const shop = lots(b.type) || isShop(b.type);
-    const wall = { dealership: '#e8edf3', ebikes: '#e6f1f6', store: '#f3e9d2', shop: '#f3e9d2', warehouse: '#d6d3cc', factory: '#d6d3cc', hangar: '#d9dee5', barn: '#e9d3bb', cabin: '#e4cdb0', lodge: '#e4cdb0', skyscraper: '#e3e8ef', church: '#efe7d6', school: '#f0e4d0', hospital: '#f2f6f8', bank: '#eee8d8', hotel: '#f1e6ee', firestation: '#f1dad6', cafe: '#f3e6d2', cinema: '#3d3547', townhall: '#eee6d2', tower: '#e3e8ef' }[b.type] || '#efe6d2';
+    const wall = { dealership: '#e8edf3', ebikes: '#e6f1f6', store: '#f3e9d2', gunstore: '#e9e0d0', shop: '#f3e9d2', warehouse: '#d6d3cc', factory: '#d6d3cc', hangar: '#d9dee5', barn: '#e9d3bb', cabin: '#e4cdb0', lodge: '#e4cdb0', skyscraper: '#e3e8ef', church: '#efe7d6', school: '#f0e4d0', hospital: '#f2f6f8', bank: '#eee8d8', hotel: '#f1e6ee', firestation: '#f1dad6', cafe: '#f3e6d2', cinema: '#3d3547', townhall: '#eee6d2', tower: '#e3e8ef' }[b.type] || '#efe6d2';
     const left = b.x - b.half, width = b.half * 2;
     ctx.save();
     ctx.strokeStyle = World.lineColor;
@@ -381,7 +388,7 @@ const Shop = (() => {
         furniture(ctx, b, floor, b.x, y - 4);
       }
       if (floor === 0) door(ctx, b.x, y - 4);
-      if (floor) words(ctx, b.dir > 0 ? `Basement ${floor}${isShop(b.type) ? ' · ' + SHELVES[floor] : ''}` : `Floor ${floor + 1}`, b.x, y - FLOOR_H + 14, 10, '#4b5563');
+      if (floor) words(ctx, b.dir > 0 ? `Basement ${floor}${isShop(b.type) ? ' · ' + (b.type === 'gunstore' ? 'Firearms' : SHELVES[floor]) : ''}` : `Floor ${floor + 1}`, b.x, y - FLOOR_H + 14, 10, '#4b5563');
       if (floor < b.floors - 1) flight(ctx, b.x + stairs(b), y - 4, b.dir < 0, b.dir < 0 ? 'UP ▲' : 'DOWN ▼');
       if (floor > 0) flight(ctx, b.x - stairs(b), y - 4, b.dir > 0, b.dir < 0 ? 'DOWN ▼' : 'UP ▲');
       if (lots(b.type)) {
@@ -396,7 +403,7 @@ const Shop = (() => {
           tag(ctx, b.x + at, y - FLOOR_H + 3, [model.title, `$${model.price} · ${model.spec || Math.round(model.top * 0.1864) + ' mph'}`], NPCs.money >= model.price ? '#166534' : '#9f1239');
         }
       } else if (isShop(b.type) && floor > 0) {
-        for (const item of ITEMS.filter(i => i.floor === floor)) {
+        for (const item of goods(b).filter(i => i.floor === floor)) {
           const x = b.x + item.at;
           box(ctx, x - 26, y - 28, 52, 5, '#9a6b45');
           box(ctx, x - 22, y - 23, 4, 19, '#9a6b45');
@@ -414,7 +421,7 @@ const Shop = (() => {
     }
     // The name over the top of it all.
     const top = floorY(b, b.dir > 0 ? 0 : b.floors - 1) - FLOOR_H;
-    const name = b.type === 'dealership' ? 'STICK MOTORS' : b.type === 'ebikes' ? 'VOLT CYCLES' : b.type === 'store' ? 'THE CONVENIENTLY PLACED CONVENIENCE STORE' : b.type === 'shop' ? 'SHOP' : SIGNS[b.type] || 'Inside';
+    const name = b.type === 'dealership' ? 'STICK MOTORS' : b.type === 'ebikes' ? 'VOLT CYCLES' : b.type === 'store' ? 'THE CONVENIENTLY PLACED CONVENIENCE STORE' : b.type === 'shop' ? 'SHOP' : b.type === 'gunstore' ? 'GUN STORE' : SIGNS[b.type] || 'Inside';
     box(ctx, left, top - 26, width, 26, '#1f2937');
     words(ctx, name, b.x, top - 8, 15, '#ffffff');
     ctx.restore();

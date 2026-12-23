@@ -1,5 +1,6 @@
 // What turns up after a plane crash: tape round the site, ambulances and
-// paramedics, news helicopters and reporters. It all stays until you have been
+// paramedics, news helicopters and reporters, and when it hit buildings, fire
+// engines and firefighters too. It all stays until you have been
 // away from the area for 10 minutes (coming back resets the clock).
 // Ordinary people and ordinary
 // traffic cannot get past the tape; you and the police can.
@@ -17,10 +18,10 @@ const Aftermath = (() => {
 
   function reset() { sites = []; }
 
-  function person(x, hat) {
+  function person(x, hat, color = '#8a8f98') {
     const body = Player.create(World.wrap(x));
     body.hat = hat;
-    body.look.color = '#8a8f98';   // grey, like everyone else
+    body.look.color = color;   // grey, like everyone else
     return body;
   }
 
@@ -33,9 +34,19 @@ const Aftermath = (() => {
     return false;
   }
 
-  function add({ x, radius }) {
-    const half = Math.max(260, Math.min(520, radius));
-    const site = { x, half, age: 0, away: 0, ambulances: [], medics: [], reporters: [], choppers: [] };
+  function add({ x, radius, hits = [] }) {
+    // The tape goes round any buildings that were hit, too.
+    const spread = hits.reduce((far, h) => Math.max(far, Math.abs(World.dx(x, h.x)) + h.w / 2), 0);
+    const half = Math.max(260, Math.min(520, radius), Math.min(700, spread + 40));
+    const site = { x, half, age: 0, away: 0, ambulances: [], medics: [], reporters: [], choppers: [], trucks: [], fighters: [], fires: [] };
+    // Each building that was hit is on fire until the firefighters put it out.
+    for (const h of hits.slice(0, 6)) {
+      const hp = rand(18, 30);
+      site.fires.push({ x: h.x, w: h.w, h: Math.max(30, h.h * (h.keep ?? 1)), hp, hp0: hp, out: 0, spray: 0 });
+    }
+    for (const side of site.fires.length ? [-1, 1] : []) {
+      site.trucks.push({ side, x: World.wrap(x + side * (half + 1300)), park: World.wrap(x + side * (half + 150)), facing: -side, vx: 0, parked: false });
+    }
     for (const side of [-1, 1]) {
       site.ambulances.push({ side, x: World.wrap(x + side * (half + 900)), park: World.wrap(x + side * (half - 90)), facing: -side, vx: 0, parked: false });
       const spot = x + side * (half + 45);
@@ -59,7 +70,7 @@ const Aftermath = (() => {
   function casualty(site, medic) {
     let best = null, bestGap = Infinity;
     for (const npc of NPCs.people) {
-      if (npc.mood !== 'out' || npc.treated || Math.abs(World.dx(site.x, npc.body.x)) > site.half) continue;
+      if (npc.mood !== 'out' || npc.treated || Math.abs(World.dx(site.x, npc.body.x)) > site.half + 120) continue;
       if (site.medics.some(m => m !== medic && m.patient === npc)) continue;
       const gap = Math.abs(World.dx(medic.body.x, npc.body.x));
       if (gap < bestGap) [best, bestGap] = [npc, gap];
@@ -93,6 +104,38 @@ const Aftermath = (() => {
     Player.update(medic.body, intent, dt);
   }
 
+  // A fire that still burns and has fewer than two firefighters on it, the nearest to this one.
+  function blaze(site, fighter) {
+    let best = null, bestGap = Infinity;
+    for (const fire of site.fires) {
+      if (fire.hp <= 0 || site.fighters.filter(f => f !== fighter && f.fire === fire).length >= 2) continue;
+      const gap = Math.abs(World.dx(fighter.body.x, fire.x));
+      if (gap < bestGap) [best, bestGap] = [fire, gap];
+    }
+    return best;
+  }
+
+  function updateFighter(site, f, dt) {
+    const intent = idle();
+    f.spray = false;
+    if (!f.fire || f.fire.hp <= 0) f.fire = blaze(site, f);
+    const fire = f.fire;
+    if (fire) {
+      // Stand off from the building, on the side the engine came from, and soak it.
+      const spot = fire.x + f.truck.side * (fire.w / 2 + 60 + f.slot * 50);
+      if (walkTo(f.body, spot, intent, true)) {
+        intent.face = Math.sign(World.dx(f.body.x, fire.x)) || 1;
+        intent.aim = true;
+        f.spray = true;
+        fire.hp -= dt * 1.2;
+        fire.spray = 0.3;
+      }
+    } else if (walkTo(f.body, f.truck.x + f.slot * 40 - 20, intent)) {
+      intent.face = -f.truck.side;
+    }
+    Player.update(f.body, intent, dt);
+  }
+
   function update(dt, focus = 0) {
     for (const site of sites) {
       site.age += dt;
@@ -103,6 +146,7 @@ const Aftermath = (() => {
     }
     for (const site of sites.filter(s => s.away > CLEAR_AFTER)) Crash.release(site.x, site.half + 800);
     sites = sites.filter(s => s.away <= CLEAR_AFTER);
+    for (const site of sites) site.choppers = site.choppers.filter(c => !c.gone);
     for (const site of sites) {
 
       for (const van of site.ambulances) {
@@ -121,6 +165,32 @@ const Aftermath = (() => {
 
       for (const medic of site.medics) updateMedic(site, medic, dt);
 
+      for (const truck of site.trucks) {
+        const gap = World.dx(truck.x, truck.park);
+        const speed = Math.sign(gap) * Math.min(420, Math.abs(gap) * 2.2);
+        truck.vx = approach(truck.vx, speed, 800 * dt);
+        truck.x = World.wrap(truck.x + truck.vx * dt);
+        if (Math.abs(truck.vx) > 20) truck.facing = Math.sign(truck.vx);
+        if (!truck.parked && Math.abs(gap) < 6) {
+          truck.parked = true;
+          for (const slot of [0, 1]) site.fighters.push({ truck, slot, body: person(truck.x + slot * 30, '#eab308', '#7c2d12'), fire: null, spray: false });
+        }
+      }
+      for (const f of site.fighters) updateFighter(site, f, dt);
+      // The flames: strongest at first, dying down as they are hosed.
+      for (const fire of site.fires) {
+        fire.spray = Math.max(0, fire.spray - dt);
+        if (Math.abs(World.dx(focus, fire.x)) > 1600) continue;
+        const gy = World.groundY(fire.x);
+        if (fire.hp > 0) {
+          const strength = 0.3 + 0.7 * (fire.hp / fire.hp0);
+          if (Math.random() < dt * 15 * strength) Crash.flame(fire.x + (Math.random() - 0.5) * fire.w * 0.8, gy - 8 - Math.random() * fire.h * 0.8);
+        } else {
+          fire.out += dt;
+          if (fire.out < 12 && Math.random() < dt * 4) Crash.smoke(fire.x + (Math.random() - 0.5) * fire.w * 0.6, gy - 10 - Math.random() * fire.h * 0.5, 14);
+        }
+      }
+
       for (const reporter of site.reporters) {
         const intent = idle();
         if (walkTo(reporter.body, World.wrap(reporter.spot), intent, true)) {
@@ -135,6 +205,16 @@ const Aftermath = (() => {
       }
 
       for (const c of site.choppers) {
+        if (c.crashed) {   // brought down by a plane
+          c.vy = (c.vy || 0) + 760 * dt;
+          c.y += c.vy * dt;
+          c.x = World.wrap(c.x + c.vx * dt);
+          c.rotor += dt * 6;
+          if (Math.random() < dt * 40) Crash.flame(c.x + rand(-26, 26), c.y + rand(-12, 14));
+          const ground = World.groundY(c.x) - 20;
+          if (c.y >= ground) { Crash.boom(c.x, ground, 1.1); Crash.bump(12); c.gone = true; }
+          continue;
+        }
         c.rotor += dt * 42;
         const tx = site.x + Math.sin(site.age * 0.4 + c.phase) * site.half * 0.8;
         const ty = World.groundY(site.x) - c.height + Math.sin(site.age * 1.1 + c.phase) * 14;
@@ -218,6 +298,80 @@ const Aftermath = (() => {
     ctx.restore();
   }
 
+  function drawFireEngine(ctx, van, age) {
+    const gy = World.groundY(van.x);
+    ctx.save();
+    ctx.translate(van.x, gy);
+    ctx.scale(van.facing, 1);
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = World.lineColor;
+    ctx.lineWidth = 1.8;
+    const shape = (points, fill) => {
+      ctx.beginPath();
+      points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.stroke();
+    };
+    shape([[-100, -14], [-100, -72], [30, -72], [30, -14]], World.paint('#c81e1e'));                       // body
+    shape([[30, -14], [30, -66], [60, -66], [80, -44], [94, -38], [94, -14]], World.paint('#c81e1e'));      // cab
+    shape([[37, -61], [58, -61], [73, -44], [37, -44]], World.paint('#9cc7e0'));
+    ctx.fillStyle = World.paint('#fde047');
+    ctx.fillRect(-99, -40, 192, 6);
+    ctx.fillStyle = World.paint('#c9ced6');                                                                  // ladder on top
+    ctx.fillRect(-92, -84, 118, 6);
+    ctx.strokeRect(-92, -84, 118, 6);
+    ctx.beginPath();
+    for (let x = -84; x < 24; x += 14) { ctx.moveTo(x, -84); ctx.lineTo(x, -78); }
+    ctx.stroke();
+    ctx.strokeStyle = World.lineColor;
+    ctx.beginPath();                                                                                             // hose reel and lockers
+    ctx.arc(-70, -56, 9, 0, Math.PI * 2);
+    ctx.moveTo(-40, -70); ctx.lineTo(-40, -42); ctx.moveTo(-8, -70); ctx.lineTo(-8, -42);
+    ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 8px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.save();
+    ctx.translate(-24, -26);
+    ctx.scale(van.facing, 1);
+    ctx.fillText('FIRE DEPT', 0, 0);
+    ctx.restore();
+    const red = Math.floor(age * 6) % 2;
+    for (const [x, on] of [[-90, red], [20, !red]]) {
+      ctx.fillStyle = on ? '#ff2a2a' : '#2a6bff';
+      ctx.fillRect(x, -77, 14, 6);
+    }
+    for (const x of [-64, 60]) {
+      for (const [r, fill] of [[14, '#17171a'], [7, World.paint('#c9ced6')], [2.5, '#555a63']]) {
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        ctx.arc(x, -13, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  // Water from a hose, in a few arcs that shimmer.
+  function drawSpray(ctx, body, fire) {
+    const f = body.facing;
+    const sx = body.x + f * 16, sy = body.y - 36;
+    const tx = fire.x + (Math.random() - 0.5) * fire.w * 0.5, ty = World.groundY(fire.x) - 20 - Math.random() * fire.h * 0.6;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 4; i++) {
+      const peak = Math.min(sy, ty) - 30 - Math.random() * 30;
+      ctx.strokeStyle = i % 2 ? 'rgba(147, 197, 253, 0.8)' : 'rgba(219, 234, 254, 0.9)';
+      ctx.lineWidth = 2 + Math.random() * 2;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.quadraticCurveTo((sx + tx) / 2, peak, tx + (Math.random() - 0.5) * 20, ty);
+      ctx.stroke();
+    }
+    ctx.lineCap = 'butt';
+  }
+
   const onScreen = (x, cam, view, margin) => x > cam.x - margin && x < cam.x + view.w + margin;
 
   // Everything standing on the ground.
@@ -228,6 +382,12 @@ const Aftermath = (() => {
         if (onScreen(x, cam, view, 60)) drawTape(ctx, x);
       }
       for (const van of site.ambulances) if (onScreen(van.x, cam, view, 120)) drawAmbulance(ctx, van, site.age);
+      for (const truck of site.trucks) if (onScreen(truck.x, cam, view, 140)) drawFireEngine(ctx, truck, site.age);
+      for (const f of site.fighters) {
+        if (!onScreen(f.body.x, cam, view, 200)) continue;
+        Player.draw(ctx, f.body);
+        if (f.spray && f.fire) drawSpray(ctx, f.body, f.fire);
+      }
       for (const medic of site.medics) {
         if (!onScreen(medic.body.x, cam, view, 60)) continue;
         Player.draw(ctx, medic.body);
@@ -265,5 +425,9 @@ const Aftermath = (() => {
     }
   }
 
-  return { reset, add, update, draw, drawSky, blocks, get sites() { return sites; } };
+  // Hit by a plane: it falls.
+  function bringDown(c) { if (c && !c.crashed) Object.assign(c, { crashed: true, vy: 0 }); Crash.boom(c.x, c.y, 0.55); }
+  const choppers = () => sites.flatMap(s => s.choppers).filter(c => !c.crashed);
+
+  return { reset, add, update, draw, drawSky, blocks, bringDown, choppers, get sites() { return sites; } };
 })();

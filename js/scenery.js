@@ -158,20 +158,6 @@ const Scenery = (() => {
         b.line(w / 2 + 20, 0, w / 2 + 20, -h - 40);
       },
     },
-    gasstation: {
-      solid: true, w: [220, 260], h: [90, 100],
-      draw(b, w, h) {
-        b.rect(-w / 2, -h - 14, w, 14, '#c0392b');
-        b.rect(-w / 2 + 14, -h, 8, h, '#d9d9de'); b.rect(w / 2 - 22, -h, 8, h, '#d9d9de');
-        b.text('GAS', 0, -h - 2, 12, '#fff7e6');
-        for (const x of [-w / 5, w / 5]) { b.rect(x - 10, -46, 20, 46, '#e8e8ec'); b.rect(x - 7, -40, 14, 14, '#2b3a47'); b.rect(x + 10, -40, 3, 24, '#444'); }
-        b.rect(w / 2 - 90, -64, 74, 64, '#f1e6c7');
-        b.window(w / 2 - 82, -52, 36, 28, true);
-        b.line(-w / 2 + 40, -h - 14, -w / 2 + 40, -h - 60);
-        b.rect(-w / 2 + 28, -h - 78, 24, 18, '#2f6f4e');
-      },
-    },
-
     // ---------------------------------------------------------- Frostbite
     cabin: {
       solid: true, w: [130, 180], h: [88, 108],
@@ -205,11 +191,18 @@ const Scenery = (() => {
     snowpine: {
       w: [50, 90], h: [110, 220],
       draw(b, w, h) {
-        b.line(0, 0, 0, -h * 0.2);
-        for (let i = 0; i < 3; i++) {
-          const base = -h * (0.18 + i * 0.22), half = (w / 2) * (1 - i * 0.2), tip = base - h * 0.38;
-          b.shape([[-half, base], [0, tip], [half, base]], '#3d7f4e');
-          b.shape([[-half * 0.5, base - h * 0.38 * 0.52], [0, tip], [half * 0.5, base - h * 0.38 * 0.52], [half * 0.2, base - h * 0.38 * 0.4], [-half * 0.2, base - h * 0.38 * 0.4]], '#f7fafc');
+        const tw = Math.max(3, w * 0.05);
+        b.shape([[-tw * 1.5, 0], [-tw * 0.7, -h * 0.25], [tw * 0.7, -h * 0.25], [tw * 1.5, 0]], '#6b4a30');
+        for (let i = 0; i < 4; i++) {
+          const base = -h * (0.14 + i * 0.2), half = (w / 2) * (1 - i * 0.17), tip = base - h * (i === 3 ? 0.3 : 0.36);
+          const lower = [[-half, base], [-half * 0.62, base - 5], [-half * 0.32, base + 1], [0, base - 5], [half * 0.32, base + 1], [half * 0.62, base - 5], [half, base]];
+          b.shape([...lower, [0, tip]], '#3d7f4e');
+          b.poly([[0, tip], [half, base], [half * 0.62, base - 5], [half * 0.32, base + 1], [0, base - 5]], '#2f6a40');
+          // Snow along the top of the tier, hanging in lumps over the boughs.
+          const cut = h * 0.36 * 0.5;
+          b.shape([[-half * 0.5, base - cut], [0, tip], [half * 0.5, base - cut], [half * 0.34, base - cut + 5], [half * 0.16, base - cut - 1], [0, base - cut + 6], [-half * 0.16, base - cut - 1], [-half * 0.34, base - cut + 5]], '#f7fafc');
+          b.circle(-half * 0.78, base - 3, 3.5, '#f7fafc');
+          b.circle(half * 0.7, base - 3, 3, '#f7fafc');
         }
       },
     },
@@ -234,11 +227,21 @@ const Scenery = (() => {
     },
     deadtree: {
       w: [40, 60], h: [90, 150],
-      draw(b, w, h) {
-        b.line(0, 0, 0, -h);
-        b.line(0, -h * 0.55, -w / 2, -h * 0.8);
-        b.line(0, -h * 0.7, w / 2, -h * 0.95);
-        b.line(0, -h * 0.35, w / 2.4, -h * 0.55);
+      draw(b, w, h, r) {
+        // A twisted trunk that forks again and again, thinner each time.
+        const bend = (r - 0.5) * w * 0.3;
+        b.shape([[-6, 0], [-3, -h * 0.4], [-1.6, -h * 0.9], [1.6, -h * 0.9], [3, -h * 0.4], [6, 0]], '#6d5b4b');
+        const twig = (x, y, length, angle, width, depth) => {
+          const nx = x + Math.sin(angle) * length, ny = y - Math.cos(angle) * length;
+          b.limb(x, y, nx, ny, width);
+          if (depth <= 0) return;
+          twig(nx, ny, length * 0.72, angle - 0.55 - (r * depth * 7 % 1) * 0.3, width * 0.7, depth - 1);
+          twig(nx, ny, length * 0.66, angle + 0.5 + (r * depth * 11 % 1) * 0.3, width * 0.65, depth - 1);
+        };
+        twig(0, -h * 0.9, h * 0.16, bend / h, 2.4, 2);
+        twig(0, -h * 0.55, h * 0.26, -1.0, 2.6, 2);
+        twig(0, -h * 0.38, h * 0.22, 0.95, 2.4, 2);
+        twig(0, -h * 0.72, h * 0.2, 0.55, 2, 2);
       },
     },
 
@@ -362,6 +365,23 @@ const Scenery = (() => {
         b.text('CONVENIENCE STORE', 0, -h + 31, 12, '#1d3d2c');
       },
     },
+    // The gun store, on the other side of the street from the dealership.
+    gunstore: {
+      special: true, solid: true,
+      w: [190, 190], h: [118, 118],
+      draw(b, w, h) {
+        b.rect(-w / 2, -h, w, h, '#5b4a3f');
+        b.rect(-w / 2 - 4, -h - 9, w + 8, 9, '#2a2a2e');
+        b.window(-w / 2 + 14, -62, 46, 40, false);
+        b.window(w / 2 - 60, -62, 46, 40, false);
+        b.rect(-w / 2 + 12, -64, 50, 4, '#2a2a2e');
+        b.rect(w / 2 - 62, -64, 50, 4, '#2a2a2e');
+        b.rect(-19, -66, 38, 66, '#2d2420');
+        b.shape([[-w / 2 - 8, -78], [w / 2 + 8, -78], [w / 2 + 16, -60], [-w / 2 - 16, -60]], '#7f1d1d');
+        b.text('GUN STORE', 0, -h + 20, 17, '#f4e9d8');
+        b.text('FIREARMS · OPEN', 0, -h + 34, 9, '#d9c7a8');
+      },
+    },
     // The e-bike dealership, a little way along from the convenience store.
     ebikes: {
       special: true, solid: true,
@@ -430,28 +450,69 @@ const Scenery = (() => {
         b.rect(-11, -h, 22, 13, '#4a74c9');
       },
     },
+    // Three shapes of leafy tree (round, tall and thin, birch) and a few leaf colours, all picked by r.
     tree: {
       w: [50, 90], h: [100, 170],
-      draw(b, w, h) {
-        b.line(0, 0, 0, -h + w / 2);
-        b.circle(0, -h + w / 2, w / 2, '#5fae52');
+      draw(b, w, h, r) {
+        const part = k => (r * k) % 1;
+        const kind = r < 0.5 ? 'oak' : r < 0.8 ? 'tall' : 'birch';
+        const leaves = kind === 'birch' && part(11) > 0.72
+          ? (part(5) > 0.5 ? ['#e3a22f', '#f3c35a'] : ['#d9692a', '#ee9a52'])      // autumn
+          : [['#5fae52', '#7cc46a'], ['#4f9e48', '#6db862'], ['#68b45a', '#88cd72'], ['#58a34f', '#76bb67']][Math.floor(part(7) * 4)];
+        if (kind === 'birch') leaves[0] = leaves[0] === '#5fae52' ? '#7bbf54' : leaves[0];
+        const R = Math.min(w * (kind === 'tall' ? 0.4 : 0.5), h * (kind === 'tall' ? 0.22 : 0.3));
+        const th = h * (kind === 'tall' ? 0.42 : 0.52), tw = Math.max(3.5, w * 0.06);
+        // The trunk, thick at the foot; birch is white with dark bands.
+        const bark = kind === 'birch' ? '#efece4' : '#7a5a3a';
+        b.shape([[-tw * 1.7, 0], [-tw * 0.9, -th * 0.25], [-tw * 0.65, -th * 1.05], [tw * 0.65, -th * 1.05], [tw * 0.9, -th * 0.25], [tw * 1.7, 0]], bark);
+        if (kind === 'birch') for (let i = 0; i < 4; i++) b.limb(-tw * 0.7, -th * (0.2 + i * 0.22), tw * (0.1 + part(3 + i) * 0.5), -th * (0.2 + i * 0.22) - 1, 2);
+        else b.poly([[tw * 0.1, 0], [tw * 1.7, 0], [tw * 0.9, -th * 0.25], [tw * 0.65, -th * 1.05], [tw * 0.1, -th * 1.05]], '#634730');
+        // The crown.
+        let blobs;
+        if (kind === 'tall') {
+          const cy = -h + R * 1.9;
+          blobs = [[0, cy + R * 0.1, R * 0.95], [-R * 0.12, cy - R * 0.85, R * 0.82], [R * 0.1, cy + R * 0.95, R * 0.85], [0, cy - R * 1.55, R * 0.58], [-R * 0.05, cy + R * 1.65, R * 0.62]];
+          b.limb(0, -th, -R * 0.2, cy + R * 0.6, tw * 0.6);
+        } else {
+          const cy = -h + R * 1.15, s = kind === 'birch' ? 0.9 : 1;
+          blobs = [[-0.55, 0.28, 0.55], [0.55, 0.26, 0.56], [0, 0.4, 0.62], [-0.36, -0.22, 0.58], [0.4, -0.2, 0.55], [0.02, -0.5, 0.56]]
+            .map(([x, y, q]) => [x * R * s, cy + y * R * s, q * R * s]);
+          b.limb(0, -th * 0.9, -R * 0.4, cy + R * 0.3, tw * 0.55);
+          b.limb(0, -th * 0.95, R * 0.4, cy + R * 0.2, tw * 0.55);
+        }
+        b.cloud(blobs, leaves[0], leaves[1]);
+        // A few leaf marks in the darker part.
+        for (let i = 0; i < 6; i++) {
+          const [bx, by, br] = blobs[Math.floor(part(13 + i) * blobs.length)];
+          const x = bx + (part(17 + i * 3) - 0.3) * br * 0.9, y = by + (part(19 + i * 5) - 0.2) * br * 0.9;
+          b.limb(x, y, x + 4, y - 3, 1.2);
+        }
       },
     },
     pine: {
       w: [50, 90], h: [110, 220],
-      draw(b, w, h) {
-        b.line(0, 0, 0, -h * 0.2);
-        for (let i = 0; i < 3; i++) {
-          const base = -h * (0.18 + i * 0.22), half = (w / 2) * (1 - i * 0.2);
-          b.shape([[-half, base], [0, base - h * 0.38], [half, base]], '#3d7f4e');
+      draw(b, w, h, r) {
+        const tiers = 4, tw = Math.max(3, w * 0.05);
+        b.shape([[-tw * 1.5, 0], [-tw * 0.7, -h * 0.25], [tw * 0.7, -h * 0.25], [tw * 1.5, 0]], '#6b4a30');
+        const green = r > 0.6 ? ['#3d7f4e', '#2f6a40'] : ['#3f8750', '#2f6e43'];
+        for (let i = 0; i < tiers; i++) {
+          const base = -h * (0.14 + i * 0.2), half = (w / 2) * (1 - i * 0.17), tip = base - h * (i === tiers - 1 ? 0.3 : 0.36);
+          // Ragged boughs along the bottom of each tier.
+          const lower = [[-half, base], [-half * 0.62, base - 5], [-half * 0.32, base + 1], [0, base - 5], [half * 0.32, base + 1], [half * 0.62, base - 5], [half, base]];
+          b.shape([...lower, [0, tip]], green[0]);
+          b.poly([[0, tip], [half, base], [half * 0.62, base - 5], [half * 0.32, base + 1], [0, base - 5]], green[1]);
+          b.limb(-half * 0.45, base - h * 0.09, -half * 0.12, base - h * 0.13, 1.2);
+          b.limb(half * 0.3, base - h * 0.1, half * 0.55, base - h * 0.06, 1.2);
         }
       },
     },
     bush: {
       leans: true,
       w: [36, 60], h: [20, 30],
-      draw(b, w, h) {
-        b.dome(0, 0, w / 2, h, '#6bb357');
+      draw(b, w, h, r) {
+        const g = r > 0.5 ? ['#6bb357', '#86c86e'] : ['#5aa64e', '#78bd64'];
+        b.cloud([[-w * 0.26, -h * 0.4, h * 0.5], [w * 0.22, -h * 0.42, h * 0.55], [0, -h * 0.62, h * 0.55]], g[0], g[1]);
+        if (r > 0.7) for (const [x, y] of [[-w * 0.2, -h * 0.35], [w * 0.1, -h * 0.55], [w * 0.28, -h * 0.3]]) b.circle(x, y, 1.8, '#d6453d');   // berries
       },
     },
     rock: {
@@ -518,8 +579,8 @@ const Scenery = (() => {
 
   // items: [type, how often]. gap: space between objects. flat: no hills here.
   const DISTRICTS = {
-    city:    { label: 'City', town: true,    flat: true,  road: true,  gap: 30,  ground: '#b3b3b3', items: [['building', 6], ['lamp', 2], ['tree', 1], ['shop', 1], ['bank', 0.8], ['hotel', 0.8], ['cafe', 0.8], ['hospital', 0.5], ['school', 0.5], ['cinema', 0.5], ['firestation', 0.4], ['church', 0.4], ['townhall', 0.3], ['gasstation', 0.4]] },
-    suburbs: { label: 'Suburbs', town: true, flat: true,  road: true,  gap: 55,  ground: '#9ccf7c', items: [['house', 5], ['tree', 2], ['fence', 2], ['mailbox', 1], ['lamp', 1], ['shop', 1], ['church', 0.5], ['school', 0.5], ['cafe', 0.5], ['gasstation', 0.4], ['firestation', 0.3]] },
+    city:    { label: 'City', town: true,    flat: true,  road: true,  gap: 30,  ground: '#b3b3b3', items: [['building', 6], ['lamp', 2], ['tree', 1], ['shop', 1], ['bank', 0.8], ['hotel', 0.8], ['cafe', 0.8], ['hospital', 0.5], ['school', 0.5], ['cinema', 0.5], ['firestation', 0.4], ['church', 0.4], ['townhall', 0.3]] },
+    suburbs: { label: 'Suburbs', town: true, flat: true,  road: true,  gap: 55,  ground: '#9ccf7c', items: [['house', 5], ['tree', 2], ['fence', 2], ['mailbox', 1], ['lamp', 1], ['shop', 1], ['church', 0.5], ['school', 0.5], ['cafe', 0.5], ['firestation', 0.3]] },
     forest:  { label: 'Forest',  flat: false, road: false, gap: 25,  ground: '#74b05a', items: [['pine', 5], ['tree', 4], ['bush', 2], ['rock', 1]] },
     farm:    { label: 'Farm',    flat: true,  road: false, gap: 110, ground: '#b9c96a', items: [['barn', 2], ['silo', 2], ['hay', 3], ['fence', 3], ['tree', 1]] },
     desert:  { label: 'Desert',  flat: false, road: false, gap: 170, ground: '#e8cf8b', items: [['cactus', 5], ['rock', 3]] },
