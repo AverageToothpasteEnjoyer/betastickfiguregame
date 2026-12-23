@@ -931,7 +931,7 @@ const Chatter = (() => {
   // What someone says when the police are after you: it depends on who they are
   // and how many stars you have.
   function wanted(kind, level) {
-    const t = kind === 'clerk' || kind === 'salesman' || kind === 'biker' ? TOPICS.wantedStaff
+    const t = kind === 'clerk' || kind === 'salesman' || kind === 'biker' || kind === 'boss' ? TOPICS.wantedStaff
       : kind === 'wimp' ? TOPICS.wantedScared
       : kind === 'tough' || kind === 'brute' ? TOPICS.wantedTough
       : level >= 5 ? TOPICS.wantedMax : level >= 3 ? TOPICS.wantedHigh : TOPICS.wantedLow;

@@ -59,6 +59,11 @@ const Talk = (() => {
       ['Anything you buy goes on your hotbar.', 'Press its number to pick it, then hold right click to use it.'],
       ['Everything is in the basements.', 'Food and drink on the first, health and gear on the second.'],
     ],
+    boss: [
+      ['Morning! Your shift starts the moment you are in.', 'Do whatever lights up. Quick and tidy.'],
+      ['Miss nothing in a shift and you get a tip.', 'Do it five times and I will think about a raise.'],
+      ['Good worker, you.', 'Do not tell the others I said so.'],
+    ],
     biker: [
       ['Welcome to Volt Cycles!', 'Pedal bikes at the top, the fast electric ones right at the bottom. Press X beside one to buy it.'],
       ['Torque is what gets you off the line.', 'The Sur-Ron has plenty. The Honda... has a lot of character.'],
@@ -106,7 +111,7 @@ const Talk = (() => {
   // What they say depends on what has been going on.
   function linesFor(speaker, player) {
     const kind = speaker.warder ? 'guard' : speaker.kind === 'swat' ? 'cop' : speaker.kind;
-    const staffer = kind === 'clerk' || kind === 'salesman' || kind === 'biker';
+    const staffer = kind === 'clerk' || kind === 'salesman' || kind === 'biker' || kind === 'boss';
     if (!speaker.police && Wanted.level > 0) return Chatter.wanted(kind, Wanted.level);   // they know
     if (!staffer && !speaker.police) {
       if (speaker.grudge > 0) return ['You again.', 'Don\'t think I have forgotten what you did.'];

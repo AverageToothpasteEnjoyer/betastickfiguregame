@@ -399,6 +399,103 @@ const Scenery = (() => {
         b.text('E-BIKES & SCOOTERS', 0, -h + 36, 10, '#0e3a4a');
       },
     },
+    // Places to work. Placed by hand along the street, like the shops. Stick Jobs sends you to them.
+    burgerjoint: {
+      special: true, solid: true, work: true,
+      w: [230, 230], h: [124, 124],
+      draw(b, w, h) {
+        b.rect(-w / 2, -h, w, h, '#fde7b0');
+        b.rect(-w / 2 - 5, -h - 9, w + 10, 9, '#c0392b');
+        b.window(-w / 2 + 14, -62, 56, 40, true);
+        b.window(w / 2 - 70, -62, 56, 40, true);
+        b.rect(-19, -66, 38, 66, '#7a5232');
+        b.shape([[-w / 2 - 8, -76], [w / 2 + 8, -76], [w / 2 + 18, -56], [-w / 2 - 18, -56]], '#e1b12c');
+        b.rect(-w / 2 + 20, -h + 8, w - 40, 30, '#c0392b');
+        b.text('STICK BURGER CO', 0, -h + 29, 16, '#fff3c4');
+        b.dome(w / 2 - 28, -h - 9, 22, 16, '#d99a4e');
+        b.rect(w / 2 - 50, -h - 9, 44, 5, '#4caf50');
+        b.rect(w / 2 - 50, -h - 4, 44, 4, '#6b3a1f');
+      },
+    },
+    pizzeria: {
+      special: true, solid: true, work: true,
+      w: [220, 220], h: [118, 118],
+      draw(b, w, h) {
+        b.rect(-w / 2, -h, w, h, '#f4ead0');
+        b.rect(-w / 2 - 5, -h - 9, w + 10, 9, '#2e8b57');
+        b.window(-w / 2 + 14, -62, 52, 40, true);
+        b.window(w / 2 - 66, -62, 52, 40, true);
+        b.rect(-19, -66, 38, 66, '#6b4423');
+        for (let i = 0; i < 8; i++) b.shape([[-w / 2 - 8 + i * ((w + 16) / 8), -78], [-w / 2 - 8 + (i + 1) * ((w + 16) / 8), -78], [-w / 2 - 14 + (i + 1) * ((w + 28) / 8), -58], [-w / 2 - 14 + i * ((w + 28) / 8), -58]], i % 2 ? '#ffffff' : '#c0392b');
+        b.text('SLICE SLICE BABY', 0, -h + 22, 15, '#1d4d33');
+        b.text('PIZZERIA', 0, -h + 36, 10, '#8a2f24');
+        b.circle(w / 2 - 22, -h + 22, 12, '#f2b84b');
+        b.circle(w / 2 - 25, -h + 19, 2.5, '#c0392b');
+        b.circle(w / 2 - 18, -h + 25, 2.5, '#c0392b');
+      },
+    },
+    garage: {
+      special: true, solid: true, work: true,
+      w: [250, 250], h: [118, 118],
+      draw(b, w, h) {
+        b.rect(-w / 2, -h, w, h, '#c9ced6');
+        b.rect(-w / 2 - 5, -h - 9, w + 10, 9, '#374151');
+        b.rect(-w / 2 + 20, -86, 118, 86, '#8b95a3');
+        for (let y = -78; y < 0; y += 12) b.line(-w / 2 + 20, y, -w / 2 + 138, y);
+        b.rect(w / 2 - 70, -66, 38, 66, '#374151');
+        b.window(w / 2 - 120, -62, 40, 32, false);
+        b.rect(-w / 2 + 14, -h + 10, w - 28, 26, '#f59e0b');
+        b.text('STICK GARAGE', 0, -h + 29, 17, '#1f2937');
+        b.circle(w / 2 - 22, -22, 10, '#1f2937');
+        b.circle(w / 2 - 22, -22, 4, '#9ca3af');
+      },
+    },
+    secoffice: {
+      special: true, solid: true, work: true,
+      w: [210, 210], h: [128, 128],
+      draw(b, w, h) {
+        b.rect(-w / 2, -h, w, h, '#4b5d78');
+        b.rect(-w / 2 - 5, -h - 10, w + 10, 10, '#1f2937');
+        b.window(-w / 2 + 16, -86, 40, 30, true);
+        b.window(w / 2 - 56, -86, 40, 30, true);
+        b.window(-w / 2 + 16, -46, 40, 30, false);
+        b.window(w / 2 - 56, -46, 40, 30, false);
+        b.rect(-19, -62, 38, 62, '#1f2937');
+        b.shape([[-14, -h + 12], [14, -h + 12], [14, -h + 34], [0, -h + 46], [-14, -h + 34]], '#e1b12c');
+        b.text('STICK SHIELD', 0, -h + 62, 13, '#f1f5f9');
+        b.text('SECURITY', 0, -h + 76, 10, '#cbd5e1');
+      },
+    },
+    eatsdepot: {
+      special: true, solid: true, work: true,
+      w: [230, 230], h: [112, 112],
+      draw(b, w, h) {
+        b.rect(-w / 2, -h, w, h, '#ffe2c4');
+        b.rect(-w / 2 - 5, -h - 9, w + 10, 9, '#c2410c');
+        b.rect(-w / 2 + 16, -70, 96, 70, '#7c2d12');
+        b.circle(-w / 2 + 44, -14, 12, '#1f2937');
+        b.circle(-w / 2 + 88, -14, 12, '#1f2937');
+        b.rect(-w / 2 + 50, -44, 34, 26, '#f97316');
+        b.window(w / 2 - 80, -60, 54, 38, true);
+        b.rect(w / 2 - 110, -62, 26, 62, '#7a5232');
+        b.rect(-w / 2 + 12, -h + 8, w - 24, 26, '#f97316');
+        b.text('STICK EATS DEPOT', 0, -h + 27, 15, '#ffffff');
+      },
+    },
+    musichall: {
+      special: true, solid: true, work: true,
+      w: [240, 240], h: [134, 134],
+      draw(b, w, h) {
+        b.rect(-w / 2, -h, w, h, '#4c3a6e');
+        b.rect(-w / 2 - 5, -h - 10, w + 10, 10, '#2e1f4a');
+        b.rect(-w / 2 + 16, -h + 12, w - 32, 38, '#1f1535');
+        b.text('STICK STAGE', 0, -h + 38, 20, '#fbbf24');
+        for (let i = 0; i < 9; i++) b.circle(-w / 2 + 24 + i * ((w - 48) / 8), -h + 56, 3, i % 2 ? '#fde68a' : '#f472b6');
+        b.window(-w / 2 + 16, -64, 46, 36, true);
+        b.window(w / 2 - 62, -64, 46, 36, true);
+        b.rect(-19, -66, 38, 66, '#2e1f4a');
+      },
+    },
     // The ordinary shops, out in the towns.
     shop: {
       special: true, solid: true,

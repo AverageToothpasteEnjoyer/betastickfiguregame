@@ -1055,6 +1055,8 @@ const NPCs = (() => {
     Wanted.update(dt, seen);
 
     // People from a plane crash are cleared away after a while.
+    // The people who were home go back to their lives when you leave.
+    people = people.filter(n => !n.resident || (Boolean(player.inShop) && player.building && n.body.building && n.body.building.x === player.building.x));
     people = people.filter(n => !(n.temporary && (n.mood === 'out' ? n.out : n.age += dt) > RESPAWN_TIME));
 
     // Knocked out: wake up somewhere random, a bit poorer.
@@ -1582,11 +1584,37 @@ const NPCs = (() => {
     return npc;
   }
 
+  // Who is home. [fewest, most, hat colour]. They are only there while you are inside, and gone when you leave.
+  const RESIDENTS = {
+    house: [1, 3], cabin: [1, 2], lodge: [2, 4], cafe: [3, 5], cinema: [4, 8], school: [5, 9, '#2563eb'], hospital: [5, 9, '#e8f1f5'],
+    bank: [3, 5, '#374151'], hotel: [4, 7], church: [3, 6], townhall: [3, 5], firestation: [2, 4, '#c0262d'], building: [3, 7],
+    skyscraper: [5, 10, '#475569'], warehouse: [2, 4, '#f59e0b'], factory: [3, 5, '#f59e0b'], barn: [0, 2], hangar: [1, 3, '#f59e0b'],
+  };
+  const RESIDENT_CAP = 12;
+  // You walked in: put the people who are home in their rooms.
+  function populate(b) {
+    people = people.filter(n => !n.resident);
+    const row = RESIDENTS[b.type];
+    if (!row || isGuest() || !Rules.npcs || people.length > 220) return;
+    const count = Math.min(RESIDENT_CAP, row[0] + Math.floor(Math.random() * (row[1] - row[0] + 1)));
+    const span = Math.max(20, b.half - 90);
+    for (let i = 0; i < count; i++) {
+      const npc = create(b.x, 'civilian');
+      npc.resident = true;
+      npc.body.x = World.wrap(b.x + rand(-span, span));
+      if (row[2]) npc.body.hat = row[2];
+      Shop.move(npc.body, b, Math.floor(Math.random() * b.floors));
+      npc.home = npc.body.x;
+      npc.body.facing = Math.random() < 0.5 ? -1 : 1;
+      people.push(npc);
+    }
+  }
+
   // Messages for the game to show, oldest first.
   const takeEvents = () => events.splice(0);
 
   return {
-    reset, update, stream, draw, near, shoot, crashSite, takeEvents, shout,
+    reset, update, stream, draw, near, shoot, populate, crashSite, takeEvents, shout,
     explode, spawnCivilian, spawnPerson, hurtPlayer, say, dispatchOfficer,
     adopt, snapshot, sync, dartSnapshot, syncDarts, fromHost, fromGuest,
     dispatchedCount: () => people.filter(n => n.dispatched && n.mood !== 'out').length,

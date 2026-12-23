@@ -47,6 +47,7 @@ const Shop = (() => {
   // The shape of the inside of something: { type, x, half, floors, dir }.
   // dir is -1 when further floors are upstairs, 1 when they are basements.
   function plan(thing) {
+    if (Work.isPlace(thing.type)) return { type: thing.type, x: thing.x, half: 260, floors: 1, dir: 1 };
     if (lots(thing.type)) return { type: thing.type, x: thing.x, half: 280, floors: Math.ceil(stock(thing.type).length / 2), dir: 1 };
     if (isShop(thing.type)) return { type: thing.type, x: thing.x, half: 300, floors: thing.type === 'gunstore' ? 2 : 3, dir: 1 };
     return {
@@ -62,7 +63,7 @@ const Shop = (() => {
   function reset() {
     staff = {};
     note = null;
-    for (const [type, at, hat, name, kind] of [['dealership', -32, '#7c3aed', 'Marty', 'salesman'], ['ebikes', -32, '#0ea5e9', 'Volt', 'biker'], ['store', -110, '#16a34a', 'Rosa', 'clerk'], ['shop', -110, '#0e7490', 'Dev', 'clerk'], ['gunstore', -110, '#7f1d1d', 'Rusty', 'clerk']]) {
+    for (const [type, at, hat, name, kind] of [['dealership', -32, '#7c3aed', 'Marty', 'salesman'], ['ebikes', -32, '#0ea5e9', 'Volt', 'biker'], ['store', -110, '#16a34a', 'Rosa', 'clerk'], ['shop', -110, '#0e7490', 'Dev', 'clerk'], ['gunstore', -110, '#7f1d1d', 'Rusty', 'clerk'], ...Work.JOBS.filter(j => j.boss).map(j => [j.place, 225, j.boss[1], j.boss[0], 'boss'])]) {
       // The shops out in the towns all share one clerk, who moves in when you walk through the door.
       const shop = type === 'shop' ? { type, x: 0 } : World.shops.find(s => s.type === type);
       if (!shop) continue;
@@ -108,6 +109,7 @@ const Shop = (() => {
       clerk.at = b.x;
     }
     place(player, b, b.x, 0);
+    if (!isShop(b.type) && !lots(b.type) && !Work.isPlace(b.type)) NPCs.populate(b);
   };
 
   // What is within reach: { kind: 'door' | 'stairs' | 'car' | 'item', ... } or null.
@@ -119,6 +121,8 @@ const Shop = (() => {
     const word = dir => (dir * b.dir > 0 ? 'downstairs' : 'upstairs');
     if (floor < b.floors - 1 && Math.abs(from - stairs(b)) < STAIR_REACH) return { kind: 'stairs', to: floor + 1, word: word(1) };
     if (floor > 0 && Math.abs(from + stairs(b)) < STAIR_REACH) return { kind: 'stairs', to: floor - 1, word: word(-1) };
+    const job = Work.stationAt(player, b);
+    if (job) return job;
     if (lots(b.type)) {
       const car = stock(b.type).find(c => c.floor === floor && Math.abs(from - c.at) < Math.max(40, c.model.length / 2));
       return car ? { kind: 'car', ...car } : null;
@@ -138,6 +142,8 @@ const Shop = (() => {
       place(player, b, b.x, null);
     } else if (thing.kind === 'stairs') {
       place(player, b, player.x, thing.to);
+    } else if (thing.kind === 'work') {
+      Work.use(player, thing);
     } else if (thing.kind === 'car') {
       const result = Cars.buy(thing.model.id);
       say(result.ok ? 'Sold! It is parked outside.' : result.reason);
@@ -164,6 +170,7 @@ const Shop = (() => {
     if (!thing) return '';
     if (thing.kind === 'door') return 'Press X: go outside';
     if (thing.kind === 'stairs') return `Press X: go ${thing.word}`;
+    if (thing.kind === 'work') return Work.prompt(thing);
     if (thing.kind === 'car') return `Press X: buy the ${thing.model.title} for $${thing.model.price}`;
     return `Press X: buy ${thing.item.name} for $${thing.item.price}`;
   }
@@ -176,6 +183,7 @@ const Shop = (() => {
 
   function update(dt, player) {
     if (note && (note.time -= dt) <= 0) note = null;
+    Work.update(dt, player);
     for (const person of Object.values(staff)) {
       const toward = Math.sign(World.dx(person.body.x, player.x)) || 1;
       Player.update(person.body, { move: 0, face: toward }, dt);
@@ -371,8 +379,8 @@ const Shop = (() => {
   function draw(ctx, cam, view, player) {
     const b = player.building;
     if (!b || b.x + b.half < cam.x || b.x - b.half > cam.x + view.w) return;
-    const shop = lots(b.type) || isShop(b.type);
-    const wall = { dealership: '#e8edf3', ebikes: '#e6f1f6', store: '#f3e9d2', gunstore: '#e9e0d0', shop: '#f3e9d2', warehouse: '#d6d3cc', factory: '#d6d3cc', hangar: '#d9dee5', barn: '#e9d3bb', cabin: '#e4cdb0', lodge: '#e4cdb0', skyscraper: '#e3e8ef', church: '#efe7d6', school: '#f0e4d0', hospital: '#f2f6f8', bank: '#eee8d8', hotel: '#f1e6ee', firestation: '#f1dad6', cafe: '#f3e6d2', cinema: '#3d3547', townhall: '#eee6d2', tower: '#e3e8ef' }[b.type] || '#efe6d2';
+    const shop = lots(b.type) || isShop(b.type) || Work.isPlace(b.type);
+    const wall = { dealership: '#e8edf3', ebikes: '#e6f1f6', store: '#f3e9d2', gunstore: '#e9e0d0', shop: '#f3e9d2', warehouse: '#d6d3cc', factory: '#d6d3cc', hangar: '#d9dee5', barn: '#e9d3bb', cabin: '#e4cdb0', lodge: '#e4cdb0', skyscraper: '#e3e8ef', church: '#efe7d6', school: '#f0e4d0', hospital: '#f2f6f8', bank: '#eee8d8', hotel: '#f1e6ee', firestation: '#f1dad6', cafe: '#f3e6d2', cinema: '#3d3547', townhall: '#eee6d2', tower: '#e3e8ef' }[b.type] || (Work.PLACES[b.type] && Work.PLACES[b.type].wall) || '#efe6d2';
     const left = b.x - b.half, width = b.half * 2;
     ctx.save();
     ctx.strokeStyle = World.lineColor;
@@ -388,6 +396,7 @@ const Shop = (() => {
         furniture(ctx, b, floor, b.x, y - 4);
       }
       if (floor === 0) door(ctx, b.x, y - 4);
+      if (floor === 0) Work.drawRoom(ctx, b, y - 4);
       if (floor) words(ctx, b.dir > 0 ? `Basement ${floor}${isShop(b.type) ? ' · ' + (b.type === 'gunstore' ? 'Firearms' : SHELVES[floor]) : ''}` : `Floor ${floor + 1}`, b.x, y - FLOOR_H + 14, 10, '#4b5563');
       if (floor < b.floors - 1) flight(ctx, b.x + stairs(b), y - 4, b.dir < 0, b.dir < 0 ? 'UP ▲' : 'DOWN ▼');
       if (floor > 0) flight(ctx, b.x - stairs(b), y - 4, b.dir > 0, b.dir < 0 ? 'DOWN ▼' : 'UP ▲');
@@ -421,11 +430,11 @@ const Shop = (() => {
     }
     // The name over the top of it all.
     const top = floorY(b, b.dir > 0 ? 0 : b.floors - 1) - FLOOR_H;
-    const name = b.type === 'dealership' ? 'STICK MOTORS' : b.type === 'ebikes' ? 'VOLT CYCLES' : b.type === 'store' ? 'THE CONVENIENTLY PLACED CONVENIENCE STORE' : b.type === 'shop' ? 'SHOP' : b.type === 'gunstore' ? 'GUN STORE' : SIGNS[b.type] || 'Inside';
+    const name = b.type === 'dealership' ? 'STICK MOTORS' : b.type === 'ebikes' ? 'VOLT CYCLES' : b.type === 'store' ? 'THE CONVENIENTLY PLACED CONVENIENCE STORE' : b.type === 'shop' ? 'SHOP' : b.type === 'gunstore' ? 'GUN STORE' : (Work.PLACES[b.type] && Work.PLACES[b.type].sign) || SIGNS[b.type] || 'Inside';
     box(ctx, left, top - 26, width, 26, '#1f2937');
     words(ctx, name, b.x, top - 8, 15, '#ffffff');
     ctx.restore();
   }
 
-  return { itemById: id => ITEMS.find(i => i.id === id), reset, update, draw, enter, use, prompt, reachable, staffNear, barriers, plan, move, stairsAt, FLOOR_H, get staff() { return staff; } };
+  return { say, itemById: id => ITEMS.find(i => i.id === id), reset, update, draw, enter, use, prompt, reachable, staffNear, barriers, plan, move, stairsAt, FLOOR_H, get staff() { return staff; } };
 })();

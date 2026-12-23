@@ -66,6 +66,7 @@
     Aftermath.reset();
     Shop.reset();
     Inventory.reset();
+    Phone.reset();
     Talk.close();
     shade = 0;
     if (playing) Home.wake(player);   // a new game starts with you asleep in bed
@@ -223,6 +224,7 @@
       Aftermath.add(crash);
       if (crash.by) continue;   // another player's doing
       showReport(crash, caught);
+      Phone.event('crash', { crash, caught });
       // Explosions get noticed by everyone.
       if (!NPCs.dead) Wanted.crime(25 + crash.severity * 70 + crash.died * 0.2 + crash.damaged * 3, crash.x, { loud: true, what: 'crash' });
     }
@@ -243,12 +245,14 @@
     else player.gun = null;
     if (!plane && !Cars.driving && !flew) Player.update(player, playing ? intent : demoIntent(), dt);
     const respawned = NPCs.update(player, playing && !plane, dt);
+    if (playing) Phone.tick(dt, { player, plane });
     if (!Rules.frozen) Aftermath.update(dt, focus);
     Shop.update(dt, player);
     if (playing && intent.talk && !plane && !Cars.driving) Talk.press(player);
     if (plane || Cars.driving) Talk.close();
     Talk.update(dt, player);
     for (const text of [...NPCs.takeEvents(), ...Cars.takeEvents()]) {
+      Phone.event('text', text);
       report.textContent = text;
       report.hidden = false;
       reportTime = 3;
@@ -409,7 +413,7 @@
     const shop = shopAt();
     if (shop && !NPCs.near(player) && !player.stun) {
       const busy = Cars.nearest(player) || Planes.nearest(player.x, player.y);
-      const name = shop.type === 'dealership' ? 'the dealership' : shop.type === 'ebikes' ? 'the bike shop' : shop.type === 'store' ? 'the convenience store' : shop.type === 'shop' ? 'the shop' : shop.type === 'gunstore' ? 'the gun store' : 'the building';
+      const name = shop.type === 'dealership' ? 'the dealership' : shop.type === 'ebikes' ? 'the bike shop' : shop.type === 'store' ? 'the convenience store' : shop.type === 'shop' ? 'the shop' : shop.type === 'gunstore' ? 'the gun store' : Work.PLACES[shop.type] ? Work.PLACES[shop.type].name : 'the building';
       drawLabel('Press X: go into ' + name, 0, busy ? 144 : 100);
     }
     const car = Cars.nearest(player);
@@ -533,6 +537,7 @@
     layer(cam => Cars.draw(ctx, cam, view));
     layer(cam => Others.draw(ctx, cam, view, 0));
     layer(cam => Aftermath.draw(ctx, cam, view));
+    layer(() => Phone.drawWorld(ctx, player));
     player.look.color = World.lineColor;   // stays visible on every theme
     if (!plane && !inPrison && !inHome && !player.inShop && !player.inCar) layer(() => Player.draw(ctx, player));
 
@@ -572,6 +577,7 @@
     }
     drawDamageFlash();
     drawJail();
+    if (playing) Work.overlay(ctx, view, camera, player);
   }
 
   let last = performance.now();

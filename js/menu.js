@@ -344,7 +344,15 @@ const Menu = (() => {
     $('mp-show').onchange = () => {
       for (const id of ['mp-pass', 'mp-pass2']) $(id).type = $('mp-show').checked ? 'text' : 'password';
     };
-    setMode(false);
+    // Remember (on this device) that you have an account: the login tab opens with your name filled in.
+    // Only the name is kept, never the password.
+    const known = () => { try { return localStorage.getItem('kravix.account') || ''; } catch { return ''; } };
+    function openForm() {
+      const name = known();
+      setMode(!name);
+      if (name && !$('mp-user').value) $('mp-user').value = name;
+    }
+    openForm();
 
     $('mp-form').onsubmit = e => {
       e.preventDefault();
@@ -364,6 +372,7 @@ const Menu = (() => {
           throw error;
         }
         $('mp-pass').value = $('mp-pass2').value = '';
+        try { localStorage.setItem('kravix.account', Net.username || name); } catch { /* not saved */ }
         showAccount();
         await refresh();
       });
@@ -395,6 +404,7 @@ const Menu = (() => {
       showOnline();
       showAccount();
       status('');
+      if (!Net.username) openForm();
       if (Net.username) attempt('Loading…', refresh);
     };
     $('play').onclick = start;

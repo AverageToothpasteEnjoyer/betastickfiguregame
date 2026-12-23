@@ -227,9 +227,10 @@ const World = (() => {
       if (prisons.some(p => Math.abs(p.x0 + 950 - x) < 950 + 150 + half)) return false;
       return shops.every(s => Math.abs(s.x - x) > (s.w + w) / 2 + 60);
     };
-    for (const type of ['dealership', 'store', 'ebikes', 'gunstore']) {
+    const OUT = [1550, -1550, 1910, -1910, 2270, -2270, 2630, -2630, 2990, -2990, 3350, -3350];
+    for (const type of ['dealership', 'store', 'ebikes', 'gunstore', 'burgerjoint', 'pizzeria', 'garage', 'secoffice', 'eatsdepot', 'musichall']) {
       const w = TYPES[type].w[0];
-      const spot = (type === 'ebikes' ? [830, -830, 1190, -1190] : type === 'gunstore' ? [-1190, 1190, -830, 830, -470, 450] : [-470, 450, -830, 830, -1190, 1190]).map(offset => houseX + offset).find(x => roomFor(x, w));
+      const spot = (TYPES[type].work ? OUT : type === 'ebikes' ? [830, -830, 1190, -1190] : type === 'gunstore' ? [-1190, 1190, -830, 830, -470, 450] : [-470, 450, -830, 830, -1190, 1190]).map(offset => houseX + offset).find(x => roomFor(x, w));
       if (spot !== undefined) shops.push({ type, x: spot, w });
     }
   }
