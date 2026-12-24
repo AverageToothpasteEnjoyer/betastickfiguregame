@@ -1,0 +1,351 @@
+// Chapter 1: The Letter. You come home after six years. A cosy first day: the diner, the street,
+// the neighbours, a runaway chicken. And at the end of it, an envelope with a purple V on it.
+StoryData.add({
+  n: 1, id: 'letter', title: 'The Letter',
+  quote: '"Come home. The pancakes miss you." — a postcard, signed N.',
+  time: 'day',
+  start: 'busstop',
+  summary: 'You came home. Nana pretended not to cry, and you pretended not to notice. Then you heard her on the phone in the dark.',
+  cast: {
+    nana: 'dinerCounter',
+    rosa: 'store',
+    pip: 'dinerBooth',
+    abernathy: { at: { x: -1700, label: "Mrs. Abernathy's gate" } },
+  },
+  intro: [
+    ['*', 'Six years since you got on a bus out of Kravix with one bag and a lot of opinions.'],
+    ['*', 'Six years of rented rooms, short jobs, and not calling home.'],
+    ['*', 'Then, last week, a postcard. A picture of the old lighthouse. On the back, in loopy blue ink:'],
+    ['*', '"Come home. The pancakes miss you. — N."'],
+    ['*', 'So here you are. The bus pulls away. Old Town smells exactly the same: salt, cut grass, and somewhere close by, butter on a hot grill.'],
+    ['you', 'Okay. You can do this. It is just your grandmother.'],
+    ['you', 'Your grandmother who you have not spoken to in six years. Totally fine.'],
+  ],
+  steps: [
+    {
+      type: 'goto', at: 'dinerDoor', text: "Walk to June's Diner",
+      hint: 'A / D to walk, hold Shift to run. Follow the yellow arrow.',
+      radio: [['*', 'June\'s Diner is east of the bus stop, past Rosa\'s store and the gun shop nobody talks about.']],
+    },
+    { type: 'enter', at: 'diner', text: 'Go inside', hint: 'Press X at the door.' },
+    {
+      type: 'talk', who: 'nana',
+      lines: [
+        ['nana', 'We are not open for another ten min—'],
+        ['nana', '...'],
+        ['nana', '{name}.'],
+        ['you', 'Hi, Nana.'],
+        ['nana', 'Six years. Not one phone call. Not one.'],
+        ['nana', 'I had to find out you were alive from a Christmas card you sent to Rosa. ROSA.'],
+        { choice: ["I know. I'm sorry. I really am.", 'In my defence, Rosa sends great Christmas cards.'],
+          replies: [
+            [['nana', 'Sorry.'], ['nana', 'Sorry is a start. Sorry is a pancake with no syrup on it.'], ['nana', '...Oh, come here.']],
+            [['nana', 'She does. Glitter everywhere. I am STILL finding it.'], ['nana', 'You always did that. Made a joke when you were scared.'], ['nana', '...Oh, come here.']],
+          ] },
+        ['*', 'She hugs you. She is smaller than you remember, and she holds on for longer than you expect.'],
+        ['nana', 'You are too thin. Do they not feed people in the city?'],
+        ['you', 'They feed you. It just isn\'t pancakes.'],
+        ['nana', 'Well. Nobody eats free in June\'s Diner. Not even family. Especially not family.'],
+        ['nana', 'Apron\'s on the hook. The breakfast crowd is about to come in, and my knees are not what they were.'],
+      ],
+    },
+    {
+      type: 'diner', orders: 7, menu: ['pancakes', 'coffee'], patience: 60, open: 2, most: 1,
+      text: 'Help Nana with the breakfast rush: serve 7 orders',
+      hint: 'Grab food with X at the counter, then X again at the table. Wrong thing? The bin is by the left wall.',
+      before: [
+        ['nana', 'Right. Orders come in at the tables. Look at the bubble over their heads: that is what they want.'],
+        ['nana', 'Pancakes come off the grill. Coffee comes out of the pot. Stand by one and press X to pick it up.'],
+        ['nana', 'Then walk it over to the table and press X again. Do not dawdle. Hungry people get grumpy, and grumpy people tip like grandmothers.'],
+        ['nana', 'I am a grandmother. I tip beautifully. Go.'],
+      ],
+      after: [
+        ['nana', 'Not bad. Not bad at all. Walter would have said you have "grill hands".'],
+        ['nana', 'It was his highest compliment. He said it to me once, in 1974, and I married him.'],
+      ],
+    },
+    {
+      type: 'talk', who: 'nana',
+      lines: [
+        ['nana', 'Now. I need flour, eggs and a little something from Rosa. She is holding a crate for me.'],
+        ['nana', 'Her store is back up the street, to the west. Big sign. You cannot miss it. People have tried.'],
+        ['you', 'Is Rosa still... Rosa?'],
+        ['nana', 'Rosa will always be Rosa. Brace yourself.'],
+      ],
+    },
+    {
+      type: 'deliver', from: { who: 'rosa' }, to: { who: 'nana' }, item: 'the supply crate', icon: '📦',
+      text: "Pick up Nana's supplies from Rosa's store", text2: 'Bring the crate back to Nana',
+      pickup: [
+        ['rosa', 'Is that— IT IS! June\'s baby! Come here, let me look at you. Oh, you got a chin! A real grown-up chin!'],
+        ['you', 'Hi, Rosa. Nana said you have a crate for her?'],
+        ['rosa', 'Flour, eggs, and the good cinnamon, the one I hide from the regular customers. She thinks I don\'t know it\'s for the pancakes. I know everything.'],
+        ['rosa', 'You know she kept your room exactly how you left it? Posters and everything. Six years. Not even dusted. Well. Dusted. She is still June.'],
+        ['rosa', 'Go on, go. And come back and see me. I have SO much gossip and nobody to tell it to.'],
+      ],
+      dropoff: [
+        ['nana', 'The good cinnamon! That woman. She thinks I don\'t know she hides it.'],
+        ['nana', 'Now, somebody in the corner booth has been staring at you for ten minutes. Go and say hello before he explodes.'],
+      ],
+    },
+    {
+      type: 'talk', who: 'pip',
+      lines: [
+        ['pip', 'Are you the grandkid? The one in all the photos? The one who left?'],
+        ['you', '...Hi. I\'m {name}.'],
+        ['pip', 'I\'m Pip. I eat here every day after school. Nana June says I\'m "on the house".'],
+        ['pip', 'I don\'t know which house. Probably this one.'],
+        ['pip', 'Want to see my comic? It\'s about Captain Kravix. He can fly AND fix toasters.'],
+        { choice: ['Of course I want to see it.', "Toasters? That's a weirdly specific power."],
+          replies: [
+            [['pip', 'Okay, but you have to say "wow" at the good bits.'], ['you', 'Wow.'], ['pip', 'That wasn\'t a good bit yet!']],
+            [['pip', 'Toasters are the most dangerous thing in a kitchen. Everybody knows that.']],
+          ] },
+        ['*', 'Pip suddenly goes very pale and stares out of the window.'],
+        ['pip', 'Oh no. Oh NO. I left the gate open. Nugget got out!'],
+        ['you', 'Who\'s Nugget?'],
+        ['pip', 'My CHICKEN. She\'s fast and she\'s mean and she\'s my best friend. Please help!'],
+      ],
+    },
+    {
+      type: 'catch', count: 1, name: 'Nugget the chicken', area: [-1500, 700], colors: ['#f5d0a0'], speed: 215, juke: 0.3,
+      text: 'Catch Nugget the chicken (she is loose in the street)',
+      hint: 'Run straight into her. She dodges when you get close: be patient, corner her.',
+      cast: { pip: 'dinerFront' },
+      after: [
+        ['pip', 'NUGGET! You came back!'],
+        ['*', 'Nugget pecks Pip on the nose. Pip looks absolutely delighted about it.'],
+        ['pip', 'You\'re kind of like a superhero. A tired one. With pancake on your shirt.'],
+        ['pip', 'I\'m putting you in my comic. You can be Captain Kravix\'s sidekick. You get a cape. A small one.'],
+      ],
+    },
+    {
+      type: 'hold', verb: 'Fix', name: 'loose sign wires', icon: '💡', doneIcon: '✨', hold: 2.5,
+      spots: [{ at: { lm: 'diner', dx: -70, label: 'the diner sign' } }, { at: { lm: 'diner', dx: 70, label: 'the diner sign' } }],
+      text: "Fix the diner's flickering sign (hold X at both posts)",
+      cast: { nana: 'dinerFront', pip: null },
+      before: [
+        ['nana', 'While you are out here. That sign has been flickering since March.'],
+        ['nana', 'Walter always fixed it. He would give the wires a jiggle and say something rude to them.'],
+        ['nana', 'I have been saying the rude things. They do not work without the jiggle.'],
+      ],
+      after: [
+        ['*', 'The sign buzzes, blinks, and glows steady: JUNE\'S, in big warm letters.'],
+        ['nana', '...There it is.'],
+        ['nana', 'Thank you, sweetheart. It looks like it used to.'],
+      ],
+    },
+    {
+      type: 'rounds', item: "Nana's pies", icon: '🥧',
+      text: "Take Nana's pies to four neighbours",
+      cast: { nana: 'dinerCounter', tony: 'pizzeriaDoor', gus: 'garageDoor', marty: 'dealershipDoor' },
+      before: [
+        ['nana', 'One more job. Four pies, four neighbours. It is how we say "my grandchild is home" round here.'],
+        ['nana', 'Mrs. Abernathy at her gate, Tony at the pizza place, Gus at the garage, and Marty at the car lot.'],
+        ['nana', 'Marty will try to sell you a car. Say no. Say no twice. Then say it a third time for luck.'],
+      ],
+      stops: [
+        { who: 'abernathy', lines: [
+          ['abernathy', 'Is that June\'s pie? Is that YOU? Goodness, you got tall.'],
+          ['abernathy', 'Your grandmother put a candle in her window every night, you know. Every night for six years.'],
+          ['abernathy', 'Duchess! Say hello!'],
+          ['*', 'A very large cat looks at you from the window with deep, personal disapproval.'],
+        ] },
+        { who: 'tony', lines: [
+          ['tony', 'A June pie! You tell her from me: still the second best pie in Kravix.'],
+          ['tony', 'After mine. Mine is pizza. Is pizza a pie? Yes. So I win. Every time.'],
+        ] },
+        { who: 'gus', lines: [
+          ['gus', 'Hmph. Peach?'],
+          ['you', 'Apple.'],
+          ['gus', 'Better.'],
+          ['gus', 'Milo has not shut up about you in six years. He\'s out on a tow. Come by the garage tomorrow, before he explodes.'],
+        ] },
+        { who: 'marty', lines: [
+          ['marty', 'For me? Pie! Great! You know what goes great with pie? A three-year finance plan on a lightly used Corolla.'],
+          ['you', 'Nana said to say no.'],
+          ['marty', 'She always says that! She said it in 1998! I\'ll ask again tomorrow. I\'m a very patient man. I\'m also a very hungry man. Bye!'],
+        ] },
+      ],
+    },
+    {
+      type: 'talk', who: 'nana',
+      cast: { tony: null, gus: null, marty: null },
+      lines: [
+        ['nana', 'All four delivered? And Marty did not sell you anything? I am impressed. Truly.'],
+        ['nana', 'Now, before supper, I want you to go somewhere for me. Go and see the lighthouse.'],
+        ['you', 'The one on the postcard?'],
+        ['nana', 'You used to say it was winking at you. Every night, from your window. You would wink back until you fell asleep.'],
+        ['nana', 'All the way west, past the docks, at Gull Point. Go up to the top. There is something up there I want you to see.'],
+      ],
+    },
+    {
+      type: 'goto', at: 'lighthouse', text: 'Go to the lighthouse at Gull Point, at the far west end of the valley',
+      hint: 'A long way west: past Harbor Park, Midtown, the tall towers and the docks. Run (Shift), or borrow a ride.',
+      radio: [['*', 'You pass Vane Tower on the way. Somebody has put up a huge banner on it: VANE HARBOR · THE FUTURE OF KRAVIX. In the picture, Old Town is gone. In its place is a casino shaped like a wave.']],
+    },
+    { type: 'enter', at: 'lighthouseTop', text: 'Climb to the top of the lighthouse', hint: 'Go inside, then press X at the stairs to go up. Three flights.' },
+    {
+      type: 'interact', at: { lm: 'lighthouse', inside: true, floor: 3, dx: 40, label: 'the lamp room' }, verb: 'Look', icon: '🔍',
+      text: 'Look around the lamp room',
+      lines: [
+        ['*', 'The lamp room. The whole valley is laid out behind you, from the cranes at the docks all the way to the white mountains. In front of you, nothing but sea.'],
+        ['*', 'Scratched into the brass rail, very small, in two different hands: J + {name}. And a date, from the summer you were eight.'],
+        ['*', 'You remember now. She brought you up here the week after the funeral. Your mum and dad\'s funeral. She said, "We will carve our names, so the lighthouse knows to look out for us."'],
+        ['*', 'Underneath, much newer, in loopy blue ink on a strip of tape: "Still looking out. — N."'],
+        ['you', '...Okay, Nana. Okay. I get it.'],
+      ],
+    },
+    {
+      type: 'talk', who: 'nana', time: 'sunset',
+      text: 'Go back to the diner. It is getting late',
+      cast: { tony: null, gus: null, marty: null },
+      lines: [
+        ['nana', 'There you are. Everybody fed?'],
+        ['you', 'Everybody fed. Mrs. Abernathy\'s cat hates me.'],
+        ['nana', 'Duchess hates everybody. It is her only hobby.'],
+        ['nana', 'Come and look at the wall a second.'],
+        ['*', 'Photos. Dozens of them. A young Nana and a tall man with a moustache, cutting a ribbon. The two of them in paper hats. And you, small and sticky, standing on a crate to reach the grill.'],
+        ['nana', 'Fifty years this place has been open. Walter built that counter with his own two hands.'],
+        ['nana', 'Nine years since he passed, and I still put out two mugs in the morning.'],
+        ['you', 'Nana...'],
+        ['nana', 'Don\'t. If you get soppy, I get soppy, and then who closes up?'],
+        ['nana', 'Walk an old lady home. My feet have opinions tonight.'],
+      ],
+    },
+    {
+      type: 'escort', who: 'nana', to: 'homeDoor', speed: 0.8, radius: 70,
+      text: 'Walk Nana home',
+      radio: [
+        ['nana', 'You know what I missed most? Somebody to argue with about the radio.'],
+        ['nana', 'Rosa agrees with everything I say. It is exhausting.'],
+      ],
+      after: [
+        ['*', 'There is an envelope on the doormat. Heavy paper. Purple ink. A logo: a sharp, stylish V.'],
+        ['*', 'Nana picks it up quickly. Faster than her knees should let her.'],
+        ['nana', 'Junk mail. They send it to everybody.'],
+        ['you', 'It says FINAL NOTICE.'],
+        ['nana', 'They say that to everybody too. Bed. Now. You have a big day tomorrow of not being so thin.'],
+      ],
+    },
+    {
+      type: 'sleep', caption: 'Later that night…', wake: 'night',
+      cast: { nana: { at: 'home', dx: 0 } },
+      text: 'Go to bed (press E at your bed)',
+    },
+    {
+      type: 'scene',
+      cast: { nana: { at: { home: true, dx: -70 } } },
+      lines: [
+        ['*', 'You wake up. The house is dark, but the kitchen lamp is on. Nana is on the phone, talking very quietly.'],
+        ['nana', '...Mr. Vane, I know what the letter says. I can read.'],
+        ['nana', 'Twenty thousand dollars. Yes. I heard you the first time.'],
+        ['nana', 'No. No, it is not for sale. It was never for sale.'],
+        ['nana', 'It is all I have left of him.'],
+        ['*', 'A long silence. The click of the phone. And then a sound you have not heard since you were very small: your grandmother, crying.'],
+        ['*', 'You lie very still in the dark. Far out at sea, the lighthouse turns, and turns, and turns.'],
+      ],
+    },
+  ],
+  sides: [
+    {
+      id: 'pages1', title: "Pip's lost pages", icon: '📄', unlock: 9,
+      steps: [
+        {
+          type: 'talk', who: 'pip', text: 'Pip looks upset in the corner booth',
+          lines: [
+            ['pip', 'Disaster. Total disaster. Captain Kravix issue four blew out of my bag when I chased Nugget.'],
+            ['pip', 'Three pages! Including the one where he fixes the BIG toaster! The wind took them all down the street.'],
+            ['pip', 'If anyone ever kidnaps me, I am going to drop comic pages so people can follow me. That is what Captain Kravix would do.'],
+            ['pip', '...Can you find them? Please? You are basically a professional finder now.'],
+          ],
+        },
+        {
+          type: 'collect', name: 'comic pages', icon: '📄', text: "Find Pip's three lost comic pages around Old Town",
+          items: [
+            { x: 2880, note: 'Page 7: Captain Kravix punches a cloud. The cloud apologises.' },
+            { x: -3620, note: 'Page 9: THE BIG TOASTER. It is drawn on fire. In a good way.' },
+            { x: -4630, note: 'Page 12: a sidekick in a tiny cape, with pancake on their shirt. It is very obviously you.' },
+          ],
+        },
+        {
+          type: 'talk', who: 'pip', text: 'Take the pages back to Pip',
+          lines: [
+            ['pip', 'You found the toaster page! And... oh. Oh no. You saw page twelve.'],
+            ['you', 'Is that me? With the cape?'],
+            ['pip', 'It is a small cape. Small capes are for sidekicks. You have to earn a big cape.'],
+            ['pip', 'Here. My pocket money. All of it. Two dollars and a button. Okay, Nana June says I have to give you this instead.'],
+          ],
+          reward: { money: 40 },
+        },
+      ],
+    },
+    {
+      id: 'tony1', title: 'Flour for Tony', icon: '🍕', unlock: 10,
+      steps: [
+        {
+          type: 'talk', who: 'tony', at: 'pizzeriaDoor', text: 'Tony is waving at you from his door',
+          lines: [
+            ['tony', 'Hey! Pie kid! You know Rosa? Of course you know Rosa. Everybody knows Rosa. Rosa makes SURE.'],
+            ['tony', 'She has a sack of flour for me and my back is doing the thing. Bring it? I pay in pizza. And money. Mostly pizza.'],
+          ],
+        },
+        {
+          type: 'deliver', from: { who: 'rosa' }, to: { who: 'tony' }, item: 'a sack of flour', icon: '🌾',
+          text: "Pick up Tony's flour from Rosa", text2: 'Take the flour to Tony at Slice Slice Baby',
+          cast: { tony: 'pizzeriaDoor' },
+          pickup: [['rosa', 'For Tony? Tell him it is double zero, the good stuff, and if he puts pineapple on it I will hear about it. I hear about everything.']],
+          dropoff: [['tony', 'Double zero! She remembered! That woman is a saint with a terrifying memory.'], ['tony', 'Here. Money, and a slice. The slice is the real payment.']],
+          reward: { money: 45, items: ['pizza'] },
+        },
+      ],
+    },
+    {
+      id: 'rosa1', title: "Rosa's gossip", icon: '🛒', unlock: 6,
+      steps: [{
+        type: 'talk', who: 'rosa',
+        lines: [
+          ['rosa', 'You came back! Sit, sit. Well, stand, there\'s nowhere to sit. Listen.'],
+          ['rosa', 'Things have been strange round here. Men in grey caps going door to door. Asking who owns what. Writing it down.'],
+          ['rosa', 'The Pattersons sold their bakery last month. Just like that. Gone. The Kims too.'],
+          ['rosa', 'Your Nana won\'t talk about it. Not even to me. And she tells me EVERYTHING. She told me about her bunion.'],
+          ['rosa', 'Here. Welcome-home money. Don\'t argue. Arguing with Rosa is like arguing with weather.'],
+        ],
+        reward: { money: 40 },
+      }],
+    },
+    {
+      id: 'bandstand1', title: 'Old haunts', icon: '🎵',
+      steps: [{
+        type: 'interact', at: 'bandstand', verb: 'Remember', icon: '🎵',
+        text: 'Visit the bandstand in Harbor Park',
+        lines: [
+          ['*', 'The Harbor Park bandstand. Fresh paint, same creaky steps.'],
+          ['*', 'Every summer fair, Nana danced with you up here. You stood on her shoes. She pretended it did not hurt.'],
+          ['*', 'Somebody has scratched new initials into the railing. Underneath, faint but still there: yours, and MILO, from when you were eight.'],
+        ],
+        reward: { money: 30 },
+      }],
+    },
+  ],
+  collect: {
+    name: 'Old photographs', icon: '📷', reward: { money: 150 },
+    items: [
+      { x: -2420, note: 'You and Nana at this bus stop, the day you left. Neither of you is smiling.' },
+      { x: -980, note: 'You, aged seven, holding a pancake bigger than your head.' },
+      { at: { home: true, dx: -70 }, note: 'Grandpa Walter up a ladder, fixing the diner sign. 1981.' },
+      { x: 1320, note: 'You and Milo with a homemade kite. The kite looks worried.' },
+      { x: 2740, note: 'Nana in a paper hat, winning the Pancake Festival. Again.' },
+      { x: -5560, note: 'The whole town at the bandstand. Somebody drew a moustache on the mayor.' },
+      { x: -19350, note: 'You and Nana on Gull Point beach, both soaked. You are holding a crab. The crab is holding your finger.' },
+      { at: { lm: 'lighthouse', inside: true, floor: 1, dx: -60 }, note: 'The lighthouse keeper\'s logbook, open at an old page: "June H. and grandchild visited. Very solemn. Carved something. Did not tell them off."' },
+    ],
+  },
+  outro: [
+    ['*', 'You do not sleep much after that.'],
+    ['*', 'Twenty thousand dollars. A man called Vane. And a diner that is "all she has left".'],
+    ['you', 'Not all she has left, Nana.'],
+    ['you', 'Not any more.'],
+  ],
+  reward: { money: 100 },
+});

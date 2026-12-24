@@ -1,0 +1,403 @@
+// Chapter 22: Wings. Four in the morning. Vane's private hangar, a decoy limousine, a jet that gets away on the
+// ground, and an old yellow crop duster that catches it in the air. Victor Vane comes down hard in Red Canyon.
+StoryData.add({
+  n: 22, id: 'wings', title: 'Wings',
+  quote: '"Up there, nobody owns anything. Not even Victor Vane." — Sal',
+  time: 'night',
+  start: 'home',
+  startFade: 'Four in the morning…',
+  summary: 'You could not stop the jet on the ground, so you chased it through the sky in an old crop duster with a mechanic in the back seat. Victor Vane came down hard in Red Canyon.',
+  people: {
+    miloSeat: { name: 'Milo', color: '#1d5fa8', acc: 'cap', voice: 400, face: '🔧', hue: 210, phone: false },
+  },
+  places: {
+    miloYard: { x: -260, label: "Nana's front yard" },
+    truck: { x: -440, label: "Milo's pickup" },
+    vanehangar: { x: 7600, label: "Vane's private hangar" },
+    crates: { x: 7440, label: 'a stack of crates' },
+    fueltruck: { x: 7790, label: 'the fuel truck' },
+    tug: { x: 7960, label: 'the baggage tug' },
+    strip: { x: 11880, label: "Sal's strip" },
+    salAtStrip: { x: 11880, label: "Sal's strip" },
+    gusAtStrip: { x: 11780, label: "Sal's strip" },
+    miloAtStrip: { x: 11980, label: "Sal's strip" },
+    crash: { x: 22200, label: 'the crash site in Red Canyon' },
+    miloCrash: { x: 22110, label: 'the crash site' },
+    homeChair: { home: true, dx: 35, label: "Walter's armchair" },
+    salPrep: { x: 11860, label: "Sal's strip" },
+    gusPrep: { x: 11760, label: "Sal's strip" },
+    miloPrep: { x: 12330, label: "Sal's strip" },
+    wheels: { x: 12050, label: "the duster's wheels" },
+    prop: { x: 12150, label: 'the propeller' },
+    fuelcap: { x: 11990, label: 'the fuel cap' },
+    harmonStrip: { x: 12560, label: 'the far end of the strip' },
+    ridgeView: { x: 24650, label: 'the ridge above the canyon' },
+  },
+  cast: {
+    nana: { at: 'homeChair', mode: 'sit' },
+    rosa: 'storeDoor',
+    gus: 'garageDoor',
+    sal: 'salAtStrip',
+  },
+  intro: [
+    ['*', 'Four in the morning. Outside, an engine idles, and somebody leans on a horn very, very gently, which is how you know it\'s Milo.'],
+    ['*', 'Nana is still asleep in the armchair, the blanket up to her chin. You stop beside her on your way to the door.'],
+  ],
+  steps: [
+    {
+      type: 'talk', who: 'nana', text: 'Say goodbye to Nana',
+      lines: [
+        ['*', 'You tuck the blanket round her shoulders. Her eyes flutter open, just for a moment.'],
+        ['nana', 'Walter? Is that you?'],
+        ['you', 'It\'s me, Nana.'],
+        ['nana', 'Oh. Of course it is. You have his hands, you know. Grill hands.'],
+        ['nana', 'Wherever you\'re going... wear a coat. It\'s cold up there.'],
+        ['*', 'She is asleep again before you can ask her how she knew.'],
+      ],
+    },
+    {
+      type: 'talk', who: 'milo', at: 'miloYard', text: 'Meet Milo outside the house',
+      lines: [
+        ['milo', 'Get in. No, wait, don\'t get in. Listen first. Then get in.'],
+        ['milo', 'Juno found Vane\'s flight plan on some aviation website. Wheels up at six, from his private hangar at the airfield.'],
+        ['milo', 'If we can stop that jet on the ground, it\'s over. If we can\'t...'],
+        ['milo', 'Sal\'s crop duster is Plan B. Sal says Plan B is the only plan he has ever liked.'],
+        ['milo', 'First stop is his strip. He wants us both there to get her ready, just in case. Then you go and do Plan A.'],
+        ['milo', 'Take my truck. I\'ll follow in Gus\'s. Gus drives like a hearse, so I\'ll see you there in about a week.'],
+        { choice: ['It won\'t go wrong.', 'Milo. Thank you. For everything.'],
+          replies: [
+            [['milo', 'That\'s what you said about the time we launched a shopping trolley off the bandstand.'], ['milo', 'I still have the scar. It\'s shaped like Italy.']],
+            [['milo', 'Don\'t. If you get soppy, I get soppy, and then who drives?'], ['milo', '...Your Nana says that. I\'ve been waiting years to use it.']],
+          ] },
+      ],
+      reward: { car: { id: 'f150', at: 'truck', color: '#7f8c8d', name: "Milo's pickup" } },
+    },
+    {
+      type: 'goto', at: 'strip', radius: 140, text: 'Drive out to Sal\'s strip at Harmon Farms',
+      hint: 'East along the street, across the airfield, to the farms. Milo\'s pickup is parked just along from the house.',
+      cast: { milo: 'miloPrep', gus: 'gusPrep', sal: 'salPrep' },
+      plane: { tag: 'sal' },
+      radio: [
+        ['milo', 'I\'m in Gus\'s truck, right behind you. Gus is driving with both hands at exactly ten and two. It\'s unbearable.'],
+        ['gus', 'Hmph.'],
+        ['milo', 'He\'s indicating. There\'s nobody else on the road. It\'s four in the morning. He is INDICATING.'],
+      ],
+    },
+    {
+      type: 'talk', who: 'sal', text: 'Talk to Sal by his crop duster',
+      cast: { milo: 'miloPrep', gus: 'gusPrep', sal: 'salPrep' },
+      lines: [
+        ['sal', 'Good. You came. Here\'s the thing. If Vane gets that jet in the air, there\'s one thing in this valley that can follow it.'],
+        ['sal', 'And she\'s sitting right there. Older than your grandmother, and twice as stubborn.'],
+        ['sal', 'So we get her ready now, in the dark, while you go and try to stop him on the ground. If you fail, she\'ll be warm when you get back.'],
+        ['milo', 'Sal, how old IS the duster?'],
+        ['sal', 'Older than you. Younger than me. That\'s all a plane needs to know.'],
+        ['sal', 'I flew her out of here the morning I left Kravix. Summer of \'69. June came out to this field in her waitressing apron to see me off.'],
+        ['sal', 'She gave me a red scarf. Wool. Knitted it herself, badly. One end was longer than the other.'],
+        ['sal', 'I lost it in a storm over the sea, three years later. Blew right off my neck. I never told her. Fifty-four years I\'ve been ashamed of that.'],
+        { choice: ['You should tell her, Sal.', 'She\'d probably laugh.'],
+          replies: [
+            [['sal', 'Maybe. When this is over. If she\'ll still speak to me after I let her grandchild fly my plane.']],
+            [['sal', 'She would. That\'s the worst part. She\'d laugh, and then she\'d knit me another one, badly, out of spite.']],
+          ] },
+        ['sal', 'Now. Walk round her with me. A pilot who doesn\'t check his plane is just a passenger with opinions.'],
+      ],
+    },
+    {
+      type: 'rounds', item: 'pre-flight checks', icon: '🔍',
+      text: 'Walk round the crop duster with Sal: the wheels, the propeller and the fuel',
+      hint: 'Press E at each glowing spot round the plane.',
+      cast: { milo: 'miloPrep', gus: 'gusPrep', sal: 'salPrep' },
+      stops: [
+        { at: 'wheels', lines: [
+          ['sal', 'Wheels first. Kick the tyres. Go on, kick them. Gently. She bites.'],
+          ['*', 'You kick the tyre. It is surprisingly firm. Sal nods, as if you have passed an exam.'],
+          ['milo', 'Chocks out! I love chocks. They\'re just little wedges, but they have SO much responsibility.'],
+        ] },
+        { at: 'prop', lines: [
+          ['sal', 'Propeller. Run your hand along the edge. Any nicks? Any cracks?'],
+          ['you', 'Smooth.'],
+          ['sal', 'Good. That propeller has been through two hailstorms, a flock of geese and one very confused bat. She\'s tougher than she looks. So are you.'],
+        ] },
+        { at: 'fuelcap', lines: [
+          ['gus', 'Tank\'s full. Oil\'s topped up. I\'ve tightened every bolt on her.'],
+          ['milo', 'How many times?'],
+          ['gus', 'Twice.'],
+          ['milo', 'Only TWICE?'],
+          ['gus', '...I\'ll do another.'],
+        ] },
+      ],
+      after: [
+        ['sal', 'She\'s ready. Now go and do Plan A. If he gets off the ground, you come straight back here. Straight back. No stopping for sandwiches, Milo.'],
+        ['milo', 'I would NEVER.'],
+        ['milo', '...Rosa did pack some, though.'],
+      ],
+    },
+    {
+      type: 'goto', at: 'vanehangar', limit: 70, radius: 160,
+      text: 'Plan A: get to Vane\'s private hangar on the airfield before dawn',
+      hint: 'Back west across the airfield. Take the pickup. Drive!',
+      cast: { milo: 'miloAtStrip', gus: 'gusPrep', sal: 'salAtStrip' },
+      radio: [
+        ['juno', 'It\'s Juno. I\'m at the newsroom. If Vane gets off the ground with that deed, it\'s gone. Shell companies, offshore accounts, lawyers for years.'],
+        ['juno', 'So don\'t let him off the ground. Easy. Totally easy. I think I\'m going to be sick.'],
+      ],
+    },
+    {
+      type: 'fight', at: 'vanehangar', text: 'Get past Vane\'s security',
+      waves: [
+        [{ kind: 'tough', name: 'Vane Security', hp: 110, hat: '#1f2937' }, { kind: 'tough', name: 'Vane Security', hp: 110, hat: '#1f2937' }, { kind: 'civilian', name: 'Grey Coat', hp: 70 }],
+        [{ kind: 'brute', name: 'Security Chief', hp: 210, power: 15, hat: '#1f2937' }, { kind: 'tough', name: 'Vane Security', hp: 110, hat: '#1f2937' }],
+      ],
+      shouts: [
+        [['courier', 'Nobody gets near the jet! Mr. Vane\'s orders!']],
+        [['courier', 'Chief! CHIEF! They\'re winning!']],
+      ],
+      reward: { money: 200 },
+    },
+    {
+      type: 'search', item: 'the flight plan', text: 'Search the hangar apron for Vane\'s flight plan',
+      answer: 2,
+      spots: [
+        { at: 'crates', verb: 'search', empty: [['*', 'The crates are stencilled VANE HARBOR RESORT. Inside: a thousand little plastic casino chips, each with his face on them.']] },
+        { at: 'fueltruck', verb: 'search', empty: [['*', 'The fuel truck\'s cab. A thermos, a crossword, and a note: "Fuel jet 5:45. Do NOT be late. — V."']] },
+        { at: 'tug', verb: 'search' },
+      ],
+      found: [
+        ['*', 'Clipped to a board on the baggage tug: a flight plan. KRAVIX to OFFSHORE. Wheels up 06:00. Passengers: 2. Cargo: one strongbox, one briefcase.'],
+        ['*', 'In the margin, in neat purple ink: "Fuel — 5:45."'],
+        ['you', 'He hasn\'t fuelled up yet.'],
+      ],
+    },
+    {
+      type: 'hold', verb: 'Drain', name: 'fuel truck', icon: '🔧', doneIcon: '🛢️', hold: 3, limit: 35,
+      spots: [{ at: 'fueltruck' }],
+      text: 'Drain the fuel truck before they can fill the jet (hold X)',
+      lateText: 'The fuel crew came back',
+      after: [
+        ['*', 'Jet fuel gurgles out across the tarmac. The truck\'s gauge drops to EMPTY with a sad little clunk.'],
+        ['you', 'Let\'s see you fly to another country on fumes, Victor.'],
+      ],
+    },
+    {
+      type: 'scene',
+      lines: [
+        ['*', 'Headlights. A long black limousine screeches out from behind the hangar, heading flat out for the runway.'],
+        ['*', 'Through the tinted back window you can just make out a tall shape. A hat. A very particular kind of hat.'],
+        ['you', 'Vane!'],
+        { sms: { from: 'milo', text: 'IS THAT HIM IN THE LIMO?? GO GO GO' } },
+      ],
+    },
+    {
+      type: 'chase', path: [7700, 8600, 9600, 10500, 11060], speed: 470, escape: 2100,
+      target: { name: "Vane's limo", car: 'm5', color: '#15151a' },
+      text: 'Catch Vane\'s limousine before it reaches the runway', fightText: 'Deal with the decoys',
+      hint: 'Back in the pickup! Ram it, or cut it off at the end of the runway.',
+      caught: [
+        ['*', 'You cut the limo off at the far end of the airfield. The back door swings open—'],
+        ['courier', 'Surprise.'],
+        ['*', 'Not Vane. A Grey Coat in a top hat, grinning from ear to ear. A decoy.'],
+      ],
+      enemies: [
+        { kind: 'tough', name: 'Decoy in a top hat', hp: 110, acc: 'tophat', hat: null },
+        { kind: 'tough', name: 'Grey Coat', hp: 100 },
+      ],
+      reward: { money: 150 },
+    },
+    {
+      type: 'scene',
+      lines: [
+        ['*', 'Behind you, from the far end of the main runway, comes a sound like the sky tearing in half.'],
+        ['*', 'A sleek white jet hurtles down the runway and lifts into the grey dawn, banking east. Not enough fuel to cross an ocean. Plenty to cross a border.'],
+        { sms: { from: 'vane', text: 'Clever, draining the truck. I fuelled up yesterday. Goodbye, {name}. Give my regards to June.' } },
+        ['sal', '{name}. Sal. I saw it go. My strip. NOW. The duster\'s warm and she\'s angry.'],
+      ],
+    },
+    {
+      type: 'goto', at: 'strip', limit: 45, radius: 130,
+      text: 'Get to Sal\'s strip at Harmon Farms, right now',
+      cast: { sal: 'salAtStrip', gus: 'gusAtStrip', milo: 'miloAtStrip' },
+    },
+    {
+      type: 'fight', at: 'strip', trigger: 700, text: 'Grey Coats are at the duster: drive them off before they wreck it',
+      hint: 'They want to slash the tyres. Get between them and the plane.',
+      cast: { sal: 'salAtStrip', gus: 'gusAtStrip', milo: 'miloAtStrip' },
+      before: [
+        ['milo', '{name}! GREY COATS! They came for the duster! Vane must have guessed!'],
+        ['gus', 'Nobody. Touches. My. Bolts.'],
+      ],
+      enemies: [{ kind: 'tough', name: 'Grey Coat', hp: 100 }, { kind: 'tough', name: 'Grey Coat', hp: 95 }, { kind: 'civilian', name: 'Grey Coat', hp: 75 }],
+      shouts: [[['courier', 'Slash the tyres! The boss said slash the tyres!']]],
+      after: [
+        ['sal', 'Is she hurt? Is she...'],
+        ['*', 'Sal runs a hand along the duster\'s wing, very gently, the way you would calm a horse.'],
+        ['sal', 'No. Just angry. Good. So am I.'],
+      ],
+      reward: { money: 150 },
+    },
+    {
+      type: 'talk', who: 'sal', plane: { tag: 'sal' },
+      cast: { sal: 'salAtStrip', gus: 'gusAtStrip', milo: 'miloAtStrip' },
+      lines: [
+        ['sal', 'There you are. Engine\'s warm, tank\'s full, and Gus has tightened every bolt on her twice.'],
+        ['gus', 'Three times.'],
+        ['sal', 'Three times. Listen to me, {name}. My eyes aren\'t what they were. I can\'t see a jet at a mile any more, let alone catch one.'],
+        ['sal', 'You fly. I\'ve taught you everything I know. Most of it was true.'],
+        ['sal', 'Milo goes in the back seat. Best mechanic in this valley. If anything rattles, he\'ll know what it is before it falls off.'],
+        ['milo', 'Adequate mechanic.'],
+        ['gus', '...Best. He\'s the best.'],
+        ['milo', 'GUS.'],
+        ['sal', 'Your grandmother made me promise, years ago, never to let you do anything stupid in my plane.'],
+        ['sal', 'First time in fifty-seven years I\'m breaking a promise to June Holloway. Don\'t make me regret it.'],
+        { choice: ['I\'ll bring her back in one piece, Sal.', 'Did you ever regret leaving? Back in \'69?'],
+          replies: [
+            [['sal', 'Bring yourselves back in one piece. The plane I can fix.']],
+            [['sal', 'Every day for fifty-seven years, kid. Every single day.'], ['sal', 'That\'s why you\'re not losing anything today. Not this time. Go.']],
+          ] },
+        ['sal', 'Sit on his tail and he\'ll have to come down. He hasn\'t the fuel to run for long, not with a duster on his back.'],
+      ],
+    },
+    {
+      type: 'airchase', speed: 520, near: 760, far: 2400, seconds: 14, name: "Vane's jet",
+      path: [[12400, 220], [14600, 600], [17000, 760], [19500, 720], [21000, 560], [22200, 300], [23200, 60]],
+      text: 'Chase Vane\'s jet: stay close behind it',
+      hint: 'Hold J by the yellow duster to climb in. Full throttle (Shift) to catch him, ease off (Space) to stay close behind. Overshoot him? F turns you round.',
+      lostText: 'Vane got away',
+      cast: { sal: 'salAtStrip', gus: 'gusAtStrip', milo: null },
+      radio: [
+        ['miloSeat', 'Seatbelt. Seatbelt? Where\'s the— found it. It\'s a dog lead. Sal\'s seatbelt is a DOG LEAD.'],
+        ['sal', 'Throttle up, and she\'ll climb out by herself. Then find that jet.'],
+        ['miloSeat', 'THERE! White jet, low, heading east! He\'s barely climbing, {name}. He\'s heavy!'],
+        ['sal', 'Don\'t try to ram him. Just sit on his tail. Make him nervous. Rich men hate being followed.'],
+        ['miloSeat', 'He\'s turning toward the canyon! He\'s losing height! Stay with him!'],
+      ],
+      reward: { money: 400 },
+    },
+    {
+      type: 'fly', planeSpec: { tag: 'sal' }, to: 'ridgeView', altitude: 320, radius: 520,
+      text: 'Make a second pass over the ridge east of the crash, and spot where Vane is heading',
+      hint: 'Press F to turn the plane round in the air. Stay high above the canyon walls.',
+      cast: { sal: 'salAtStrip', gus: 'gusAtStrip', milo: null },
+      overLines: [
+        ['miloSeat', 'THERE! Three little figures, heading up toward the snow line! Two big ones, and one in a very fancy coat!'],
+        ['sal', 'That\'ll be him. Rich men always run uphill. They think it\'s the way to the top.'],
+        ['miloSeat', 'Put us down, {name}. Anywhere. Please. I would like to touch the ground with my entire body.'],
+      ],
+      reward: { money: 100 },
+    },
+    {
+      type: 'goto', at: 'crash', by: 'foot', radius: 650,
+      text: 'Get down to the crash site in Red Canyon',
+      hint: 'Land in the open canyon (G wheels, Space throttle down, → nose down, F to turn round; she flares by herself), or bail out with J and float down.',
+      radio: [
+        ['miloSeat', 'He\'s down! He\'s DOWN! There\'s smoke, but the cabin\'s in one piece. Somebody\'s climbing out!'],
+        ['sal', 'Put her down anywhere flat. Or jump. Gus packed the parachutes.'],
+        ['sal', '...Gus packed the parachutes?'],
+        ['gus', 'Three times.'],
+      ],
+    },
+    {
+      type: 'scene',
+      cast: { milo: 'miloCrash' },
+      lines: [
+        ['*', 'Vane\'s jet lies on its belly in the red dust, one wing snapped clean off, smoke curling out of an engine.'],
+        ['*', 'The cabin door hangs open. A trail of footprints leads away into the canyon: two pairs of big boots, and one pair of very expensive shoes.'],
+        ['milo', '{name}! I\'m okay! I bounced! I\'m mostly okay!'],
+        ['milo', 'That was the most terrifying thing that has ever happened to me, and I once got locked in Gus\'s freezer.'],
+        ['milo', 'Look. The strongbox isn\'t in the cabin. He took it with him.'],
+        ['*', 'From somewhere deeper in the canyon, a voice echoes off the red rock: calm, amused, as if nothing in the world has ever once been his fault.'],
+        ['vane', 'Come and get it, then.'],
+      ],
+      newsAfter: { cat: 'crash', head: 'PRIVATE JET DOWN IN RED CANYON: VANE ON THE RUN', breaking: true,
+        body: ['A private jet belonging to Victor Vane has made a crash landing in Red Canyon, east of Kravix, shortly after dawn.', 'Witnesses report it was pursued by "a very old yellow crop duster" for several miles.', 'Mr. Vane is believed to have fled the wreck on foot. Police are on their way.'] },
+    },
+  ],
+  sides: [
+    {
+      id: 'thermos22', title: "Rosa's Thermos", icon: '☕',
+      steps: [
+        {
+          type: 'talk', who: 'rosa', text: 'Rosa is up early outside her shop',
+          lines: [
+            ['rosa', 'I couldn\'t sleep. Nobody can sleep. The whole street has its lights on.'],
+            ['rosa', 'There\'s a thermos of coffee on my step, for Sal. He won\'t fly without it. He says it\'s "tradition". It is addiction.'],
+          ],
+        },
+        {
+          type: 'deliver', from: 'storeDoor', to: { who: 'sal' }, item: 'the thermos', icon: '☕', auto: true,
+          text: 'Grab the thermos from Rosa\'s step', text2: 'Take the coffee to Sal at his strip',
+          dropoff: [
+            ['sal', 'Rosa\'s coffee. Strong enough to strip paint.'],
+            ['sal', 'Fifty years she\'s been making me this. Tell her... tell her thank you. And tell her it\'s too sweet. She likes it when I complain.'],
+          ],
+        },
+      ],
+      reward: { money: 60, armor: 60 },
+    },
+    {
+      id: 'fuel22', title: "Gus's Jerrycan", icon: '⛽',
+      steps: [
+        {
+          type: 'talk', who: 'gus', text: 'Gus has a job for you',
+          lines: [
+            ['gus', 'Hmph. I don\'t sleep. Sleep is for people without radios.'],
+            ['gus', 'I left a can of aviation fuel by my garage door. For Sal\'s duster. Just in case.'],
+            ['gus', 'Don\'t drop it. Don\'t smoke near it. Don\'t tell Milo I was worried.'],
+          ],
+        },
+        {
+          type: 'deliver', from: 'garageDoor', to: { who: 'sal' }, item: 'a jerrycan of fuel', icon: '⛽', auto: true,
+          text: 'Grab the jerrycan outside the garage', text2: 'Take the fuel to Sal at his strip',
+          dropoff: [
+            ['sal', 'Gus\'s spare fuel. He always was a worrier.'],
+            ['sal', 'Good. A full tank is the only kind of luck a pilot can carry.'],
+          ],
+        },
+      ],
+      reward: { money: 80, items: ['medkit'] },
+    },
+    {
+      id: 'chickens22', title: 'Hens on the Strip', icon: '🐔', unlock: 3,
+      steps: [
+        {
+          type: 'talk', who: 'harmon', at: 'harmonStrip', text: 'Old Harmon is waving a lantern at the far end of the strip',
+          lines: [
+            ['harmon', 'Birds on the strip.'],
+            ['harmon', 'The bangs in town spooked my hens. Three of them are out there on the grass, right where Sal\'s wheels need to go.'],
+            ['harmon', 'A duster meeting a hen at takeoff speed is a bad morning for everybody. Mostly the hen.'],
+          ],
+        },
+        {
+          type: 'catch', count: 3, name: "Harmon's hens", area: [11450, 13150], speed: 225, juke: 0.35, colors: ['#ffffff', '#f5d0a0', '#c8a27a'],
+          text: 'Catch the three hens loose on Sal\'s strip',
+          after: [['harmon', 'Three. Good. Strip\'s clear.'], ['harmon', 'Tell Sal he owes me a dozen eggs. He\'ll know what it means.']],
+        },
+      ],
+      reward: { money: 90, items: ['burger'] },
+    },
+  ],
+  collect: {
+    name: "Pip's paper planes", icon: '✈️', reward: { money: 200, items: ['energy'] },
+    items: [
+      { x: -720, note: '"GO GET HIM. — Tony. P.S. Pizza is a pie."' },
+      { x: -2380, note: '"Bring back June\'s diner! — Mr. Kim and the whole laundromat"' },
+      { x: -5660, note: '"Adequate luck. — Gus" It is folded absolutely perfectly.' },
+      { x: -7880, note: '"YOU CAN DO IT. LOVE PIP. (and Nugget) (Nugget says bok)"' },
+      { x: 3240, note: '"I told Marty to stop crying. He won\'t. Good luck! — Rosa"' },
+      { x: 5620, note: '"No pressure! (Some pressure.) Go get him! — Marty"' },
+      { x: 12660, note: '"Fly safe, dear. — Mrs. Abernathy and Duchess (Duchess did not agree to this message)"' },
+      { x: 14260, note: '"Whatever happens, we\'re proud of you. — Ms. Finch and Class 4"' },
+    ],
+  },
+  chatter: {
+    sal: [['She\'s an old bird, my duster.', 'Old birds always know the way home.']],
+    gus: [['Hmph.', 'Tightened her bolts four times now. Don\'t tell Sal.']],
+    rosa: [['I\'ve made forty sandwiches.', 'I don\'t know who for. It\'s what my hands do when I\'m scared.']],
+  },
+  outro: [
+    ['*', 'The sun clears the mountains. Red Canyon starts to glow like the inside of an oven.'],
+    ['*', 'Somewhere ahead, among the rocks, is everything Nana thought she had lost.'],
+    ['*', 'You start walking.'],
+  ],
+  reward: { money: 700 },
+});
