@@ -49,7 +49,7 @@ StoryData.add({
         ['*', '"JUNE HOLLOWAY, I WAS AN IDIOT IN 1969."'],
         ['juno', 'Is he... did he... oh my GOSH.'],
         ['bruno', 'The guards are running to the windows. All of them. They are pointing. One of them is filming.'],
-        ['sal', "Forty years I've been meaning to say that. Get moving, kid. I can only do this loop about six times before I run out of fuel and dignity."],
+        ['sal', "Fifty-seven years I've been meaning to say that. Get moving, kid. I can only do this loop about six times before I run out of fuel and dignity."],
       ],
     },
     {

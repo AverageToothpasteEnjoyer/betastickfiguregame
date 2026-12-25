@@ -559,7 +559,7 @@ body.touch .notice { font-size: 22px; }
 .st-toast.side { background: #e0f2fe; }
 .st-toast.out { opacity: 0; transform: translateY(-10px); }
 @keyframes st-in { from { opacity: 0; transform: translateY(-14px) scale(0.9); } }
-#story-banner { position: fixed; left: 50%; top: 30%; z-index: 55; transform: translate(-50%, -50%) rotate(-2deg); display: flex; flex-direction: column; align-items: center; pointer-events: none; text-align: center; animation: st-slap 0.35s cubic-bezier(0.2, 1.6, 0.4, 1); }
+#story-banner { position: fixed; left: 50%; top: 42%; z-index: 55; transform: translate(-50%, -50%) rotate(-2deg); display: flex; flex-direction: column; align-items: center; pointer-events: none; text-align: center; animation: st-slap 0.35s cubic-bezier(0.2, 1.6, 0.4, 1); }
 #story-banner b { font: normal clamp(36px, 7vw, 72px) "Permanent Marker", "Comic Sans MS", sans-serif; color: #15151a; -webkit-text-stroke: 2px #fbf7ea; paint-order: stroke fill; text-shadow: 4px 4px 0 #ffd93b; }
 #story-banner span { margin-top: -4px; padding: 2px 14px; font: 22px "Patrick Hand", sans-serif; color: #15151a; background: #fbf7ea; border: 2.5px solid #15151a; border-radius: 9px 4px 10px 4px; }
 #story-banner span:empty { display: none; }
@@ -602,7 +602,7 @@ body.touch .notice { font-size: 22px; }
 #story-letter .sl-sign { text-align: right; font-size: 26px; color: #1e3a8a; }
 #story-letter button { display: block; margin: 10px auto 0; font: normal 20px "Patrick Hand", sans-serif; padding: 6px 18px; background: #ffd93b; border: 2.5px solid #15151a; border-radius: 11px 6px 12px 5px; box-shadow: 3px 3px 0 #15151a; cursor: pointer; }
 #story-credits { position: fixed; inset: 0; z-index: 85; overflow: hidden; background: #05060d; color: #f5f0e0; font-family: "Patrick Hand", "Comic Sans MS", sans-serif; text-align: center; }
-#story-credits .cr-roll { position: absolute; left: 50%; top: 100%; width: min(640px, 90vw); transform: translateX(-50%); animation: st-roll 60s linear forwards; }
+#story-credits .cr-roll { position: absolute; left: 50%; top: 70%; width: min(640px, 90vw); transform: translateX(-50%); animation: st-roll 60s linear forwards; }
 #story-credits h2 { margin: 60px 0 18px; font: normal clamp(30px, 6vw, 52px) "Permanent Marker", sans-serif; color: #ffd93b; }
 #story-credits h2::after { display: none; }
 #story-credits p { margin: 0 0 22px; font-size: 22px; line-height: 1.4; }

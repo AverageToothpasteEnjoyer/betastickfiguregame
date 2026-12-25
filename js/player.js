@@ -99,7 +99,7 @@ const Player = (() => {
     else if (p.grounded) p.vx = approach(p.vx, 0, 500 * dt);
     if (intent.move) p.facing = Math.sign(intent.move);
     if (intent.face) p.facing = intent.face;       // lets you back away without turning
-    p.guarding = Boolean(intent.guard) && p.grounded && !p.attack;
+    p.guarding = Boolean(intent.guard) && p.grounded && !p.attack && !(p.stun > 0);   // no blocking while still reeling from a hit
 
     if (intent.jump && p.grounded) {
       p.vy = -JUMP_VELOCITY;

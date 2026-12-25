@@ -148,15 +148,15 @@ StoryData.add({
       ],
       found: [
         ['*', 'Half buried in a snowdrift: the strongbox. Inside, wrapped in a strip of festival bunting, every single dollar.'],
-        ['*', 'The deed to June\'s Diner and the house. The wedding photo. And, at the very bottom, ticking softly, an old silver watch.'],
+        ['*', 'The deed to June\'s Diner and the house. The wedding photo. And, at the very bottom, silent, its hands still at twenty to seven, an old silver watch.'],
         ['*', 'Engraved on the back, worn almost smooth: J & W. 12.26.74. ALWAYS.'],
         ['milo', 'You found it. You actually found it.'],
       ],
       after: [
-        ['hale', 'One more thing. Stroud put a bounty on your head, through Vane, back when you were a fugitive. Five hundred dollars, cash.'],
-        ['hale', 'It seems only right that the bounty for him goes to you. Don\'t spend it all on pancakes.'],
+        ['hale', 'One more thing. Stroud\'s department put five thousand dollars on your head, back when you were a fugitive.'],
+        ['hale', 'It seems only right that the reward goes to the person who actually solved the crime. Don\'t spend it all on pancakes.'],
       ],
-      reward: { money: 500 },
+      reward: { money: 5000 },
     },
     {
       type: 'scene',
@@ -251,8 +251,8 @@ StoryData.add({
       text: 'Walk Nana home. Slowly.',
       cast: { nana: 'stepsNana' },
       radio: [
-        ['nana', 'Hear that? The sea. Walter proposed to me with that sound in the background. And a lot of seagulls. He was very annoyed about the seagulls.'],
-        ['nana', 'He was so nervous he dropped the ring in the sand. We were down there for an hour. I found it. I always found everything.'],
+        ['nana', 'Hear that? The sea. Walter proposed to me up in that lighthouse with that sound all around us. And a lot of seagulls. He was very annoyed about the seagulls.'],
+        ['nana', 'He was so nervous he dropped the ring. We were on our hands and knees for an hour. I found it. I always found everything.'],
         ['nana', 'I\'m glad you\'re here, sweetheart. I\'m so glad you got on that bus.'],
       ],
     },
@@ -271,7 +271,7 @@ StoryData.add({
         ['nana', 'Whatever happens now, the diner is in good hands. I\'ve watched those hands flip pancakes. They\'re terrible. They\'ll learn.'],
         ['you', 'Nana. Nothing\'s going to happen.'],
         ['nana', 'Of course not, sweetheart. Go to bed.'],
-        ['*', 'By the time you\'ve fetched her a blanket, she\'s asleep, the watch ticking softly against her chest, a small smile on her face.'],
+        ['*', 'By the time you\'ve fetched her a blanket, she\'s asleep, the watch held against her chest, a small smile on her face.'],
         ['*', 'You sit on the floor beside her chair and listen to it. Tick. Tick. Tick.'],
         ['*', 'For the first time in weeks, everything is quiet.'],
         ['*', 'That is what frightens you.'],
@@ -326,24 +326,24 @@ StoryData.add({
       reward: { money: 80, items: ['soda'] },
     },
     {
-      id: 'photo23', title: "Sal's Photograph", icon: '📷', unlock: 9,
+      id: 'photo23', title: "Sal's Ticket Stub", icon: '🎟️', unlock: 9,
       steps: [
         {
           type: 'talk', who: 'sal', text: 'Sal wants a quiet word',
           lines: [
-            ['sal', 'Do me a favour, kid. In my hangar, on the workbench, there\'s an old photograph in a tin frame.'],
-            ['sal', 'June and me. 1969. The Sundown Drive-In. I\'ve looked at it every morning for fifty-seven years.'],
+            ['sal', 'Do me a favour, kid. In my hangar, on the workbench, there\'s an old tobacco tin. Inside it, a ticket stub.'],
+            ['sal', 'June and me. 1969. The Sundown Drive-In. The last film we ever saw together. I\'ve looked at it every morning for fifty-seven years.'],
             ['sal', 'I think it\'s time she had it back. I can\'t give it to her myself. My hands would shake.'],
           ],
         },
         {
-          type: 'deliver', from: 'salhangarIn', to: { who: 'nana' }, item: "Sal's old photograph", icon: '🖼️', auto: true,
-          text: 'Fetch the photograph from Sal\'s hangar at Harmon Farms', text2: 'Give Sal\'s photograph to Nana',
+          type: 'deliver', from: 'salhangarIn', to: { who: 'nana' }, item: "Sal's old ticket stub", icon: '🎟️', auto: true,
+          text: 'Fetch the tin from Sal\'s hangar at Harmon Farms', text2: 'Give Sal\'s ticket stub to Nana',
           dropoff: [
             ['nana', 'Is that... where on earth did you get this?'],
-            ['*', 'A faded photo: a young woman with a laugh like a bell, and a skinny young pilot in goggles, on the bonnet of a car at the Sundown Drive-In.'],
+            ['*', 'A faded ticket stub: SUNDOWN DRIVE-IN · ADMIT ONE · AUG 1969. On the back, in a young man\'s careful handwriting: Same time next week?'],
             ['nana', 'Salvatore Romero, you sentimental old fool. You kept it. Fifty-seven years.'],
-            ['nana', 'I kept the ticket stub, you know. It\'s in my recipe box. Don\'t you dare tell him.'],
+            ['nana', 'I kept mine too, you know. The other half. It\'s in my recipe box. Don\'t you dare tell him.'],
           ],
         },
       ],

@@ -25,7 +25,7 @@ StoryData.add({
       type: 'talk', who: 'nana',
       lines: [
         ['nana', 'Two days, {name}. Two days until the Pancake Festival.'],
-        ['nana', 'Seven blue ribbons I have won. Seven. Every year since I opened, except one.'],
+        ['nana', 'Seven blue ribbons I have won. Seven. Every year I entered, except one.'],
         ['you', 'Which year did you lose?'],
         ['nana', 'I did not lose. The year Walter got sick, I did not enter. That is not losing. That is life.'],
         ['nana', 'This year, I want that ribbon. For him. One more time.'],
@@ -68,7 +68,7 @@ StoryData.add({
     {
       type: 'talk', who: 'pruitt', at: { lm: 'sugarshack', dx: 110, label: "Pruitt's sugar shack" },
       text: "Get maple syrup from Pruitt's sugar shack in Pinewood",
-      hint: 'East, past the airfield and the farms, into the woods. The e-bike is quickest.',
+      hint: 'East, past the fields and the farms, into the woods. The e-bike is quickest.',
       radio: [
         ['nana', 'Pruitt does not like people. Or talking. Or the colour orange. Are you wearing orange?'],
         ['you', 'No?'],
@@ -85,7 +85,7 @@ StoryData.add({
       ],
     },
     {
-      type: 'hold', verb: 'Fix', name: 'sap taps', icon: '🪣', doneIcon: '✅', hold: 2,
+      type: 'hold', verb: 'Fix', name: 'sap taps', icon: '🍯', doneIcon: '✅', hold: 2,
       text: 'Fix three of Pruitt\'s sap taps on the maple trees (hold X)',
       cast: { pruitt: { at: { lm: 'sugarshack', dx: 110 } } },
       spots: [
@@ -107,7 +107,7 @@ StoryData.add({
       ],
     },
     {
-      type: 'collect', name: 'thunderberries', icon: '🫐',
+      type: 'collect', name: 'thunderberries', icon: '🍇',
       text: 'Pick six bunches of wild thunderberries in Pinewood',
       cast: { pruitt: { at: { lm: 'sugarshack', dx: 110 } } },
       items: [
@@ -421,7 +421,7 @@ StoryData.add({
   collect: {
     name: "Nana's lost blue ribbons", icon: '🎀', reward: { money: 200 },
     items: [
-      { x: -5960, note: '1975: First prize. The year she opened the diner.' },
+      { x: -5960, note: '1975: First prize. The year after she opened the diner.' },
       { x: -8330, note: '1982: "Best in Show". Grandpa Walter framed this one, then lost the frame.' },
       { at: { lm: 'lighthouse', inside: true, floor: 1, dx: 40, label: 'inside the lighthouse' }, note: '1990: The lighthouse keeper "borrowed" it to show his wife. Nana is still annoyed.' },
       { x: -13260, note: '1998: Back when Vane Strip was still called Harbour Road.' },

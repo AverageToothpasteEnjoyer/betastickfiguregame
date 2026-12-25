@@ -3,6 +3,7 @@ const Planes = (() => {
   const { MODELS, size, draw: drawModel } = PlaneModels;
   const FLEET = MODELS.filter(m => !m.story);   // what airlines fly (Story Mode's own planes are lent, never parked)
   // Flight model: thrust, drag, gravity and lift act on the plane's speed and its flight path.
+  // A model's `pace` scales the speeds, gravity and heights below, so a quicker plane handles like a slow one.
   const G = 420;                 // gravity (game units per second squared)
   const ENGINE = 1.2;            // full thrust, as a multiple of the model's accel (drag balances it at top speed)
   const GEAR_DRAG = 1.8;         // wheels out: extra drag
@@ -39,10 +40,10 @@ const Planes = (() => {
 
   // Lift (in game units of acceleration) for a given angle of attack: grows with speed squared and with the
   // angle, until the wings stall and it collapses.
-  function liftFor(speed, stall, aoa) {
+  function liftFor(speed, stall, aoa, gravity) {
     let cl = clampTo(aoa / A_STALL, -1, 1);
     if (Math.abs(aoa) > A_STALL) cl = Math.sign(aoa) * Math.max(0.3, 1 - (Math.abs(aoa) - A_STALL) * 3);
-    return clampTo(G * (speed / stall) ** 2 * cl, -MAX_G * G, MAX_G * G);
+    return clampTo(gravity * (speed / stall) ** 2 * cl, -MAX_G * gravity, MAX_G * gravity);
   }
 
   let fleet = [];
@@ -189,11 +190,11 @@ const Planes = (() => {
       f.y = World.groundY(f.x) - height;
       f.gear = height < 520;
       f.pitch = height < 55 ? approach(f.pitch, 0.07, 0.25 * dt) : -DESCENT;   // flare
-      f.speed = approach(f.speed, f.model.takeoff * 1.05, 20 * dt);
+      f.speed = approach(f.speed, f.model.takeoff * 1.05, 20 * f.model.pace * dt);
       if (height <= 0) { f.phase = 'rollout'; f.y = World.groundY(f.x); }
     } else if (f.phase === 'rollout') {       // braking on the runway
       f.pitch = approach(f.pitch, 0, 0.3 * dt);
-      f.speed = Math.max(25, f.speed - 85 * dt);
+      f.speed = Math.max(25, f.speed - 85 * f.model.pace * dt);
       f.x += f.facing * f.speed * dt;
       f.y = World.groundY(f.x);
       if (f.speed <= 25) {
@@ -333,7 +334,8 @@ const Planes = (() => {
 
   // controls = the pilot's intent, or null when nobody is flying.
   function step(p, controls, dt) {
-    const { takeoff, accel, speed: maxSpeed } = p.model;
+    const { takeoff, accel, speed: maxSpeed, pace } = p.model;
+    const gravity = G * pace;
     const c = controls ?? { throttle: 0, pitch: 0, turn: false, gear: false };
     const stall = takeoff * (p.gear ? GEAR_STALL : STALL_FRACTION);
 
@@ -358,7 +360,7 @@ const Planes = (() => {
       p.gear = false;
     }
     // Low and coming down with the wheels up and the throttle closed: put them down.
-    if (!p.onGround && !p.gear && height < AUTO_GEAR && p.fall > 0 && p.throttle < 0.5) p.gear = true;
+    if (!p.onGround && !p.gear && height < AUTO_GEAR * pace && p.fall > 0 && p.throttle < 0.5) p.gear = true;
 
     if (p.onGround) {
       p.gamma = 0;
@@ -366,15 +368,15 @@ const Planes = (() => {
       p.stalled = false;
       // Wheel brakes (A / Space) and a parked, unattended plane stop it much faster than rolling on its own.
       const braking = c.throttle < 0 || !controls;
-      const rolling = p.speed > 0 ? ROLL_FRICTION : 0;
+      const rolling = p.speed > 0 ? ROLL_FRICTION * pace : 0;
       p.speed = Math.max(0, p.speed + (thrust - dragBase - rolling - (braking ? accel * 2 : 0) - (p.disabled ? accel * 1.1 : 0)) * dt);
       if (p.disabled && p.speed > 30) Crash.scrape(p.x, World.groundY(p.x), p.speed, dt);
       p.x += p.facing * p.speed * dt;
       p.y = World.groundY(p.x);
       // Driving into a hillside: the ground ahead climbs too steeply to follow.
       const rise = (World.groundY(p.x) - World.groundY(p.x + p.facing * 45)) / 45;
-      if (rise > STEEP && p.speed > 140) {
-        crash(p, p.facing * p.speed * 0.5, 0, clamp(0.2 + p.speed / 900));
+      if (rise > STEEP && p.speed > 140 * pace) {
+        crash(p, p.facing * p.speed * 0.5, 0, clamp(0.2 + p.speed / pace / 900));
         return;
       }
 
@@ -383,7 +385,7 @@ const Planes = (() => {
       const auto = controls && p.throttle >= 0.6 && p.speed >= takeoff * 1.12;
       const rotate = (c.pitch > 0 || auto) && p.speed >= takeoff;
       p.pitch = approach(p.pitch, rotate ? ROTATE_PITCH : 0, (rotate ? ROTATE_RATE : 0.6) * dt);
-      if (rotate && liftFor(p.speed, stall, p.pitch) >= G) {
+      if (rotate && liftFor(p.speed, stall, p.pitch, gravity) >= gravity) {
         p.onGround = false;
         p.y -= 3;
         p.climbOut = true;
@@ -408,8 +410,8 @@ const Planes = (() => {
         } else if (p.gear && p.throttle < 0.5 && height < 500) {
           p.climbOut = false;
           aim = -GLIDE_ANGLE;
-          if (height < FLARE_HEIGHT) {   // flare: ease the descent out just before the wheels meet the runway
-            aim = -GLIDE_ANGLE * Math.max(0.15, height / FLARE_HEIGHT);
+          if (height < FLARE_HEIGHT * pace) {   // flare: ease the descent out just before the wheels meet the runway
+            aim = -GLIDE_ANGLE * Math.max(0.15, height / (FLARE_HEIGHT * pace));
             assist = 1.2;
           }
         } else {
@@ -426,12 +428,12 @@ const Planes = (() => {
 
       // Forces along the flight path: thrust, drag (more when stalled or with the wheels out) and gravity.
       const aoaNow = wrap(p.pitch - p.gamma);
-      const lift = liftFor(p.speed, stall, aoaNow);
+      const lift = liftFor(p.speed, stall, aoaNow, gravity);
       const drag = dragBase * (1 + 5 * aoaNow * aoaNow);
-      p.speed = clampTo(p.speed + (thrust - drag - G * Math.sin(p.gamma)) * dt, 25, maxSpeed * 1.3);
+      p.speed = clampTo(p.speed + (thrust - drag - gravity * Math.sin(p.gamma)) * dt, 25, maxSpeed * 1.3);
 
       // Lift beyond the weight curves the flight path upward; too little and it curves down.
-      p.gamma = wrap(p.gamma + ((lift - G * Math.cos(p.gamma)) / Math.max(p.speed, 120)) * dt);
+      p.gamma = wrap(p.gamma + ((lift - gravity * Math.cos(p.gamma)) / Math.max(p.speed, 120 * pace)) * dt);
 
       const fall = -Math.sin(p.gamma) * p.speed;   // positive = going down
       p.fall = fall;
@@ -446,9 +448,9 @@ const Planes = (() => {
         const along = p.facing * Math.cos(p.gamma) * p.speed;
         const closing = (fall - along * sl) / Math.sqrt(1 + sl * sl);
         const rel = p.pitch + Math.atan(sl * p.facing);   // the nose against the ground ahead
-        const belly = !p.gear && closing < BELLY_FALL && Math.abs(rel) < BELLY_PITCH && p.speed < p.model.takeoff * 1.7;
-        if ((!p.gear && !belly) || closing > CRASH_FALL || rel < -CRASH_PITCH || rel > TAIL_STRIKE) {
-          const severity = clamp((closing - 100) / 350 + Math.max(0, p.speed - 400) / 1000
+        const belly = !p.gear && closing < BELLY_FALL * pace && Math.abs(rel) < BELLY_PITCH && p.speed < p.model.takeoff * 1.7;
+        if ((!p.gear && !belly) || closing > CRASH_FALL * pace || rel < -CRASH_PITCH || rel > TAIL_STRIKE) {
+          const severity = clamp((closing / pace - 100) / 350 + Math.max(0, p.speed / pace - 400) / 1000
             + (rel < -CRASH_PITCH ? 0.15 : 0) + (p.gear ? 0 : 0.05));
           crash(p, along, fall, severity);
           return;
@@ -469,14 +471,14 @@ const Planes = (() => {
         if (hit.news) Aftermath.bringDown(hit.heli);
         else if (isGuest()) { Police.bringDown(hit.heli, mine); Net.toHost({ heliDown: [hit.heli.x, hit.heli.y] }); }
         else Police.bringDown(hit.heli, mine);
-        crash(p, p.facing * p.speed * 0.3, 0, clamp(0.4 + p.speed / 800));
+        crash(p, p.facing * p.speed * 0.3, 0, clamp(0.4 + p.speed / pace / 800));
         return;
       }
     }
 
     if (p.speed > 60 && hitsBuilding(p)) {
       // Wreckage rebounds off the wall.
-      crash(p, -p.facing * p.speed * 0.25, 0, clamp(0.25 + p.speed / 1000));
+      crash(p, -p.facing * p.speed * 0.25, 0, clamp(0.25 + p.speed / pace / 1000));
       return;
     }
 

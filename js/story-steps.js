@@ -156,21 +156,59 @@
     status: K => `${K.data.n}/${K.step.count || 1}`,
   });
 
+  // A one-off bit of work for the story (a night on the cameras, a concert) without taking the job:
+  // the job's own little tasks, played in order inside the building. tasks: [[prop, 'Label'], ...].
+  const gigSpot = K => ({ shop: K.step.place, inside: true, label: Work.PLACES[K.step.place].name });
+  function gigPress(K) {
+    if (!inRoomOf(K, gigSpot(K)) || Work.playing || K.data.n >= K.step.tasks.length) return false;
+    const d = K.data, task = K.step.tasks[d.n];
+    Work.play(task[0], ok => {
+      if (ok) { d.n++; Sound.play('coin'); Shop.say(`${task[1]} ✓  ${d.n}/${K.step.tasks.length}`); }
+      else Shop.say('Not quite. Try again.');
+    });
+    return true;
+  }
+  T('gig', {
+    init: () => ({ n: 0, paid: false }),
+    text: (s, api) => s.text || `Help out at ${label({ shop: s.place }, api)}`,
+    target: K => (inRoomOf(K, gigSpot(K)) ? null : K.where(gigSpot(K))),
+    press: gigPress,   // E, or X like any job
+    use: gigPress,
+    update(K) {
+      if (K.data.n < K.step.tasks.length) return false;
+      if (!K.data.paid && K.step.pay) Phone.earn(K.step.pay, K.fill(K.step.payLabel || Work.PLACES[K.step.place].name));
+      K.data.paid = true;
+      return true;
+    },
+    status: K => `${K.data.n}/${K.step.tasks.length}`,
+    draw(K, g, layer, room) {
+      const w = K.where(gigSpot(K));
+      if (!w || !K.sameRoom(room, w.room) || Work.playing || K.data.n >= K.step.tasks.length || Shop.prompt(K.me)) return;   // a message is showing there
+      StoryArt.bubble(g, K.me.x, K.me.y - 92, 'X: ' + K.step.tasks[K.data.n][1]);
+    },
+  });
+
   T('earn', {
     init: () => ({ got: 0 }),
     text: s => `Earn $${s.amount.toLocaleString()} (any way you like)`,
-    ledger(K, labelIn, amount) { if (amount > 0 && !String(labelIn).startsWith('Story:')) K.data.got += amount; },
+    ledger(K, labelIn, amount) {
+      if (amount > 0 && !String(labelIn).startsWith('Story:')) K.data.got += amount;
+      else if (amount < 0 && NPCs.dead) K.data.got = Math.max(0, K.data.got + amount);   // dropped when knocked out: picking it up again is not earning it
+    },
     update: K => K.data.got >= K.step.amount,
     status: K => `$${Math.min(K.data.got, K.step.amount).toLocaleString()} / $${K.step.amount.toLocaleString()}`,
   });
 
   function tryPay(K) {
     const amount = K.step.amount;
-    if (NPCs.money < amount) {
-      K.say(K.step.short || [[K.step.who || '*', `That's $${amount.toLocaleString()}. You've only got $${NPCs.money.toLocaleString()} on you.`]]);
-      return true;
+    if (!K.data.paid) {   // saved, so leaving mid-conversation never charges you twice
+      if (NPCs.money < amount) {
+        K.say(K.step.short || [[K.step.who || '*', `That's $${amount.toLocaleString()}. You've only got $${NPCs.money.toLocaleString()} on you.`]]);
+        return true;
+      }
+      Phone.spend(amount, K.fill(K.step.label || 'Payment'));
+      K.data.paid = true;
     }
-    Phone.spend(amount, K.fill(K.step.label || 'Payment'));
     K.rt.paying = true;
     K.say(K.step.lines || [], { done: () => { K.data.done = true; } });
     return true;
@@ -194,7 +232,7 @@
     target: K => K.where({ shop: sellerOf(K.step.item), inside: true, floor: CarModels.byId[K.step.item] ? 0 : ((Shop.itemById(K.step.item) || {}).floor || 0) }),
     update(K) {
       const now = countOf(K.step.item);
-      if (now > K.data.last) K.data.got += now - K.data.last;
+      if (now > K.data.last && K.me.inShop === sellerOf(K.step.item)) K.data.got += now - K.data.last;   // bought, not picked up off the street
       K.data.last = now;
       return K.data.got >= (K.step.count || 1);
     },
@@ -402,7 +440,7 @@
       else K.say(spot.empty || [['*', (K.step.empty || ['Nothing here.', 'Not here either.', 'Just dust.', 'Nope.'])[K.data.checked.length % 4]]], { done: () => { K.rt.busy = false; } });
       return true;
     },
-    update: K => K.data.done === true,
+    update: K => K.data.done === true || (K.data.checked.includes(K.data.answer) && !K.rt.busy),   // (found it, then left before the lines finished)
     status: K => `${K.data.checked.length}/${K.step.spots.length} searched`,
     draw(K, g, layer, room) {
       K.step.spots.forEach((s, i) => {
@@ -421,8 +459,8 @@
     init: (s, api) => ({ done: [], left: s.limit ? s.limit * api.diff.time : null }),
     text: s => s.text || `${s.verb || 'Fix'} ${s.spots.length} ${s.name || 'things'} (hold X)`,
     target: K => nearest(K, K.step.spots.filter((_, i) => !K.data.done.includes(i)).map(s => s.at || s)),
-    holding: K => K.step.spots.some((s, i) => !K.data.done.includes(i) && K.isAt(s.at || s, 50)),
-    use: K => K.step.spots.some((s, i) => !K.data.done.includes(i) && K.isAt(s.at || s, 50)),
+    holding: K => !Cars.driving && K.step.spots.some((s, i) => !K.data.done.includes(i) && K.isAt(s.at || s, 50)),
+    use: K => !Cars.driving && K.step.spots.some((s, i) => !K.data.done.includes(i) && K.isAt(s.at || s, 50)),
     update(K, dt) {
       if (K.data.left !== null) { K.data.left -= dt; if (K.data.left <= 0) return 'fail ' + (K.step.lateText || 'Out of time'); }
       K.rt.progress = K.rt.progress || {};
@@ -477,7 +515,10 @@
   T('fight', {
     init: () => ({ wave: 0, spawned: false }),
     text: s => s.text || 'Win the fight',
-    enter(K) { K.rt.tag = K.newTag(); },
+    enter(K) {
+      K.rt.tag = K.newTag();
+      K.data.spawned = false;   // after loading, the wave you were on comes back (the waves you beat stay beaten)
+    },
     target(K) {
       if (K.data.spawned) {
         const foes = K.foesOf(K.rt.tag).filter(n => n.mood !== 'out').sort((a, b) => Math.abs(a.body.x - K.me.x) - Math.abs(b.body.x - K.me.x));
@@ -491,14 +532,18 @@
       if (!at) return true;
       if (!K.data.spawned) {
         if (!K.sameRoom(K.roomOf(K.me), at.room) || Math.abs(World.dx(K.subjectX(), at.x)) > (K.step.trigger || 650)) return false;
-        const list = waves[K.data.wave] || [];
+        const list = (waves[K.data.wave] || []).slice();
+        // More of them as the story goes on (chapter 4+: one extra grunt a wave, chapter 12+: two).
+        const n = K.story && K.story.ch + 1, extra = K.step.noExtra || !n ? 0 : n >= 12 && n <= 23 ? 2 : n >= 4 && n <= 23 ? 1 : 0;
+        const like = list.find(s => !s.boss && (s.hp || 100) < 250) || { name: 'Grey Coat', hat: '#4b5563' };
+        for (let e = 0; e < extra; e++) list.push({ kind: e % 2 ? 'civilian' : 'tough', name: like.name || 'Grey Coat', hat: like.hat === undefined ? '#4b5563' : like.hat, color: like.color, hp: Math.min(like.hp || 90, 60 + n * 2), power: 8, cash: 15 });
         list.forEach((spec, i) => {
           const side = i % 2 ? 1 : -1, x = at.x + side * (110 + Math.floor(i / 2) * 60) * (at.room ? 0.6 : 1) + (K.step.offset || 0);
           K.foe({ ...spec, room: at.room ? K.step.at : null }, x, K.rt.tag);
         });
         K.data.spawned = true;
         const shout = (K.step.shouts || [])[K.data.wave];
-        if (shout) K.say(shout, { radio: true });
+        if (shout) K.say(shout, { radio: true, shout: true });
         return false;
       }
       if (K.foesLeft(K.rt.tag) === 0) {
@@ -509,11 +554,7 @@
         K.toast('Here come more!');
         return false;
       }
-      if (Math.abs(World.dx(K.subjectX(), at.x)) > (K.step.leash || 2600)) {
-        K.clearFoes(K.rt.tag);
-        K.data.spawned = false;
-        K.toast('They are waiting for you…');
-      }
+      // Running off no longer resets the fight: they stay where they are (and come at you again when you're back).
       return false;
     },
     leave(K) { K.clearFoes(K.rt.tag); },
@@ -554,7 +595,7 @@
           K.rt.body.hat = tgt.hat || '#4b5563';
           if (tgt.acc) K.rt.body.accessory = StoryArt.accessory(tgt.acc);
         }
-        if (s.shout) K.say(s.shout, { radio: true });
+        if (s.shout) K.say(s.shout, { radio: true, shout: true });
         K.data.stage = 1;
       }
       const x = K.rt.car ? K.rt.car.x : K.rt.body.x;
@@ -622,7 +663,9 @@
     },
     target: K => (K.rt.c ? { x: K.rt.c.body.x, room: K.rt.c.room, label: K.fill(who(K.step.who)) } : null),
     update(K, dt) {
-      const c = K.rt.c, b = c.body, s = K.step;
+      const c = K.rt.c, s = K.step;
+      if (!c) return false;
+      const b = c.body;
       const path = s.path;
       const atEnd = K.data.i >= path.length - 1;
       const gap = World.dx(b.x, K.subjectX()), dist = Math.abs(gap);
@@ -694,6 +737,7 @@
       K.rt.c = c;
       K.rt.tag = K.newTag();
       c.noTalk = true;
+      if (K.data.ambushed && !K.data.cleared) K.data.ambushed = false;   // reloaded mid-ambush: the attackers weren't saved, so they come again
       if (K.data.cx !== undefined) {   // carrying on after a reload: they are where they were
         if (K.data.riding && (Cars.driving || K.plane)) c.mode = 'hidden';
         else { K.putIn(c.body, K.data.riding ? K.me.x - 40 : K.data.cx, K.data.riding ? K.roomOf(K.me) : K.data.croom); c.room = K.data.riding ? K.roomOf(K.me) : K.data.croom; }
@@ -705,8 +749,9 @@
       return K.where(K.step.to);
     },
     update(K, dt) {
-      const c = K.rt.c, b = c.body, me = K.me, s = K.step;
+      const c = K.rt.c, me = K.me, s = K.step;
       if (!c) return false;
+      const b = c.body;
       const myRoom = K.roomOf(me);
       // riding along
       if (Cars.driving || K.plane) {
@@ -727,9 +772,10 @@
       if (s.ambush && !K.data.ambushed && Math.abs(World.dx(me.x, s.ambush.at)) < 260) {
         K.data.ambushed = true;
         s.ambush.enemies.forEach((spec, i) => K.foe(spec, s.ambush.at + (i % 2 ? 1 : -1) * (140 + i * 30), K.rt.tag));
-        if (s.ambush.lines) K.say(s.ambush.lines, { radio: true });
+        if (s.ambush.lines) K.say(s.ambush.lines, { radio: true, shout: true });
       }
       if (K.data.ambushed && K.foesLeft(K.rt.tag) > 0) return false;
+      if (K.data.ambushed) K.data.cleared = true;
       K.data.cx = Math.round(b.x); K.data.croom = c.room; K.data.riding = c.mode === 'hidden';
       const with_ = c.mode === 'hidden' || (K.sameRoom(c.room, myRoom) && Math.abs(World.dx(b.x, me.x)) < 160);
       return with_ && K.isAt(s.to, s.radius || 140);
@@ -787,8 +833,12 @@
 
   T('breakout', {
     text: () => 'Break out of Blackrock Prison',
+    // Started without being locked up (the chapter picked again, an old save): in you go.
+    enter(K) { if (!Prison.serving && !K.me.inPrison && !K.data.out) Prison.lock(K.me, 600, true); },
     target(K) { const c = World.prisonsIn(-50000, 80000)[0]; return c ? { x: c.x0 - 120, room: null, label: 'the front gate' } : null; },
-    update: K => !Prison.serving && !K.me.inPrison,
+    update: K => !NPCs.dead && !Prison.serving && !K.me.inPrison,
+    // Moved on some other way (skipped, a chapter picked from the list): don't stay a prisoner.
+    leave(K) { if (K.me.inPrison) Prison.release(K.me); Prison.pardon(); },
   });
 
   // Get past guards without being seen. guards: [{ x0, x1, see }]; to: where to get to.
@@ -968,7 +1018,7 @@
     },
     target(K) {
       if (!K.plane) {
-        if (K.data.stage >= 1 && !K.step.land) return null;
+        if (K.data.stage >= 3) return null;
         const p = Planes.fleet.find(q => q.story === ((K.step.planeSpec && K.step.planeSpec.tag) || 'sal') && !q.wrecked);
         return p ? { x: p.x, room: null, label: 'the plane' } : null;
       }
@@ -979,8 +1029,8 @@
       const p = K.plane, s = K.step;
       if (!p) {
         if (K.data.stage === 3) return true;
-        const mine = Planes.fleet.find(q => q.story === ((s.planeSpec && s.planeSpec.tag) || 'sal'));
-        if (s.planeTag !== 'any' && (!mine || mine.wrecked) && K.data.stage > 0) return 'fail ' + K.fill(s.crashText || 'You wrecked the plane!');
+        const mine = Planes.fleet.find(q => q.story === ((s.planeSpec && s.planeSpec.tag) || 'sal') && !q.wrecked);   // (an old wreck from a try before doesn't count)
+        if (s.planeTag !== 'any' && !mine && K.data.stage > 0) return 'fail ' + K.fill(s.crashText || 'You wrecked the plane!');
         return false;
       }
       if (K.data.stage === 0) K.data.stage = 1;
@@ -1051,7 +1101,7 @@
         jet.falling = true;
         // it goes down in the canyon, trailing smoke
         const fall = setInterval(() => {
-          if (!jet || jet.done) { clearInterval(fall); return; }
+          if (!jet || jet.done || !Story.active) { clearInterval(fall); return; }
           jet.x += jet.facing * 6; jet.y += 7; jet.pitch = -0.35;
           Crash.smoke(jet.x - jet.facing * 30, jet.y, 14);
           if (jet.y >= World.groundY(jet.x) - 10) { Crash.boom(jet.x, World.groundY(jet.x) - 20, 0.8); jet.done = true; clearInterval(fall); }
@@ -1065,7 +1115,7 @@
     const temp = Planes.spawnAt(s.model ?? 7, -9e5);
     const i = Planes.fleet.indexOf(temp);
     if (i >= 0) Planes.fleet.splice(i, 1);
-    const start = s.path[0];
+    const start = s.path[Math.min(K.data.i || 0, s.path.length - 1)];   // after loading a save, from where the chase had got to
     const jet = { ...temp, phase: 'story', x: start[0], y: World.groundY(start[0]) - start[1], facing: 1, speed: 0, pitch: 0, gear: false, alpha: 1, t: 0, done: false };
     Planes.flights.push(jet);
     return jet;
@@ -1162,6 +1212,7 @@
       if (!b) return;
       const y = K.me.floorY, t = performance.now() / 1000;
       const menu = K.step.menu || ['pancakes', 'coffee'];
+      if (!K.rt.orders) return;   // (the lines before the rush are still playing)
       const need = new Set(K.rt.orders.flatMap(o => o.items).filter(it => !K.rt.hands.includes(it)));
       for (const [key, dish] of Object.entries(DISH)) {
         if (!menu.includes(key)) continue;

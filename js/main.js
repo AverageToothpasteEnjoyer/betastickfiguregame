@@ -201,24 +201,24 @@
         if (intent.vehicle) getOut();
       } else if (player.inShop) {
         // Inside a shop, X buys what you are standing at, or takes you out.
-        if (intent.use && !player.stun && Shop.reachable(player)) {
-          Shop.use(player);
+        if ((intent.use || intent.door) && !player.stun && Shop.reachable(player)) {
+          Shop.use(player, intent.door);   // G is for the door, X for everything else
           intent.punch = false;
         }
         hijack = 0;
       } else {
         if (Cars.nearest(player)) tryCar(intent, dt);
         else tryHijack(intent, dt);
-        // X works whatever you are standing at; otherwise (or next to someone) it punches.
-        if (!NPCs.near(player)) {
-          if (Prison.nearDoor(player)) {
+        // G opens doors even with people about (it punches nobody). X unlocks prison doors, unless someone is in reach.
+        if (Prison.nearDoor(player)) {
+          if (!NPCs.near(player)) {
             if (Prison.hasKeys) intent.punch = false;
             tryUnlock(intent, dt);
-          } else if (Home.nearDoor(player)) {
-            if (intent.use) { Home.toggle(player); intent.punch = false; }
-          } else if (shopAt()) {
-            if (intent.use) { Shop.enter(player, shopAt()); intent.punch = false; }
           }
+        } else if (Home.nearDoor(player)) {
+          if (intent.door && !player.stun) Home.toggle(player);
+        } else if (shopAt()) {
+          if (intent.door && !player.stun) Shop.enter(player, shopAt());
         }
       }
     }
@@ -334,12 +334,13 @@
     const height = Math.max(0, World.groundY(p.x) - p.y);
     const climb = -p.fall;
     const stall = p.model.takeoff * (p.gear ? 0.5 : 0.68);
+    const pace = p.model.pace || 1;   // quicker planes: the warnings come from further up
     flight.throttle.style.width = Math.round(p.throttle * 100) + '%';
     setText(flight.throttleText, Math.round(p.throttle * 100) + '%');
     flight.speed.style.width = Math.min(100, (p.speed / p.model.speed) * 100) + '%';
     flight.stallMark.style.left = (stall / p.model.speed) * 100 + '%';
     flight.takeoffMark.style.left = (p.model.takeoff / p.model.speed) * 100 + '%';
-    setText(flight.speedText, Math.round(p.speed * 0.35) + ' kts');
+    setText(flight.speedText, Math.round(Speed.mph(p.speed)) + ' mph');
     setText(flight.altitude, Math.round(height * 0.23) + ' ft');
     setText(flight.climb, p.onGround ? 'on the ground' : (climb >= 0 ? '▲ ' : '▼ ') + Math.round(Math.abs(climb) * 0.23 * 60 / 10) * 10 + ' ft/min');
     flight.gear.className = p.gear ? 'down' : 'up';
@@ -349,9 +350,9 @@
     let warn = '', level = '';
     const gliding = !p.onGround && p.gear && p.throttle < 0.5 && height < 500;
     if (!p.onGround && p.stalled) { warn = 'STALL: throttle up (Shift) and nose down (→)'; level = 'bad'; }
-    else if (!p.onGround && height < 260 && p.fall > 260) { warn = 'PULL UP (←)'; level = 'bad'; }
+    else if (!p.onGround && height < 260 * pace && p.fall > 260 * pace) { warn = 'PULL UP (←)'; level = 'bad'; }
     else if (gliding) { warn = 'Landing: it glides down by itself. Keep the throttle low'; level = 'info'; }
-    else if (!p.onGround && !p.gear && height < 300 && p.fall > 0) { warn = 'Wheels coming down for landing'; level = 'warn'; }
+    else if (!p.onGround && !p.gear && height < 300 * pace && p.fall > 0) { warn = 'Wheels coming down for landing'; level = 'warn'; }
     else if (p.onGround && p.throttle < 0.6) { warn = 'Open the throttle to take off: hold Shift'; level = 'info'; }
     else if (p.onGround && p.speed < p.model.takeoff) { warn = 'Picking up speed...'; level = 'info'; }
     else if (p.onGround) { warn = 'Lifting off: or pull up now (←)'; level = 'info'; }
@@ -387,7 +388,7 @@
       setText(hint, dash.hint);
       setText(prompt, `${car.model.title} · ${dash.text} · condition ${Math.round(100 * car.hp / car.model.hp)}%${sell}`);
     } else {
-      setText(hint, 'A/D or ←/→ move · Shift run · Space/W/↑ jump');
+      setText(hint, 'A/D or ←/→ move · Shift run · Space/W/↑ jump · F block · G door');
       const near = player.grounded && !player.inShop && Planes.nearest(player.x, player.y);
       if (Prison.serving) setText(prompt, Prison.hasKeys ? 'You have the keys: hold X at a door to unlock it' : 'Punch the bars to break out (noisy!), or beat a guard for his keys');
       else setText(prompt, near ? `Hold J to ${near.permitted ? 'climb into' : 'hijack'} the ${near.model.name}` : '');
@@ -396,7 +397,7 @@
   }
 
   // The prompt floats over your head, with a bar that fills while you hold X.
-  function drawLabel(text, progress, lift = 100) {
+  function drawLabel(text, progress, lift = 132) {   // high enough to clear the name tags over people's heads
     const x = player.x, y = player.y - lift;
     ctx.font = 'bold 15px sans-serif';
     const half = Math.max(74, ctx.measureText(text).width / 2 + 12);
@@ -416,23 +417,24 @@
     if (Cars.driving) return;
     if (player.inShop) {
       const text = Shop.prompt(player);
-      if (text) drawLabel(text, 0);
-      else if (Talk.target(player) && !Talk.current) drawLabel('Press E: talk', 0);
+      // Rooms are low: keep it just over your head, under the sign.
+      if (text) drawLabel(text, 0, 88);
+      else if (Talk.target(player) && !Talk.current) drawLabel('Press E: talk', 0, 88);
       return;
     }
     const shop = shopAt();
-    if (shop && !NPCs.near(player) && !player.stun) {
+    if (shop && !player.stun) {
       const busy = Cars.nearest(player) || Planes.nearest(player.x, player.y);
-      const name = shop.type === 'dealership' ? 'the dealership' : shop.type === 'ebikes' ? 'the bike shop' : shop.type === 'store' ? 'the convenience store' : shop.type === 'shop' ? 'the shop' : shop.type === 'gunstore' ? 'the gun store' : Work.PLACES[shop.type] ? Work.PLACES[shop.type].name : 'the building';
-      drawLabel('Press X: go into ' + name, 0, busy ? 144 : 100);
+      const name = shop.type === 'dealership' ? 'the dealership' : shop.type === 'ebikes' ? 'the bike shop' : shop.type === 'store' ? 'the convenience store' : shop.type === 'shop' ? 'the shop' : shop.type === 'gunstore' ? 'the gun store' : Work.PLACES[shop.type] ? Work.PLACES[shop.type].name : (Story.active && Story.buildingName(shop.type)) || ({ barn: 'the barn', hangar: 'the hangar', church: 'the church', school: 'the school', hospital: 'the hospital', bank: 'the bank', hotel: 'the hotel', cafe: 'the cafe', cinema: 'the cinema', warehouse: 'the warehouse', factory: 'the factory', cabin: 'the cabin', lodge: 'the lodge', house: 'the house', townhall: 'the town hall', firestation: 'the fire station', skyscraper: 'the tower' })[shop.type] || 'the building';
+      drawLabel('Press G: go into ' + name, 0, busy ? 170 : 132);
     }
     const car = Cars.nearest(player);
-    if (car && !player.stun) {
+    if (car && !player.stun && !(Story.active && StoryArt.prompting)) {
       drawLabel(Cars.prompt(car), Cars.mine(car) ? 0 : hijack);
       return;
     }
-    if (Home.nearDoor(player) && !NPCs.near(player) && !player.stun) {
-      drawLabel('Press X: ' + (player.inHome ? 'go outside' : 'go inside'), 0);
+    if (Home.nearDoor(player) && !player.stun) {
+      drawLabel('Press G: ' + (player.inHome ? 'go outside' : 'go inside'), 0);
       return;
     }
     const nearPlane = Planes.nearest(player.x, player.y);
@@ -490,8 +492,8 @@
   function drawFightPrompt() {
     if (player.stun || Cars.driving || Talk.current || !NPCs.near(player)) return;
     // Next to a car or plane too? Its label has this spot, so sit above it.
-    const car = Cars.nearest(player) || Planes.nearest(player.x, player.y);
-    const x = player.x, y = player.y - (car ? 142 : 100);
+    const car = Cars.nearest(player) || Planes.nearest(player.x, player.y) || (!player.inShop && (shopAt() || Home.nearDoor(player)));
+    const x = player.x, y = player.y - (car ? 176 : 136);
     ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
     ctx.fillRect(x - 92, y - 20, 184, 26);
     ctx.fillStyle = '#ffffff';

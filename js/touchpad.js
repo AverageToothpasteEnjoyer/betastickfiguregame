@@ -6,7 +6,7 @@ const TouchPad = (() => {
   const LAYOUTS = {
     foot: {
       left: [['KeyA', '◀'], ['KeyD', '▶'], ['KeyS', 'Duck']],
-      right: [['run', 'Run'], ['KeyE', 'Talk', 'E'], ['KeyJ', 'Car', 'J'], ['KeyK', 'Kick'], ['KeyX', 'Punch', 'X'], ['KeyW', 'Jump']],
+      right: [['run', 'Run'], ['KeyE', 'Talk', 'E'], ['KeyJ', 'Car', 'J'], ['KeyG', 'Door', 'G'], ['KeyF', 'Block', 'F'], ['KeyK', 'Kick'], ['KeyX', 'Punch', 'X'], ['KeyW', 'Jump']],
     },
     car: {
       left: [['KeyA', '◀'], ['KeyD', '▶']],
@@ -14,7 +14,7 @@ const TouchPad = (() => {
     },
     bike: {
       left: [['KeyA', '◀'], ['KeyD', '▶']],
-      right: [['KeyJ', 'Get out', 'J'], ['KeyQ', 'Wheelie', 'Q'], ['KeyW', 'Brake']],
+      right: [['KeyJ', 'Get out', 'J'], ['KeyS', 'Trick', 'S'], ['KeyQ', 'Wheelie', 'Q'], ['KeyW', 'Brake']],
     },
     plane: {
       left: [['ArrowLeft', 'Nose up'], ['ArrowRight', 'Nose down']],

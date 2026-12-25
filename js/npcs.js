@@ -156,7 +156,7 @@ const NPCs = (() => {
         if (Math.abs(x - World.spawnX) > 500 && !World.onRunway(x)) add(create(x));
       }
     }
-    if (Rules.police && !isGuest()) {
+    if (Rules.police && Rules.patrols !== false && !isGuest()) {
       for (let x = 700 + 1500 * Math.ceil((from - 700) / 1500); x < to; x += 1500) {
         if (World.isTown(x) && Math.abs(x - World.spawnX) > 400) add(create(x, 'cop'));
       }
@@ -189,6 +189,9 @@ const NPCs = (() => {
   }
 
   const say = (x, y, text, color) => texts.push({ x, y, text, color, age: 0 });
+  // In Story Mode your fists are only for the story's fights (and prison guards, for their keys): passers-by are left alone.
+  // In the story, passers-by can't be hit: only the story's own enemies, prison guards, and anyone who is fighting you.
+  const hittable = n => !(typeof Story !== 'undefined' && Story.active) || Boolean(n.storyTag) || n.warder || n.mood === 'fight' || Boolean(n.dispatched);
 
   const SHOUT_SIGHT = 700;     // as far as an officer can see a crime
   // The nearest officer who can see it yells at you.
@@ -442,6 +445,25 @@ const NPCs = (() => {
   const hitPlayer = (player, npc) => struck(player, blow(npc), npc.body.x, npc.kind === 'brute');
 
   function struck(player, power, fromX, heavy) {
+    // Blocking (hold F) facing the blow: it mostly glances off, and you keep your feet.
+    // A guard wears down: a few blows in a row break it, and it comes back while you rest.
+    const now = performance.now() / 1000;
+    hero.guard = Math.min(1, (hero.guard === undefined ? 1 : hero.guard) + (now - (hero.guardT || now)) * 0.3);
+    hero.guardT = now;
+    let blocked = player.guarding && World.dx(player.x, fromX) * player.facing >= 0;
+    if (blocked) {
+      hero.guard -= heavy ? 0.45 : 0.25;
+      if (hero.guard <= 0) { hero.guard = 0; blocked = false; say(player.x, player.y - 90, 'guard broken!', '#b91c1c'); }
+    }
+    if (blocked) {
+      const chip = Math.round(soak(power * 0.2));
+      hero.hp = Math.max(0, hero.hp - chip);
+      if (hero.hp === 0) { killPlayer(player, fromX); return; }
+      hero.sinceHit = 0;
+      say(player.x, player.y - 70, 'blocked', '#3b6fd4');
+      player.vx = -Math.sign(World.dx(player.x, fromX) || 1) * (heavy ? 160 : 60);
+      return;
+    }
     const damage = Math.round(soak(power));
     hero.hp = Math.max(0, hero.hp - damage);
     hero.sinceHit = 0;
@@ -556,7 +578,7 @@ const NPCs = (() => {
       && y > feet - (crouching ? 36 : 62) && y < feet + 6;
     const hits = [];
     for (const n of people) {
-      if (n.mood !== 'out' && Player.layerOf(n.body) === layer && inLine(n.body.x, n.body.y, n.body.crouching)) hits.push({ at: gap(n.body.x), npc: n });
+      if (n.mood !== 'out' && hittable(n) && Player.layerOf(n.body) === layer && inLine(n.body.x, n.body.y, n.body.crouching)) hits.push({ at: gap(n.body.x), npc: n });
     }
     if (Net.active) {
       for (const o of Others.proxies()) {
@@ -896,7 +918,7 @@ const NPCs = (() => {
       // Hit only the closest person in range, whether that is a player or not.
       const gap = x => Math.abs(World.dx(player.x, x));
       const target = people
-        .filter(n => n.mood !== 'out' && connects(player, n.body))
+        .filter(n => n.mood !== 'out' && hittable(n) && connects(player, n.body))
         .sort((a, b) => gap(a.body.x) - gap(b.body.x))[0];
       const rival = (Net.active ? Others.proxies() : [])
         .filter(o => o.here && connects(player, o))
@@ -1535,7 +1557,7 @@ const NPCs = (() => {
   // Is there someone close enough to be worth swinging at?
   const near = player => {
     const close = b => Player.layerOf(b) === Player.layerOf(player) && Math.abs(World.dx(player.x, b.x)) < 70 && Math.abs(b.y - player.y) < 45;
-    return player.grounded && (people.some(n => n.mood !== 'out' && close(n.body)) || (Net.active && Others.proxies().some(o => o.here && !o.inCar && close(o))));
+    return player.grounded && (people.some(n => n.mood !== 'out' && hittable(n) && close(n.body)) || (Net.active && Others.proxies().some(o => o.here && !o.inCar && close(o))));
   };
 
   // A car ploughs through anyone standing in the road. Returns how many it hit.

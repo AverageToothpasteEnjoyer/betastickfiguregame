@@ -355,7 +355,7 @@ const Net = (() => {
         NPCs.sync(message.people);
         NPCs.syncDarts(message.darts);
         Cars.sync(message.cars);
-        Cars.syncTilt(message.tilts);
+        Cars.syncTilt(message.tilts, message.tricks);
         Police.sync(message.helicopters);
         Planes.sync(message.planes);
         return;
@@ -741,7 +741,7 @@ const Net = (() => {
       if (p) {
         post(guest.state, {
           people: NPCs.snapshot(p.state.x, guest.id), darts: NPCs.dartSnapshot(),
-          cars: Cars.snapshot(p.state.x, guest.id), tilts: Cars.snapshotTilts(p.state.x, guest.id), helicopters: Police.snapshot(),
+          cars: Cars.snapshot(p.state.x, guest.id), tilts: Cars.snapshotTilts(p.state.x, guest.id), tricks: Cars.snapshotTricks(p.state.x, guest.id), helicopters: Police.snapshot(),
           planes: Planes.snapshot(p.state.x, guest.id),
         });
       }

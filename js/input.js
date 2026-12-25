@@ -53,7 +53,9 @@ const Input = (() => {
         vehicle: pressed.has('KeyJ'),  // fresh press: get in or out
         use: pressed.has('KeyX'),
         useHeld: held('KeyX'),         // unlocking a door
-        turn: pressed.has('KeyF'),
+        turn: pressed.has('KeyF'),     // planes: turn back the other way
+        guard: held('KeyF'),           // on foot: block (hold F)
+        door: pressed.has('KeyG'),     // on foot: go in or out of a building
         // Flying: Shift / Space throttle, left / right arrow the nose.
         throttle: (held('ShiftLeft', 'ShiftRight') ? 1 : 0) - (held('Space') ? 1 : 0),   // planes: Shift / Space = more / less throttle
         pitch: (held('ArrowLeft') ? 1 : 0) - (held('ArrowRight') ? 1 : 0),   // planes: left / right arrow = nose up / down

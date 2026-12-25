@@ -346,7 +346,7 @@ StoryData.add({
     },
   ],
   collect: {
-    name: 'Lost hubcaps', icon: '🛞', reward: { money: 300 },
+    name: 'Lost hubcaps', icon: '💿', reward: { money: 300 },
     items: [
       { x: -14560, note: 'A chrome hubcap with a skull painted on it. Very scary. Slightly dented.' },
       { x: -17880, note: 'Off something expensive. It still smells faintly of someone else\'s money.' },

@@ -214,8 +214,8 @@ const StoryArt = (() => {
       const x = b.x;
       for (const dx of [-60, 60]) { disc(g, x + dx, y - 62, 11, '#bfe6ff'); }
       if (floor === b.floors - 1) {
-        box(g, x - 28, y - 70, 56, 70, '#4b5563');
-        g.fillStyle = 'rgba(255, 230, 130, 0.85)'; g.beginPath(); g.arc(x, y - 82, 26, 0, Math.PI * 2); g.fill(); g.stroke();
+        box(g, x - 28, y - 56, 56, 56, '#4b5563');   // low enough that the floor's name stays readable
+        g.fillStyle = 'rgba(255, 230, 130, 0.85)'; g.beginPath(); g.arc(x, y - 72, 19, 0, Math.PI * 2); g.fill(); g.stroke();
         words(g, 'THE LAMP', x, y - 30, 9, '#f5f5f0');
       } else {
         box(g, x - 90, y - 40, 34, 40, '#8a6a4a');
@@ -321,6 +321,8 @@ const StoryArt = (() => {
   const room = (g, b, floor, y) => (ROOMS[b.type] ? ROOMS[b.type](g, b, floor, y) : false);
 
   // ------------------------------------------------------------------ markers
+  // When the story last showed an "E: ..." prompt: the game keeps its own prompts (steal this car) out of the way.
+  let lastPrompt = -1e9;
   function nameTag(g, body, name, quest, canTalk) {
     const top = body.y - 70 * (body.size || 1) - 18;
     g.save();
@@ -331,7 +333,7 @@ const StoryArt = (() => {
     g.fillRect(body.x - w / 2, top - 13, w, 17);
     g.fillStyle = '#ffffff';
     g.fillText(name, body.x, top);
-    if (quest) {
+    if (quest && !canTalk) {   // right next to them, the talk prompt says it already
       const bob = Math.sin(performance.now() / 180) * 3;
       g.fillStyle = '#ffd93b';
       g.strokeStyle = '#15151a';
@@ -345,7 +347,8 @@ const StoryArt = (() => {
       g.font = 'bold 13px sans-serif';
       const label = 'Press E: talk';
       const lw = g.measureText(label).width + 14;
-      const y = top - (quest ? 66 : 38);
+      const y = top - 38;
+      lastPrompt = performance.now();
       g.fillStyle = 'rgba(0, 0, 0, 0.78)';
       g.fillRect(body.x - lw / 2, y, lw, 21);
       g.fillStyle = '#ffd93b';
@@ -420,7 +423,7 @@ const StoryArt = (() => {
       g.stroke(); g.fill();
       if (label) { g.strokeText(label, sx, sy - 58); g.fillStyle = '#fff'; g.fillText(label, sx, sy - 58); }
     } else {
-      const right = sx > view.w / 2, ex = right ? view.w - 46 : 46, ey = view.h * 0.46 + Math.sin(t * 5) * 4, d = right ? 1 : -1;
+      const right = sx > view.w / 2, ex = right ? view.w - 46 : 46, ey = view.h * (right ? 0.46 : 0.6) + Math.sin(t * 5) * 4, d = right ? 1 : -1;   // on the left, below the objective box
       g.beginPath(); g.moveTo(ex + 30 * d, ey); g.lineTo(ex + 8 * d, ey - 20); g.lineTo(ex + 8 * d, ey - 8); g.lineTo(ex - 26 * d, ey - 8); g.lineTo(ex - 26 * d, ey + 8); g.lineTo(ex + 8 * d, ey + 8); g.lineTo(ex + 8 * d, ey + 20); g.closePath();
       g.stroke(); g.fill();
       const dist = Math.round(Math.abs(x - fromX));
@@ -476,6 +479,7 @@ const StoryArt = (() => {
 
   // A little speech bubble over someone's head.
   function bubble(g, x, y, text) {
+    lastPrompt = performance.now();
     g.save();
     g.font = '18px sans-serif';
     g.textAlign = 'center';
@@ -501,5 +505,5 @@ const StoryArt = (() => {
     g.restore();
   }
 
-  return { accessory, portrait, roomPlan, room, DINER, nameTag, foeTag, sparkle, icon, beacon, arrow, chicken, gate, cone, bubble, bar };
+  return { get prompting() { return performance.now() - lastPrompt < 120; }, accessory, portrait, roomPlan, room, DINER, nameTag, foeTag, sparkle, icon, beacon, arrow, chicken, gate, cone, bubble, bar };
 })();

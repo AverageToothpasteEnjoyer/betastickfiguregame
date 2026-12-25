@@ -3,21 +3,25 @@ const PlaneModels = (() => {
   const U = 14;   // game units per metre of aircraft
 
   // length, body = fuselage width, fin = tail height, gear = leg height,
-  // engine = engine width (all metres). speed/takeoff/accel are game units.
+  // engine = engine width (all metres). speed/takeoff/accel are game units a second; speed.js says
+  // what those are in mph. `pace` (1 unless set) scales gravity and the crash limits with them, so a
+  // quicker plane still handles the same way. The jets are quicker than Story Mode's little props.
   const MODELS = [
-    { name: 'Boeing 737-800',   length: 39.5, body: 3.9, fin: 7,   gear: 2.2, engine: 2.0, tip: 'blended',  nose: 'boeing', speed: 900,  takeoff: 420, accel: 130, seats: 189 },
-    { name: 'Boeing 737 MAX 8', length: 39.5, body: 3.9, fin: 7,   gear: 2.4, engine: 2.4, tip: 'split',    nose: 'boeing', speed: 920,  takeoff: 420, accel: 140, chevrons: true, seats: 178 },
-    { name: 'Boeing 757-200',   length: 47.3, body: 3.9, fin: 8,   gear: 3.5, engine: 2.6, tip: 'none',     nose: 'sharp',  speed: 940,  takeoff: 430, accel: 155, seats: 200 },
-    { name: 'Boeing 767-300',   length: 54.9, body: 5.0, fin: 9,   gear: 3.0, engine: 2.8, tip: 'blended',  nose: 'boeing', speed: 900,  takeoff: 440, accel: 120, bogie: true, seats: 269 },
-    { name: 'Airbus A320',      length: 37.6, body: 4.0, fin: 7,   gear: 2.4, engine: 2.2, tip: 'blended',  nose: 'airbus', speed: 890,  takeoff: 410, accel: 135, seats: 180 },
-    { name: 'Airbus A330-300',  length: 63.7, body: 5.6, fin: 10,  gear: 3.2, engine: 3.0, tip: 'short',    nose: 'airbus', speed: 900,  takeoff: 450, accel: 110, bogie: true, seats: 300 },
-    { name: 'Airbus A380',      length: 72.7, body: 7.4, fin: 13,  gear: 4.0, engine: 3.0, tip: 'fence',    nose: 'airbus', speed: 880,  takeoff: 460, accel: 95,  bogie: true, quad: true, decks: 2, seats: 555 },
-    { name: 'Gulfstream G650',  length: 30.4, body: 2.8, fin: 5,   gear: 1.8, engine: 1.8, tip: 'blended',  nose: 'sharp',  speed: 1050, takeoff: 360, accel: 180, rear: true, seats: 16 },
-    { name: 'Learjet 75',       length: 17.7, body: 2.2, fin: 3.2, gear: 1.3, engine: 1.2, tip: 'blended',  nose: 'sharp',  speed: 1000, takeoff: 330, accel: 200, rear: true, seats: 9 },
+    { name: 'Boeing 737-800',   length: 39.5, body: 3.9, fin: 7,   gear: 2.2, engine: 2.0, tip: 'blended',  nose: 'boeing', speed: 1350,  takeoff: 630, accel: 195, seats: 189 },
+    { name: 'Boeing 737 MAX 8', length: 39.5, body: 3.9, fin: 7,   gear: 2.4, engine: 2.4, tip: 'split',    nose: 'boeing', speed: 1380,  takeoff: 630, accel: 210, chevrons: true, seats: 178 },
+    { name: 'Boeing 757-200',   length: 47.3, body: 3.9, fin: 8,   gear: 3.5, engine: 2.6, tip: 'none',     nose: 'sharp',  speed: 1410,  takeoff: 645, accel: 233, seats: 200 },
+    { name: 'Boeing 767-300',   length: 54.9, body: 5.0, fin: 9,   gear: 3.0, engine: 2.8, tip: 'blended',  nose: 'boeing', speed: 1350,  takeoff: 660, accel: 180, bogie: true, seats: 269 },
+    { name: 'Airbus A320',      length: 37.6, body: 4.0, fin: 7,   gear: 2.4, engine: 2.2, tip: 'blended',  nose: 'airbus', speed: 1335,  takeoff: 615, accel: 203, seats: 180 },
+    { name: 'Airbus A330-300',  length: 63.7, body: 5.6, fin: 10,  gear: 3.2, engine: 3.0, tip: 'short',    nose: 'airbus', speed: 1350,  takeoff: 675, accel: 165, bogie: true, seats: 300 },
+    { name: 'Airbus A380',      length: 72.7, body: 7.4, fin: 13,  gear: 4.0, engine: 3.0, tip: 'fence',    nose: 'airbus', speed: 1320,  takeoff: 690, accel: 143,  bogie: true, quad: true, decks: 2, seats: 555 },
+    { name: 'Gulfstream G650',  length: 30.4, body: 2.8, fin: 5,   gear: 1.8, engine: 1.8, tip: 'blended',  nose: 'sharp',  speed: 1575, takeoff: 540, accel: 270, rear: true, seats: 16 },
+    { name: 'Learjet 75',       length: 17.7, body: 2.2, fin: 3.2, gear: 1.3, engine: 1.2, tip: 'blended',  nose: 'sharp',  speed: 1500, takeoff: 495, accel: 300, rear: true, seats: 9 },
     // Story Mode's own little propeller planes: Sal's old crop duster, and Milo's homemade Tin Goose.
     { name: 'Crop Duster',      length: 10.5, body: 1.9, fin: 2.6, gear: 1.2, engine: 1.0, tip: 'none', nose: 'prop', prop: true, story: true, speed: 760, takeoff: 240, accel: 190, seats: 2, colors: { body: '#f2c12e', tail: '#c0392b', stripe: '#c0392b' } },
     { name: 'Tin Goose',        length: 9.2,  body: 1.8, fin: 2.4, gear: 1.1, engine: 0.9, tip: 'none', nose: 'prop', prop: true, story: true, speed: 700, takeoff: 225, accel: 170, seats: 2, colors: { body: '#b8c0c8', tail: '#2c6fbb', stripe: '#e67e22' }, patches: true },
   ];
+
+  for (const m of MODELS) m.pace = m.story ? 1 : 1.5;
 
   // Every plane wears the same plain paint.
   const PLAIN = { body: '#f4f4f6', tail: '#7d8590', stripe: '#7d8590' };

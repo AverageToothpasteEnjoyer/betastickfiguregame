@@ -50,7 +50,7 @@ StoryData.add({
     },
     {
       type: 'goto', at: 'homeYard', text: 'Answer the door', radius: 110,
-      hint: 'Press X at the door to go outside.',
+      hint: 'Press G at the door to go outside.',
       cast: {
         nana: { at: { x: -130 } }, milo: { at: { x: -180 } }, rosa: { at: { x: -235 } }, gus: { at: { x: -290 } },
         tony: { at: { x: -345 } }, pip: { at: { x: -395 } }, abernathy: { at: { x: -450 } },
@@ -65,7 +65,7 @@ StoryData.add({
         ['pip', 'I made a banner! It says WELCOME BACK. I spelled it right this time. Mostly.'],
         ['abernathy', 'And I have made a casserole. Duchess was very interested in it, so it is probably good.'],
         ['nana', "...You can't. All of you. You have jobs and lives and—"],
-        ['rosa', 'June Holloway. You fed this street for fifty years. When my Eduardo passed, you brought me soup every single day for a month.'],
+        ['rosa', 'June Holloway. You fed this street for fifty years. When my Hector passed, you brought me soup every single day for a month.'],
         ['rosa', 'Let us feed you back. For once.'],
         ['*', 'Nana opens her mouth. Nothing comes out. Then, for the first time since the fire, your grandmother cries where everybody can see.'],
       ],
@@ -126,7 +126,7 @@ StoryData.add({
     {
       type: 'earn', amount: 700,
       text: 'Raise money for the lumber: earn $700 any way you like',
-      hint: 'Work shifts, do odd jobs, help people out. Every dollar counts. (The side jobs pay too.)',
+      hint: 'Work shifts at the garage, pick up what the thugs drop. Every dollar counts. (Side-job rewards don\'t count.)',
       cast: { milo: 'miloStreet', gus: 'gusStreet', tony: 'tonyStreet' },
       radio: [
         ['milo', 'Rubble update: there is a LOT of rubble. Like a mountain. A rubble mountain. Bring money!'],
@@ -387,7 +387,7 @@ StoryData.add({
       { at: { lm: 'hospital', inside: true, dx: -160 }, note: '1981: framed in the hospital waiting room. Someone has written "better than OUR food" on the glass.' },
       { at: { lm: 'vanetower', inside: true, dx: 200 }, note: '1988: framed on the wall of the Vane Tower lobby. Why would Victor Vane keep an old menu from June\'s?' },
       { x: -8760, note: '1990: pinned to the school noticeboard. "Thunder Pancakes" appears for the very first time, spelled "Thundr".' },
-      { x: 4520, note: '1995: left on a bench at the airfield. "Pilot\'s breakfast: free coffee if you land on the first try." Sal has written "RIGGED" across it.' },
+      { x: 4520, note: '1995: left on a bench in the fields. "Pilot\'s breakfast: free coffee if you land on the first try." Sal has written "RIGGED" across it.' },
       { at: { lm: 'lodge', inside: true, dx: 90 }, note: '2003: behind the bar of the ski lodge. Somebody drew a moustache on the little picture of Walter. It suits him.' },
       { x: -19120, note: '2011: in a bottle on Gull Point beach. On the back: "To whoever finds this: go and eat at June\'s. You will not regret it."' },
       { x: 13180, note: '2017: Old Harmon\'s copy, stained with egg. Walter\'s last menu. The specials are in Nana\'s handwriting.' },

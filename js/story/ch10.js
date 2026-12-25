@@ -155,7 +155,7 @@ StoryData.add({
       lines: [
         ['*', 'Click. Click. Click. Page after page. Dates, amounts, initials.'],
         ['*', 'H.S. — $5,000 — every month, for six years. H.S. Harlan Stroud.'],
-        ['*', 'And near the end, dated two weeks ago: "J\'s Diner — incident — B. — $2,000".'],
+        ['*', 'And near the end, dated last week: "J\'s Diner — incident — B. — $2,000".'],
         ['you', 'B. Bruno.'],
         ['you', 'Vane paid two thousand dollars to burn down my grandmother\'s diner.'],
         ['juno', '(on the phone) Did you get it? Holloway? Talk to me. Did you GET it?'],
@@ -332,7 +332,7 @@ StoryData.add({
         {
           type: 'talk', who: 'pip', at: 'pipshouse', text: 'Pip has a job for a professional photographer',
           lines: [
-            ['pip', 'I\'m drawing the cover for Captain Kravix issue twelve. It\'s called "The Wheel of Doom".'],
+            ['pip', 'I\'m drawing the cover for Captain Kravix issue six. It\'s called "The Wheel of Doom".'],
             ['pip', 'I need a picture of the ferris wheel to draw from. A REAL one. Mum says I\'m not allowed to the park on my own.'],
             ['pip', 'Can you take one with your phone? A good one. Not wonky. Captain Kravix deserves straight pictures.'],
           ],

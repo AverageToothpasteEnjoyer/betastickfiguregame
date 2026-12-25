@@ -1131,6 +1131,7 @@ const Scenery = (() => {
     maplerow:   { label: 'Maple Row',     world: 'story', town: true, flat: true, road: true, gap: 55, ground: '#9ccf7c', items: [['house', 5], ['tree', 2], ['fence', 2], ['mailbox', 1], ['lamp', 1], ['cafe', 0.4]] },
     harborpark: { label: 'Harbor Park',   world: 'story', town: true, flat: true, road: true, gap: 60, ground: '#8fcf6f', items: [['tree', 5], ['bench', 2], ['bush', 2], ['lamp', 2]] },
     oldtown:    { label: 'Old Town',      world: 'story', town: true, flat: true, road: true, gap: 45, ground: '#b9b39f', items: [['house', 4], ['building', 2], ['tree', 2], ['lamp', 2], ['cafe', 0.5], ['mailbox', 1], ['church', 0.3]] },
+    kfields:    { label: 'Kravix Fields', world: 'story', flat: true, road: true, gap: 140, ground: '#a8c873', items: [['tree', 3], ['bush', 3], ['fence', 3], ['hay', 2], ['rock', 1], ['lamp', 1]] },
     harmon:     { label: 'Harmon Farms',  world: 'story', flat: true, road: false, gap: 110, ground: '#b9c96a', items: [['barn', 2], ['silo', 2], ['hay', 3], ['fence', 3], ['tree', 1]] },
     pinewood:   { label: 'Pinewood',      world: 'story', flat: false, road: false, gap: 25, ground: '#74b05a', items: [['pine', 5], ['tree', 4], ['bush', 2], ['rock', 1]] },
     sundown:    { label: 'Sundown Flats', world: 'story', flat: false, road: false, gap: 150, ground: '#e8cf8b', items: [['cactus', 5], ['rock', 3]] },

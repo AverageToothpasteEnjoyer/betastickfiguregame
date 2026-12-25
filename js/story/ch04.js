@@ -63,8 +63,8 @@ StoryData.add({
         ['milo', 'By beautiful I mean she is a disaster. Dead battery. Two flat tyres, two worse tyres. Spark plugs like old teeth. And the fuel pump is just... a rumour.'],
         ['milo', 'Okay. Shopping list. One: a battery. The scrap heaps out at The Works are full of them.'],
         ['milo', 'Two: a fuel pump for a 1979 Beetle. The only place in the valley with old Volkswagen parts is the junk pile behind Knox Auto.'],
-        ['you', 'Knox Auto. As in Knox, the guy with the grey caps?'],
-        ['milo', 'As in that Knox. So, you know. Do not be seen. His mechanics do not like visitors. They like money and hitting things.'],
+        ['you', 'Knox Auto? Never heard of it.'],
+        ['milo', 'You have been gone six years. Knox runs the dodgiest garage in the valley, and his boys wear grey caps. So, you know. Do not be seen. His mechanics do not like visitors. They like money and hitting things.'],
         ['milo', 'Three: Gus has tyres. Four: Marty has spark plugs, because Marty has everything, because nobody ever buys anything from Marty.'],
         { choice: ['On it. Back before you finish the snacks.', 'Why do I feel like this is a heist?'],
           replies: [
@@ -122,7 +122,7 @@ StoryData.add({
       ],
     },
     {
-      type: 'deliver', from: { who: 'gus' }, to: { who: 'milo' }, item: 'four tyres', icon: '🛞',
+      type: 'deliver', from: { who: 'gus' }, to: { who: 'milo' }, item: 'four tyres', icon: '⭕',
       text: 'Pick up tyres from Gus at the garage', text2: 'Take the tyres to Milo at the barn',
       cast: { milo: { at: { lm: 'harmonbarn', dx: 140 } } },
       pickup: [
@@ -242,13 +242,13 @@ StoryData.add({
       after: [
         ['*', 'The Brick Thrower scrambles back into the car and it screeches off into the dark, one headlight and no dignity.'],
         ['*', 'Something is lying on the road where he fell. A plastic card on a lanyard.'],
-        ['*', 'VANE HOLDINGS · SECURITY LEVEL 2 · Vane Tower, Vane Strip.'],
+        ['*', 'VANE HOLDINGS · ACCESS: LEVEL 1 · Vane Tower, Vane Strip.'],
         ['you', 'Sell or else. Signed, Victor Vane.'],
       ],
       flag: 'hasKeycard',
     },
     {
-      type: 'hold', verb: 'Board up', name: 'broken windows', icon: '🔨', doneIcon: '🪵', hold: 3,
+      type: 'hold', verb: 'Board up', name: 'broken windows', icon: '🔨', doneIcon: '✅', hold: 3,
       text: 'Help board up the diner\'s broken windows (hold X)',
       spots: [{ at: { lm: 'diner', dx: -95, label: 'the broken window' } }, { at: { lm: 'diner', dx: 95, label: 'the broken window' } }],
       cast: { nana: { at: { lm: 'diner', dx: 190 } }, milo: { at: { lm: 'diner', dx: 250 } }, rosa: { at: { lm: 'diner', dx: 300 } } },

@@ -109,7 +109,7 @@ StoryData.add({
         ['sal', 'Shift opens the throttle. She runs, she lifts, and she climbs to a safe height all by herself. Do not fight her.'],
         ['sal', 'Left arrow brings the nose up. Right arrow puts it down. Gently. She is old. So am I.'],
         ['sal', 'When she levels off over the woods, press F. She will swing round. Then fly west, over the town. Over the diner.'],
-        ['sal', 'Round the ferris wheel in Harbor Park. F again. Come home. Land on my strip, or on the big runway next door. Everybody is scared the first time. Use the big one.'],
+        ['sal', 'Round the ferris wheel in Harbor Park. F again. Come home. Land on my strip, or in the long flat fields next door. Everybody is scared the first time. Use the fields.'],
         ['sal', 'To land: throttle back with Space, wheels down with G, nose down a touch. Then let go. She knows how to land better than you do. On the ground, Space is your brakes.'],
         ['you', 'Wait. Aren\'t you coming with me?'],
         ['sal', 'No. I learned to fly by falling off a barn roof in 1958. You will be fine. Your first flight is a solo, kid. The best ones always are.'],
@@ -140,14 +140,14 @@ StoryData.add({
       ],
     },
     {
-      type: 'fly', land: { x: 8200, label: 'the big runway at Kravix Airfield' }, landRadius: 5200,
-      landText: "Press F to turn for home, then land on the big runway at the airfield (or Sal's grass strip)",
-      hint: 'Start down as you pass Old Town: Space, G, nose down (→) until you are low, then let go. Touch down on the big runway and hold Space to brake.',
+      type: 'fly', land: { x: 8200, label: 'the long flat fields east of town' }, landRadius: 5200,
+      landText: "Press F to turn for home, then land on the long flat fields east of town (or Sal's grass strip)",
+      hint: 'Start down as you pass Old Town: Space, G, nose down (→) until you are low, then let go. Touch down in the long flat fields and hold Space to brake.',
       cast: { sal: { at: { x: 11930 } } },
       crashText: 'You wrecked Sal\'s plane! (Luckily he has a spare. He has been expecting this.)',
       radio: [
         ['sal', '(on the radio) Good. Now F. Bring her round. Come home along the valley.'],
-        ['sal', 'Start down as soon as you are past the town. Throttle back, wheels down, nose down till you are low, then let go. The big runway is long. Nobody is laughing at you. Yet.'],
+        ['sal', 'Start down as soon as you are past the town. Throttle back, wheels down, nose down till you are low, then let go. The fields go on for miles. Nobody is laughing at you. Yet.'],
       ],
       after: [
         ['*', 'The wheels touch, bounce, touch again. The crop duster rolls to a stop, ticking and hissing like a kettle, and the propeller clatters slowly still.'],
@@ -308,7 +308,7 @@ StoryData.add({
         {
           type: 'talk', who: 'sal',
           lines: [
-            ['sal', 'There is a photograph in my hangar. June and me, in front of the plane, 1969. She is wearing my flying goggles. They are too big for her.'],
+            ['sal', 'There is a photograph in my hangar. June and me, in front of the plane, 1969. She is wearing her flying goggles. They are too big for her. I told her so. She did not care.'],
             ['sal', 'I cannot look at it. I cannot throw it away either. It is somewhere in that hangar, hiding from me.'],
             ['sal', 'Find it. Give it to her. She should have it. Do not say it came from me. She will know anyway.'],
           ],
@@ -350,9 +350,9 @@ StoryData.add({
           ],
         },
         {
-          type: 'fly', to: 'lighthouse', altitude: 950, land: { x: 8200, label: 'the big runway at Kravix Airfield' }, landRadius: 5200,
+          type: 'fly', to: 'lighthouse', altitude: 950, land: { x: 8200, label: 'the long flat fields east of town' }, landRadius: 5200,
           boardText: 'Climb into the crop duster for the lighthouse run (hold J)',
-          landText: "Press F to turn for home, and land on the big runway at the airfield (or Sal's grass strip)",
+          landText: "Press F to turn for home, and land on the long flat fields east of town (or Sal's grass strip)",
           hint: 'Take off east, F to turn west, then climb well above the towers of Vane Strip. At the lighthouse, F again and fly home.',
           crashText: 'You wrecked the plane! Sal sighs, and wheels out the spare.',
           overLines: [
@@ -365,7 +365,7 @@ StoryData.add({
           lines: [
             ['sal', 'Four pilots in fifty years. Now five.'],
             ['*', 'He reaches into his coat and hands you a pair of old leather flying goggles. The glass is scratched. The strap has been mended with fishing line.'],
-            ['sal', 'June wore these, in the photograph. I have kept them in my coat for fifty-seven years. Seemed like a waste.'],
+            ['sal', 'June\'s goggles. She wore them in the photograph, and left them in my plane. I have kept them in my coat for fifty-seven years. Seemed like a waste.'],
             ['sal', 'Do not cry. Pilots do not cry. They get grit in their eyes. Constantly. Professionally.'],
           ],
           reward: { money: 250, items: ['energy'] },

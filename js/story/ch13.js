@@ -21,19 +21,19 @@ StoryData.add({
   },
   intro: [
     ['*', 'Two days ago you walked out of Blackrock Prison. Since then, your face has been on every screen in the valley.'],
-    ['*', 'Milo drove you up the mountain road in the dark with the headlights off, singing to keep you both calm. He does not know the words to anything.'],
-    ['*', "Now you are here: Sal's old hunting cabin in Frost Pines. One room, one stove, and a moose head on the wall that looks deeply disappointed in you."],
-    ['milo', 'Okay. So. Sal said the key was under "the third rock". There are about four hundred rocks up here.'],
-    ['milo', 'I found it, though. Eventually. It was under the first rock. Classic Sal.'],
+    ['*', 'This morning Milo drove up the mountain road with the headlights off and a box of supplies, singing to keep himself calm. He does not know the words to anything.'],
+    ['*', "Two nights in Sal's old hunting cabin in Frost Pines. One room, one stove, and a moose head on the wall that looks deeply disappointed in you. The stove went out in the night."],
+    ['milo', 'Okay. So. Sal said to knock three times. I knocked eleven. I panicked.'],
+    ['milo', 'Also, why is it freezing in here? Where is the fire? A fire has one job.'],
   ],
   steps: [
     {
       type: 'talk', who: 'milo',
       text: 'Talk to Milo',
       lines: [
-        ['milo', 'Right. Ground rules, from Sal. No lights after dark. No phone calls. No going into town without this.'],
-        ['*', 'He holds up a grey hooded jacket that smells strongly of engine oil and slightly of pizza.'],
-        ['milo', "It's my incognito hoodie. Nobody has ever recognised me in it. Mostly because nobody was ever looking for me. But still."],
+        ['milo', 'Right. Ground rules, from Sal. No lights after dark. No phone calls. No going into town without that hoodie I gave you.'],
+        ['*', 'He tugs your hood up for you. It still smells faintly of syrup.'],
+        ['milo', "Festival volunteer. Nobody looks twice at a volunteer. Nobody has ever looked twice at a volunteer. Ask any volunteer."],
         { look: 'hood' },
         ['milo', 'Looking good. Very mysterious. Very "I definitely did not rob a bank".'],
         ['you', "Milo, I didn't rob a bank."],
@@ -49,7 +49,7 @@ StoryData.add({
       ],
     },
     {
-      type: 'collect', name: 'firewood', icon: '🪵', need: 6,
+      type: 'collect', name: 'firewood', icon: '🌲', need: 6,
       text: 'Gather firewood in the snow around the cabin',
       hint: 'Dead branches, half-buried in the drifts. Look for the sparkle. Six should do it.',
       cast: { milo: null },
@@ -214,11 +214,11 @@ StoryData.add({
       type: 'talk', who: 'bruno', at: { lm: 'salcabin', dx: 130, label: 'outside the cabin' },
       cast: { sal: { at: { lm: 'salcabin', dx: 230, label: 'outside the cabin' } } },
       lines: [
-        ['bruno', 'When the alarms went off at Blackrock, everybody chased you. Nobody looked at me.'],
-        ['bruno', 'I walked out of the back door. Nobody stops a man my size who looks like he knows where he is going.'],
+        ['bruno', 'When the alarms went off at Blackrock, I made the police chase me instead of you. Bruno is good at noise.'],
+        ['bruno', 'I ran across a turnip field, shouting. Then I lay down in the turnips. Nine policemen ran straight past me.'],
         ['bruno', 'I did not know where I was going. I just knew I had to find you. To say it properly.'],
         ['bruno', 'The diner. The fire. It was me. Mr. Vane said "make a point". He said nobody would be inside.'],
-        ['bruno', 'Rosa was inside. Upstairs. I heard her calling. I think about it every minute. Every single minute.'],
+        ['bruno', 'Rosa was inside. At the back. I did not know. I think about it every minute. Every single minute.'],
         { choice: ['You could have killed her, Bruno.', "You're here now. That's what matters."],
           replies: [
             [['bruno', 'Yes.'], ['bruno', 'I know. I will know it for the rest of my life.'], ['bruno', 'So let me do one good thing with the rest of my life.']],
@@ -234,7 +234,7 @@ StoryData.add({
       ],
     },
     {
-      type: 'hold', verb: 'Board up', name: 'the smashed windows', icon: '🔨', doneIcon: '🪟', hold: 2.5,
+      type: 'hold', verb: 'Board up', name: 'the smashed windows', icon: '🔨', doneIcon: '✅', hold: 2.5,
       spots: [{ at: { lm: 'salcabin', dx: -62, label: "the cabin's broken window" } }, { at: { lm: 'salcabin', dx: 62, label: "the cabin's broken window" } }],
       text: 'Board up the windows the Grey Coats smashed (hold X at each)',
       cast: { bruno: { at: { lm: 'salcabin', dx: 160 } }, sal: { at: { lm: 'salcabin', dx: 240 } } },
@@ -429,7 +429,7 @@ StoryData.add({
     name: 'Wanted posters torn down', icon: '📃', reward: { money: 250 },
     items: [
       { x: 26860, note: 'Height: medium. Hair: suspicious. Last seen: looking guilty.' },
-      { x: 23960, note: 'REWARD: $500. Or $50 and a free coffee at Vane Tower. Somebody has written CHEAPSKATES underneath.' },
+      { x: 23960, note: 'REWARD: $5,000. Or $50 and a free coffee at Vane Tower. Somebody has written CHEAPSKATES underneath.' },
       { x: 20260, note: "Somebody has drawn a moustache on you. It is a better moustache than Milo's ever was." },
       { x: 15360, note: 'Nailed to a tree. A woodpecker has made your picture look heroically battle-scarred.' },
       { x: 2560, note: 'Somebody has written NOT GUILTY across this one in pink lipstick. Rosa\'s shade.' },

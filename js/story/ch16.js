@@ -125,7 +125,7 @@ StoryData.add({
     {
       type: 'enter', at: 'chopshopIn',
       text: 'Get inside Knox Auto',
-      hint: 'Press X at the door. Then make some noise.',
+      hint: 'Press G at the door. Then make some noise.',
       cast: { pip: { at: { lm: 'chopshop', inside: true, dx: -215, label: 'the dog crate' } } },
     },
     {
@@ -318,7 +318,7 @@ StoryData.add({
           lines: [
             ['*', 'You sit on the little bench by the headstone. WALTER HOLLOWAY. A good man. A great cook. A terrible hunter.'],
             ['you', "Hi, Grandpa. It's me. I know. It's been a while."],
-            ['you', "Nana's in the hospital. Her heart. She's okay. She's... she's not okay. But she threw a pen at a lawyer today, so."],
+            ['you', "Nana's in the hospital. Her heart. She's okay. She's... she's not okay. But she's still bossing the nurses about, so."],
             ['you', 'A rich man wants the diner. Your diner. The counter you built.'],
             ['you', "I'm not going to let him have it. I wanted you to know that."],
             ['*', 'The wind moves through the old tree. Somewhere, very faintly, it sounds like somebody laughing.'],

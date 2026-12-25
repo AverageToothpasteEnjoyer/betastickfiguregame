@@ -194,7 +194,7 @@ StoryData.add({
         ['*', 'Your phone buzzes. An unknown number.'],
         ['*', '"Bruno is free. Bruno is hiding. Bruno is good at hiding. Bruno is bad at texting. Do not worry about Bruno. I will find you. B"'],
         ['you', '...How did he even get this number?'],
-        ['*', 'You lie down on Sal\'s bed under nine blankets, with Walter\'s stopped watch on your wrist and a little wooden bird in your hand, and you listen to the snow.'],
+        ['*', 'You lie down on Sal\'s bed under nine blankets, with Walter\'s compass in your pocket and a little wooden bird in your hand, and you listen to the snow.'],
         ['you', 'Tomorrow. Tomorrow we fight back.'],
       ],
     },

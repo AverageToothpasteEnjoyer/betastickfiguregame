@@ -74,6 +74,32 @@ const Story = (() => {
     return { x, room, label: fill(label || World.areaName(x)) };
   }
 
+  // The name of a building, from its type (June's Diner, Rosa's store) or the x of its door.
+  let buildingNames = null;
+  function buildingName(typeOrX) {
+    if (!buildingNames) {
+      buildingNames = {};
+      for (const p of Object.values(StoryData.places)) {
+        const type = p.lm || p.shop;
+        if (type && (p.inside || p.shop) && p.label && !buildingNames[type]) buildingNames[type] = p.label;
+      }
+    }
+    let type = typeOrX;
+    if (typeof typeOrX === 'number') {
+      // A landmark of the story's own (Harmon's barn, Vane's hangar) goes by the name the story gives it.
+      for (const p of Object.values(StoryData.places)) {
+        if (!p.lm || !p.inside || !p.label) continue;
+        const l = World.landmark(p.lm);
+        if (l && Math.abs(l.x - typeOrX) < 2) return fill(p.label);
+      }
+      const b = World.shops.find(s => Math.abs(s.x - typeOrX) < 2) || World.buildingNear(typeOrX);
+      type = b && b.type;
+    }
+    if (!type) return null;
+    const name = buildingNames[type] || (Work.PLACES[type] && Work.PLACES[type].name);
+    return name ? fill(name) : null;
+  }
+
   // Which layer a body is in, as a room: null = the street.
   function roomOf(body) {
     if (body.inHome) return { kind: 'home' };
@@ -153,7 +179,11 @@ const Story = (() => {
     // A step with `who` and `at` (talk to Milo at the garage) puts that person there.
     const add = st => { if (!st) return; if (st.who && st.at !== undefined && st.type !== 'tail') out[st.who] = st.at; if (st.cast) Object.assign(out, st.cast); };
     for (const t of sides) add(t.steps[t.i]);
-    add(main && !main.done ? main.steps[main.i] : null);
+    const cur = main && !main.done ? main.steps[main.i] : null;
+    add(cur);
+    // The person you are walking with, or flying, stays where they are when the step begins (the step takes them from there).
+    const carried = cur && (cur.type === 'escort' ? cur.who : cur.type === 'fly' ? cur.passenger : null);
+    if (carried && cast.get(carried) && !(cur.cast && carried in cur.cast)) out[carried] = cast.get(carried).spec;
     for (const k of Object.keys(out)) if (out[k] === null) delete out[k];
     return out;
   }
@@ -216,7 +246,7 @@ const Story = (() => {
   function say(lines, opts = {}) {
     const list = (Array.isArray(lines) ? lines : []).filter(Boolean);
     if (!list.length) { if (opts.done) opts.done(); return; }
-    const entry = { lines: list.slice(), i: -1, shown: 0, radio: Boolean(opts.radio), done: opts.done || null, wait: 0, timer: 0 };
+    const entry = { lines: list.slice(), i: -1, shown: 0, radio: Boolean(opts.radio), shout: Boolean(opts.shout), done: opts.done || null, wait: 0, timer: 0 };
     // A real conversation cuts a phone call short (a call never waits in front of one).
     if (dlg && dlg.radio && !entry.radio) {
       const cut = dlg;
@@ -613,6 +643,7 @@ const Story = (() => {
     t.rt = {};
     const fresh = !t.data.started;
     t.data.started = true;
+    if (t === main) checkpoint();
     if (step.time) setTime(step.time);
     if (step.weather !== undefined) setWeather(step.weather);
     refreshCast();
@@ -624,7 +655,11 @@ const Story = (() => {
       if (step.look !== undefined) setLook(step.look);
       if (step.plane) lendPlane(step.plane === true ? {} : step.plane);
     } else if (step.plane) lendPlane(step.plane === true ? {} : step.plane);
-    if (t.data.complete) { finishStep(t); return; }
+    if (t.data.complete) {
+      // You left during the lines after the step: play them again, so a choice made in them still counts.
+      if (step.after) { t.wait = Infinity; say(step.after, { done: () => finishStep(t) }); return; }
+      finishStep(t); return;
+    }
     const go = () => {
       const h = handlerOf(step);
       if (h.enter) h.enter(context(t));
@@ -726,12 +761,15 @@ const Story = (() => {
   }
 
   // Knocked out or arrested in the middle of something that cannot survive it.
-  const SURVIVES = new Set(['talk', 'goto', 'enter', 'wait', 'sleep', 'shift', 'earn', 'pay', 'buy', 'collect', 'scene', 'read', 'jail', 'breakout', 'drive', 'credits']);
+  const SURVIVES = new Set(['talk', 'goto', 'enter', 'wait', 'sleep', 'shift', 'gig', 'earn', 'pay', 'buy', 'collect', 'scene', 'read', 'jail', 'breakout', 'drive', 'credits']);
   function checkSetbacks() {
     const dead = NPCs.dead, serving = Prison.serving;
+    // An ambush on the way is never the reason a step fails.
+    const ambushed = Boolean(trouble);
     const tracks = [main, ...sides].filter(t => t && !t.done && t.entered && !t.wait && t.data && !t.data.complete);
     if (dead && !lastDead) {
-      for (const t of tracks) { const st = t.steps[t.i]; if (!SURVIVES.has(st.type) && st.failOnDeath !== false) failStep(t, st.deathText || 'You were knocked out'); }
+      diedInside = lastServing;   // knocked out while a prisoner: you come round in your cell, not out in the world
+      for (const t of tracks) { const st = t.steps[t.i]; if (!SURVIVES.has(st.type) && st.failOnDeath !== false && !(ambushed && TRAVEL.has(st.type))) failStep(t, st.deathText || 'You were knocked out'); }
     }
     if (serving && !lastServing) {
       for (const t of tracks) { const st = t.steps[t.i]; if (!SURVIVES.has(st.type) && st.type !== 'breakout') failStep(t, 'You were arrested'); }
@@ -785,12 +823,19 @@ const Story = (() => {
     S.introPending = true;
     const ch = chapter();
     if (!ch) { finishStory(); return; }
+    // A new chapter never starts behind bars (the story puts you there itself when it wants to).
+    if (!(ch.steps || []).some(s => s.type === 'breakout' || s.type === 'jail')) {
+      if (me && me.inPrison) Prison.release(me);
+      Prison.pardon();
+    }
+    endTrouble(false);
     setTime(ch.time || 'day');
     setWeather(ch.weather || null);
     loadChapter();
     main.wait = Infinity;   // nothing starts until the card and the opening scene are done
     const start = () => {
       if (ch.start) teleport(ch.start);
+      checkpoint();
       refreshCast(true);
       say(ch.intro || [], { done: () => { main.wait = 0; S.introPending = false; save(); } });
     };
@@ -798,6 +843,9 @@ const Story = (() => {
       Sound.play('star');
       showCard(chapterTitleHtml(ch) + `<p class="sc-act">${esc(actName(ch.n))}</p>`, [['Begin ▸', null, true]], 6, () => (ch.startFade ? startFade(fill(ch.startFade), 1.6, start, null) : start()));
     } else start();
+    save();
+    // What you had when the chapter began, for "Restart chapter" (so its rewards can't be collected twice).
+    S.chSnap = JSON.parse(JSON.stringify({ ch: S.ch, you: S.you || null, cars: S.cars || [], flags: S.flags, career: S.career || null, stats: S.stats }));
     save();
   }
 
@@ -831,6 +879,8 @@ const Story = (() => {
   }
 
   function finishStory() {
+    endTrouble(false);
+    NPCs.remove(n => n.storyTag);
     S.postgame = true;
     S.ch = chapters().length;
     main = null;
@@ -844,13 +894,17 @@ const Story = (() => {
   const clock = s => { s = Math.round(s); const hh = Math.floor(s / 3600), mm = Math.floor((s % 3600) / 60); return hh ? `${hh}h ${mm}m` : `${mm}m ${s % 60}s`; };
 
   // ------------------------------------------------------------------ talking, pressing, holding
-  function talkTo(c) {
-    // A step that wants this person first (the main story wins).
+  // A step that wants this person (the main story wins).
+  function talkStep(c) {
     for (const t of [main, ...sides]) {
       if (!t || t.done || !t.entered || t.wait || !t.data || t.data.complete) continue;
       const h = handlerOf(t.steps[t.i]);
       if (h.talk && h.talk(context(t), c.id)) return true;
     }
+    return false;
+  }
+  function talkTo(c) {
+    if (talkStep(c)) return true;
     // Otherwise, a word in passing.
     const ch = chapter();
     const pool = (ch && ch.chatter && ch.chatter[c.id]) || (!ch && S.postgame && StoryData.epilogue && StoryData.epilogue.chatter[c.id]) || c.def.chatter || null;
@@ -872,7 +926,7 @@ const Story = (() => {
 
   const neutral = intent => {
     for (const k of ['move', 'throttle', 'pitch']) intent[k] = 0;
-    for (const k of ['run', 'crouch', 'up', 'jump', 'hijack', 'vehicle', 'use', 'useHeld', 'turn', 'gear', 'handbrake', 'clutch', 'shiftUp', 'shiftDown', 'trans', 'talk', 'punch', 'kick']) intent[k] = false;
+    for (const k of ['run', 'crouch', 'up', 'jump', 'hijack', 'vehicle', 'use', 'useHeld', 'turn', 'gear', 'handbrake', 'clutch', 'shiftUp', 'shiftDown', 'trans', 'talk', 'punch', 'kick', 'door', 'guard', 'wheelie', 'shoot']) intent[k] = false;
   };
 
   function input(intent, player, plane) {
@@ -887,16 +941,119 @@ const Story = (() => {
       neutral(intent);
       return;
     }
-    if (intent.talk && !plane && !Cars.driving) {
-      const c = castNear(player);
-      if (c && talkTo(c)) intent.talk = false;
-    }
+    // E: someone a step needs, then the thing you are standing at, and only then a chat with whoever is near.
+    const near = intent.talk && !plane && !Cars.driving ? castNear(player) : null;
+    if (near && talkStep(near)) intent.talk = false;
     if (intent.talk && press('press')) intent.talk = false;
+    if (intent.talk && near && talkTo(near)) intent.talk = false;
     if (intent.use && press('use')) { intent.use = false; intent.punch = false; }
     if (intent.useHeld && press('holding')) intent.punch = false;
   }
 
   // ------------------------------------------------------------------ every step
+  // ------------------------------------------------------------------ trouble on the road
+  // Between objectives the Grey Coats come looking for you: an ambush on the street, a car that
+  // tries to run you off the road, and (while you are on the run) a patrol that recognises you.
+  // None of it fails a step; it is there to keep the journey lively. Quiet in the cosy opening
+  // and in the last two chapters; a chapter can set `action: 0..1.5` to choose for itself.
+  const TRAVEL = new Set(['goto', 'deliver', 'drive', 'collect', 'rounds', 'talk', 'interact', 'enter', 'pay', 'buy', 'snap', 'search', 'earn', 'hold']);
+  const AMBUSH_LINES = [
+    [['courier', 'There they are! Mr. Vane says hello!']],
+    [['courier', 'Nice day for a walk. Shame about the ending.']],
+    [['knox', 'You keep turning up where you are not wanted, {name}. Boys? Fix that.']],
+    [['courier', 'Vane pays double if you bring them in limping!']],
+    [['courier', 'That\'s the one from the diner! Get them!']],
+    [['courier', 'Nobody told you this street belongs to Vane now?']],
+  ];
+  let trouble = null, troubleIn = 90, diedInside = false;
+  const actionLevel = () => {
+    const ch = chapter();
+    if (!ch) return 0;
+    if (ch.action !== undefined) return ch.action;
+    const n = ch.n;
+    return n <= 1 ? 0 : n <= 3 ? 0.6 : n <= 7 ? 0.85 : n <= 23 ? 1.1 : 0;
+  };
+  const rand = (a, b) => a + Math.random() * (b - a);
+
+  function startTrouble(level) {
+    const ch = chapter();
+    const fugitive = ch.n >= 12 && ch.n <= 18;
+    const dir = me.facing || 1;
+    if (fugitive && Math.random() < 0.35) {   // a patrol recognises you
+      Wanted.set(level >= 1 ? 2 : 1);
+      banner('SPOTTED!', 'A patrol recognised you. Lose them!', 'bad');
+      troubleIn = rand(80, 140) / level;
+      return;
+    }
+    const tag = api.newTag();
+    trouble = { tag, t: 0, car: null, out: false };
+    if (Cars.driving && Math.random() < 0.75) {
+      // a car full of Grey Coats comes up behind you and tries to ram you
+      const car = Cars.storyCar(['camaro', 'mustang', 'tahoe', 'm3'][Math.floor(Math.random() * 4)], Cars.driving.x - dir * 1100, { color: '#3f3f46' });
+      if (car) { car.facing = dir; trouble.car = car; }
+      say([['courier', ['Pull over! Mr. Vane wants a word!', 'Ram them! RAM THEM!', 'You can\'t outrun us forever!'][Math.floor(Math.random() * 3)]]], { radio: true, shout: true });
+      toast('A car full of Grey Coats is on your tail!', 'side');
+    } else {
+      const count = 2 + Math.floor(level * 2 * Math.random() + level);
+      for (let i = 0; i < count; i++) {
+        const kind = level >= 1 && i === count - 1 && Math.random() < 0.35 ? 'brute' : i % 2 ? 'civilian' : 'tough';
+        spawnFoe({ kind, name: kind === 'brute' ? 'Grey Coat heavy' : 'Grey Coat', hp: kind === 'brute' ? 150 : 55 + ch.n * 3, power: kind === 'brute' ? 12 : 7 + Math.floor(ch.n / 6), cash: 15 + ch.n * 2 }, me.x + dir * (360 + i * 45), tag);
+      }
+      trouble.out = true;
+      say(AMBUSH_LINES[Math.floor(Math.random() * AMBUSH_LINES.length)], { radio: true, shout: true });
+      toast('Ambush! Grey Coats ahead!', 'side');
+    }
+  }
+
+  function endTrouble(won) {
+    if (!trouble) return;
+    const t = trouble;
+    trouble = null;
+    if (t.car) Cars.remove(c => c === t.car);
+    if (won) {
+      const ch = chapter();
+      reward({ money: 40 + (ch ? ch.n * 6 : 0) });
+      toast('Grey Coats sent packing', 'done');
+      api.stat('ambushes');
+    } else NPCs.remove(n => n.storyTag === t.tag);
+    troubleIn = rand(90, 160) / Math.max(0.3, actionLevel());
+  }
+
+  function updateTrouble(dt) {
+    const level = actionLevel();
+    if (!trouble) {
+      if (!level || !me || !main || main.done || !main.entered || main.wait || dlg && !dlg.radio || flying || Prison.serving || NPCs.dead) return;
+      const step = main.steps[main.i];
+      if (!step || !TRAVEL.has(step.type) || step.fragile || roomOf(me) || Wanted.level > 0 || step.calm || !chapter() || chapter().calm) return;
+      if (NPCs.people.some(n => n.storyTag && n.mood === 'fight')) return;   // a fight is already going on
+      if ((troubleIn -= dt) <= 0) startTrouble(level);
+      return;
+    }
+    trouble.t += dt;
+    if (NPCs.dead || Prison.serving) { endTrouble(false); return; }
+    const car = trouble.car;
+    if (car && !trouble.out) {
+      const target = Cars.driving || me;
+      const gap = World.dx(car.x, target.x);
+      const speed = Cars.driving ? Math.min(820, Math.abs(Cars.driving.vx) + 180) : 260;
+      car.storyVx = Math.sign(gap) * speed;
+      car.storyAccel = 1300;
+      // close enough, or you stopped, or it is wrecked: they pile out and fight
+      const close = Math.abs(gap) < car.model.length / 2 + 60;
+      trouble.stuck = Math.abs(car.vx) < 60 && Math.abs(gap) > 200 && trouble.t > 3 ? (trouble.stuck || 0) + dt : 0;   // blocked by traffic: they get out and run
+      if (car.wreck || car.burning || car.hp < car.model.hp * 0.4 || (close && (!Cars.driving || Math.abs(Cars.driving.vx) < 120)) || trouble.stuck > 2 || trouble.t > 30) {
+        car.storyVx = 0;
+        car.driver = null;
+        for (let i = 0; i < 2 + Math.round(level); i++) spawnFoe({ kind: i ? 'civilian' : 'tough', name: 'Grey Coat', hp: 60 + (chapter() ? chapter().n : 20) * 3, cash: 25 }, car.x + (i % 2 ? 1 : -1) * (car.model.length / 2 + 20 + i * 15), trouble.tag);
+        trouble.out = true;
+      } else if (Math.abs(gap) > 2600 && trouble.t > 8) { endTrouble(false); return; }
+      return;
+    }
+    const left = NPCs.people.filter(n => n.storyTag === trouble.tag && n.mood !== 'out');
+    if (!left.length) { endTrouble(true); return; }
+    if (left.every(n => Math.abs(World.dx(n.body.x, subjectX())) > 1900)) endTrouble(false);   // you got away
+  }
+
   function update(dt, ctx) {
     if (!active || !S) return;
     me = ctx.player;
@@ -908,9 +1065,15 @@ const Story = (() => {
     updateCast(dt);
     if (!card && !letter && !credits) {
       checkSetbacks();
-      if (main) runTrack(main, dt);
+      try { updateTrouble(dt); } catch (e) { console.warn('story trouble', e); trouble = null; }
+      // The story's enemies never just lose interest: walk back towards them and they come for you again.
+      if (me && !NPCs.dead) for (const n of NPCs.people) {
+        if (n.storyTag && n.mood !== 'out' && n.mood !== 'fight' && Math.abs(World.dx(n.body.x, me.x)) < 1400 && sameRoom(roomOf(n.body), roomOf(me))) { n.mood = 'fight'; n.grudge = 1e9; n.foe = 0; }
+      }
+      const stepDt = dlg && !dlg.radio ? 0 : dt;   // the world is frozen while someone talks to you: so are the clocks
+      if (main) runTrack(main, stepDt);
       openSides();
-      for (const t of sides.slice()) runTrack(t, dt);
+      for (const t of sides.slice()) runTrack(t, stepDt);
       collectibles();
     }
     if ((saveIn -= dt) <= 0) { saveIn = AUTOSAVE; save(); }
@@ -1039,7 +1202,7 @@ const Story = (() => {
     if (mine && mine.kind === 'home') return { x: Home.doorX, room: mine, label: 'Go outside', hop: true };
     if (mine && mine.kind === 'prison') return null;
     if (tg.room && tg.room.kind === 'home') return { x: Home.doorX, room: null, label: 'Go home: ' + tg.label, hop: true };
-    if (tg.room && tg.room.kind === 'building') return { x: tg.room.bx, room: null, label: 'Go into ' + tg.label, hop: true };
+    if (tg.room && tg.room.kind === 'building') return { x: tg.room.bx, room: null, label: 'Go into ' + (buildingName(tg.room.bx) || tg.label), hop: true };
     return tg;
   }
 
@@ -1055,7 +1218,9 @@ const Story = (() => {
     me = player;
     flying = plane;
     const hop = nextHop(mainTarget());
-    if (hop && !dlg && !card) {
+    // Standing right at it? The ring on the ground is enough; the arrow would sit on top of the door prompts.
+    const there = hop && sameRoom(roomOf(me), hop.room) && Math.abs(World.dx(subjectX(), hop.x)) < 110 && !flying;
+    if (hop && !dlg && !card && !there) {
       const y = hop.room && hop.room.kind === 'building' && me.floorY !== null ? me.floorY : flying && !hop.room ? World.groundY(hop.x) : World.groundY(hop.x);
       g.save();
       g.setTransform(view.scale, 0, 0, view.scale, 0, 0);
@@ -1075,6 +1240,10 @@ const Story = (() => {
 
   let lastHud = '';
   function renderHud() {
+    // The game's own hint line (prison, planes) sits where this box does: move down under it.
+    const pr = $('prompt');
+    const top = pr && !pr.hidden && pr.textContent ? Math.round(pr.getBoundingClientRect().bottom + 8) + 'px' : '';
+    if (ui.hud.style.top !== top) ui.hud.style.top = top;
     const ch = chapter();
     const parts = [];
     let chText = '', goal = '', em = '', hint = '', way = '';
@@ -1157,7 +1326,7 @@ const Story = (() => {
     const canvas = box.querySelector('canvas');
     canvas.hidden = narr;
     if (!narr) StoryArt.portrait(canvas, who === 'you' ? { color: '#15151a', hat: me && me.hat, acc: S.look || null } : def, who);
-    box.querySelector('.st-name').textContent = narr ? '' : (dlg.radio && def.phone !== false && !narr ? '📞 ' : '') + fill(def.name);
+    box.querySelector('.st-name').textContent = narr ? '' : (dlg.radio && !dlg.shout && def.phone !== false && !narr ? '📞 ' : '') + fill(def.name);
     box.querySelector('.st-text').textContent = dlg.choices ? '' : textAll.slice(0, Math.floor(dlg.shown));
     const ch = box.querySelector('.st-choices');
     ch.replaceChildren();
@@ -1244,10 +1413,11 @@ const Story = (() => {
     dlg = null; queue = []; card = null; fade = null; letter = null; credits = null;
     for (const el of [ui.card, ui.fade, ui.letter, ui.credits, ui.talk]) el.hidden = true;
     lastDead = false; lastServing = false;
+    trouble = null; troubleIn = 60;
     player.accessory = S.look ? StoryArt.accessory(S.look) : null;
     setTime(S.world.theme || 'day');
     setWeather(S.world.weather || null);
-    Rules.npcs = true; Rules.police = true; Rules.god = false; Rules.difficulty = diff().police;
+    Rules.npcs = true; Rules.police = true; Rules.patrols = false; Rules.god = false; Rules.difficulty = diff().police;
 
     const you = S.you;
     if (you) {
@@ -1257,7 +1427,7 @@ const Story = (() => {
       if (you.might > 1) NPCs.arm(you.might);
       for (const s of you.items || []) for (let i = 0; i < Math.min(9, s.n); i++) Inventory.add(s.id);
     }
-    if (S.career && S.career.job && Work.byId(S.career.job)) Work.save({ job: S.career.job, shifts: S.career.shifts || 0, cool: {}, made: S.career.made || 0, last: 0 });
+    if (S.career && S.career.job === 'mechanic') Work.save({ job: S.career.job, shifts: S.career.shifts || 0, cool: {}, made: S.career.made || 0, last: 0 });
     for (const c of S.cars || []) {
       const car = Cars.spawnAt(c.id, c.x, true);
       if (car) Object.assign(car, { color: c.color || car.color, hp: c.hp || car.hp, facing: c.facing || 1, storyName: c.name || null });
@@ -1305,7 +1475,11 @@ const Story = (() => {
       loadChapter();
       toast(`Chapter ${chapter().n}: ${fill(chapter().title)}. Welcome back, {name}.`, 'side');
       if (main && main.done) endChapter();   // you left during the ending: play it again
-      else if (S.introPending) { main.wait = Infinity; say(chapter().intro || [], { done: () => { main.wait = 0; S.introPending = false; save(); } }); }
+      else if (S.introPending) {
+        if (chapter().start) teleport(chapter().start);
+        checkpoint();
+        main.wait = Infinity; say(chapter().intro || [], { done: () => { main.wait = 0; S.introPending = false; save(); } });
+      }
     } else if (S.postgame) {
       loadChapter();
       toast('Free roam. The diner is open.', 'side');
@@ -1313,16 +1487,35 @@ const Story = (() => {
     saveIn = AUTOSAVE;
   }
 
-  // Where you wake up after being knocked out: the chapter (or the step) may say somewhere other than home.
+  // A checkpoint: where you were when this part of the story began. Knocked out, you come round there.
+  function checkpoint() {
+    if (!S || !me || me.inPrison || NPCs.dead || flying) return;   // in the air, keep the last one on the ground
+    S.checkpoint = { x: Math.round(subjectX()), room: flying ? null : roomOf(me) };
+    // A fight, chase, race or sneak out on the street: come round just short of it, not back where you set off.
+    const step = main && main.steps[main.i];
+    const spot = step && ['fight', 'chase', 'race', 'stealth', 'tail', 'survive', 'escape', 'hold', 'search', 'snap'].includes(step.type) ? where(step.at ?? step.start ?? (step.path && step.path[0])) : null;
+    if (spot && !spot.room) S.checkpoint = { x: Math.round(spot.x + (Math.sign(subjectX() - spot.x) || -1) * 450), room: null };
+  }
+
+  // Where you wake up after being knocked out: the step's own spot, else the last checkpoint, else the chapter's.
   function wake(player) {
+    if (diedInside) {
+      diedInside = false;
+      Prison.lock(player, 600, true);
+      toast('Back in your cell', 'side');
+      return true;
+    }
     const ch = chapter();
     const step = main && main.steps[main.i];
-    const spot = (step && step.respawn) || (ch && ch.respawn);
-    if (!spot) return false;
-    const w = where(spot);
+    let w = step && step.respawn ? where(step.respawn) : null;
+    if (!w && S && S.checkpoint) w = { x: S.checkpoint.x, room: S.checkpoint.room };
+    if (!w && ch && ch.respawn) w = where(ch.respawn);
     if (!w) return false;
-    putIn(player, w.x, w.room);
+    Object.assign(player, { stun: 0, hurt: 0, tased: 0, spin: 0, parachute: false, attack: null, vx: 0, vy: 0 });
+    putIn(player, World.wrap(w.x), w.room);
+    if (w.room && w.room.kind === 'building' && player.building) NPCs.populate(player.building);
     player.facing = 1;
+    toast('Back at the last checkpoint', 'side');
     return true;
   }
 
@@ -1353,7 +1546,7 @@ const Story = (() => {
     active = true;
     sinceStart = 0;
     World.configure({ area: 'story', size: 'large', terrain: 'hills', theme: S.world.theme || 'day', density: 'medium', seed: 7 });
-    Rules.npcs = true; Rules.police = true; Rules.god = false; Rules.difficulty = diff().police; Rules.frozen = false;
+    Rules.npcs = true; Rules.police = true; Rules.patrols = false; Rules.god = false; Rules.difficulty = diff().police; Rules.frozen = false;
     return true;
   }
 
@@ -1362,6 +1555,7 @@ const Story = (() => {
     if (!active) return;
     save();
     active = false;
+    Rules.patrols = true;
     cast.clear();
     main = null;
     sides = [];
@@ -1376,6 +1570,16 @@ const Story = (() => {
     s.main = { i: 0, data: null };
     s.sides = {};
     s.got[s.ch + 1] = [];
+    s.done = (s.done || []).filter(c => c !== s.ch);
+    s.postgame = false;
+    const snap = s.chSnap;
+    if (snap && snap.ch === s.ch) {
+      if (snap.you) s.you = snap.you;
+      s.cars = snap.cars || [];
+      s.flags = snap.flags || s.flags;
+      if (snap.career) s.career = snap.career;
+      if (snap.stats) s.stats = snap.stats;
+    }
     s.fresh = true;
     try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { return false; }
     return true;
@@ -1458,7 +1662,8 @@ const Story = (() => {
     drawStreet, drawHome, drawRoomLayer, drawPrison, drawRoom, roomPlan,
     summary, read, exportSave, importSave, restartChapter, wipe, DIFF,
     flag: name => Boolean(S && S.flags[name]),
-    nameOf: id => fill(castDef(id).name),   // a person's name (the chapter's own people included)
+    nameOf: id => fill(castDef(id).name),
+    buildingName,   // a person's name (the chapter's own people included)
     // Is somebody from the story standing where this shop's own staff member stands?
     staffHidden(type, bx, staffX) {
       for (const c of cast.values()) {
@@ -1491,7 +1696,11 @@ const Story = (() => {
         }
       },
       tp: spec => teleport(spec),
+      get me() { return me; },
       plane: tag => lendPlane({ tag }),
+      drive: id => { const car = Cars.spawnAt(id || 'corolla', me.x + 60, true); if (car) Cars.enter(me, car); return Boolean(car); },
+      trouble: () => { if (!trouble) startTrouble(1); return Boolean(trouble); },
+      get troubleState() { return trouble ? { out: trouble.out, car: Boolean(trouble.car), foes: NPCs.people.filter(n => n.storyTag === trouble.tag && n.mood !== 'out').length } : null; },
       where,
       state: () => ({ ch: S && S.ch, step: main && main.i, type: main && main.steps[main.i] && main.steps[main.i].type, entered: Boolean(main && main.entered), wait: main && main.wait, done: Boolean(main && main.done), sides: sides.map(t => t.side.id + ':' + t.i), cast: [...cast.keys()].join(','), postgame: Boolean(S && S.postgame) }),
       get main() { return main; }, get sides() { return sides; }, get cast() { return cast; },

@@ -11,6 +11,8 @@ const Sound = (() => {
   let stride = 0;
   const samples = {};        // name -> decoded recordings
   let engine = null;         // the engine recordings, three layers crossfaded by revs
+  let tailpipe = null;       // the filter and the beat those play through
+  let clatter = null;        // the shake a chain gives an electric motor
   try { muted = localStorage.getItem(KEY) === 'off'; } catch { /* sound on */ }
 
   // Browsers only allow sound after a click or key press.
@@ -26,7 +28,19 @@ const Sound = (() => {
     const data = hiss.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
     loadSamples();
-    loops = { car: loop('sawtooth', 500), plane: loop('sawtooth', 900), wind: loop('noise', 700), siren: loop('square', 1600), chopper: loop('noise', 320), jet: loop('noise', 650) };
+    loops = { car: loop('sawtooth', 500), plane: loop('sawtooth', 900), wind: loop('noise', 700), siren: loop('square', 1600), chopper: loop('noise', 320), jet: loop('noise', 650), note: loop('sine', 500), over: loop('sine', 500) };
+    clatter = shaker(loops.note.gain.gain);
+  }
+
+  // A saw wave that shakes a volume knob: the bang of a cylinder, the rattle of a chain.
+  function shaker(knob) {
+    const wave = audio.createOscillator(), depth = audio.createGain();
+    wave.type = 'sawtooth';
+    depth.gain.value = 0;
+    wave.connect(depth);
+    depth.connect(knob);
+    wave.start();
+    return { rate: wave.frequency, depth: depth.gain };
   }
 
   // Decode the recordings. Until they are ready (or if one will not decode) the made-up noises are used.
@@ -60,23 +74,33 @@ const Sound = (() => {
 
   // The engine: low, middle and high recordings looped, with the revs choosing the mix and the pitch.
   function startEngine() {
+    const pipe = audio.createBiquadFilter(), shake = audio.createGain();
+    pipe.type = 'lowpass';
+    pipe.frequency.value = 20000;   // wide open
+    pipe.connect(shake);
+    shake.connect(master);
+    tailpipe = { cutoff: pipe.frequency, ...shaker(shake.gain) };
     engine = samples.engine.map(buffer => {
       const source = audio.createBufferSource(), gain = audio.createGain();
       source.buffer = buffer; source.loop = true;
       gain.gain.value = 0;
-      source.connect(gain); gain.connect(master);
+      source.connect(gain); gain.connect(pipe);
       source.start();
       return { source, gain };
     });
   }
-  function revs(volume, rpm) {
+  // `voice` is how one engine differs from the next (see ENGINES). Cars take the recordings as they are.
+  function revs(volume, rpm, voice = {}) {
     if (!engine) return;
     const t = audio.currentTime, r = Math.max(0, Math.min(1, rpm));
     const mix = [Math.max(0, 1 - r * 2), 1 - Math.abs(r - 0.5) * 2, Math.max(0, r * 2 - 1)];
     engine.forEach((layer, i) => {
       layer.gain.gain.setTargetAtTime(volume * mix[i], t, 0.07);
-      layer.source.playbackRate.setTargetAtTime(0.8 + r * 0.7, t, 0.08);
+      layer.source.playbackRate.setTargetAtTime((0.8 + r * 0.7) * (voice.pitch || 1), t, 0.08);
     });
+    tailpipe.cutoff.setTargetAtTime(voice.cutoff || 20000, t, 0.05);
+    tailpipe.rate.setTargetAtTime(voice.beat ? voice.beat(r) : 10, t, 0.05);
+    tailpipe.depth.setTargetAtTime(-(voice.putt || 0), t, 0.05);   // below zero: a sharp bang that dies away
   }
 
   const level = () => (muted || quiet ? 0 : 0.6);
@@ -118,7 +142,7 @@ const Sound = (() => {
     filter.connect(gain);
     gain.connect(master);
     source.start();
-    return { source, gain };
+    return { source, gain, filter };
   }
 
   function set(name, volume, pitch) {
@@ -184,6 +208,7 @@ const Sound = (() => {
     },
     gun: () => sample('gun', 0.8, 1, 0.04) || (noise(0.22, 3200, 0.6, 120), tone(180, 50, 0.16, 0.3, 'square')),
     grind: () => sample('grind', 0.6, 0.8, 0.05) || noise(0.2, 2500, 0.3, 300),
+    scrape: () => noise(0.14, 3200, 0.14, 1800),   // a tail dragging on the road
     zap: () => { for (let i = 0; i < 9; i++) tone(1500 + Math.random() * 1500, 200, 0.04, 0.12, 'sawtooth', i * 0.045); },
     yell: () => {},
     blip: pitch => tone(pitch, pitch * 0.9, 0.035, 0.07, 'square'),
@@ -197,7 +222,7 @@ const Sound = (() => {
 
   function reset() {
     before = null;
-    if (loops) for (const name in loops) set(name, 0);
+    if (loops) { for (const name in loops) set(name, 0); sing(); }
     revs(0, 0);
   }
 
@@ -222,20 +247,127 @@ const Sound = (() => {
     };
   }
 
+  // Everything electric has a note of its own: the wave, its pitch at a crawl and how far that climbs with
+  // speed, where the filter cuts it off and how loud it is (at a crawl, flat out). Some have a second note
+  // above the first [times the pitch, wave, loudness beside it], or a chain that rattles.
+  const MOTORS = {
+    scooter19:  { wave: 'square',   from: 170, climb: 1.1,  cutoff: 900,  quiet: 0.02,  loud: 0.045 },
+    jetson:     { wave: 'sine',     from: 260, climb: 1.4,  cutoff: 2000, quiet: 0.025, loud: 0.05 },
+    ebike30:    { wave: 'triangle', from: 110, climb: 0.75, cutoff: 1500, quiet: 0.05,  loud: 0.08,  over: [1.5, 'sine', 0.5] },
+    g4:         { wave: 'triangle', from: 500, climb: 1.6,  cutoff: 3000, quiet: 0.02,  loud: 0.045 },
+    soleil:     { wave: 'sawtooth', from: 100, climb: 0.9,  cutoff: 1100, quiet: 0.035, loud: 0.065, chain: 0.6 },
+    yozma:      { wave: 'square',   from: 85,  climb: 0.45, cutoff: 800,  quiet: 0.02,  loud: 0.04,  over: [2.02, 'square', 0.5] },
+    surron:     { wave: 'sawtooth', from: 200, climb: 1.5,  cutoff: 2600, quiet: 0.03,  loud: 0.06,  over: [1.5, 'sawtooth', 0.4] },
+    varg:       { wave: 'sawtooth', from: 90,  climb: 0.8,  cutoff: 2200, quiet: 0.045, loud: 0.085, over: [3, 'triangle', 0.35] },
+    model3:     { wave: 'triangle', from: 190, climb: 0.9,  cutoff: 1800, quiet: 0.04,  loud: 0.07,  over: [2.5, 'sine', 0.25] },
+    modelS:     { wave: 'sine',     from: 320, climb: 1.3,  cutoff: 4000, quiet: 0.025, loud: 0.045, over: [1.5, 'sine', 0.5] },
+    cybertruck: { wave: 'sawtooth', from: 70,  climb: 0.45, cutoff: 800,  quiet: 0.06,  loud: 0.1,   over: [2, 'square', 0.3] },
+  };
+  // No petrol engine to hear: those, and the pedal bike.
+  const ELECTRIC = [...Object.keys(MOTORS), 'pedal'];
+
+  // The petrol bikes share the engine recordings, but not the way they play them.
+  // `rpm` takes the share of top speed (0 to 1) and the speed.
+  const ENGINES = {
+    // A 50 cc scooter: high and buzzy, and with no gears its revs jump up and hang there.
+    moped: { volume: 0.45, pitch: 1.45, cutoff: 1800, putt: 0.2, beat: r => 20 + r * 45,
+      rpm: (share, speed) => 0.12 + Math.min(1, speed / 60) * (0.4 + share * 0.25) },
+    // A 110 cc single with four gears: deep and thumping, and you hear every change.
+    crf110: { volume: 0.65, pitch: 0.8, cutoff: 3500, putt: 0.6, beat: r => 10 + r * 30,
+      rpm: share => { const g = Math.min(3.999, share * 4), up = g % 1; return g < 1 ? 0.12 + up * 0.8 : 0.35 + up * 0.55; } },
+  };
+  // The petrol cars share them too, each with an exhaust note of its own on top. Its cylinders and the top
+  // of its rev counter set the pitch of that note; `note`, `wave` and `tone` how loud it is, its shape and
+  // where it is muffled. The four in between shape the recording underneath. A second note [times the first,
+  // wave, loudness beside it, muffled at] is low for the burble of a V8 and high for a turbo or a scream.
+  const CARS = {
+    //        [cylinders, redline, pitch, muffle, volume, burble, note, wave, tone, second]
+    beetle:   [4,  4800, 1.25, 1800, 0.6,  0.4,  0.062, 'square',   900,  [6, 'sine', 0.3, 5000]],   // its cooling fan whistles
+    corolla:  [4,  6300, 1.15, 1500, 0.5,  0,    0.105, 'triangle', 1200],
+    civic:    [4,  7000, 1.3,  3500, 0.6,  0,    0.085, 'sawtooth', 1800],
+    mini:     [3,  6500, 1.4,  2800, 0.6,  0.2,  0.075, 'square',   1400, [9, 'sine', 0.12, 6000]],
+    transit:  [4,  4000, 0.9,  2500, 0.7,  0.5,  0.07,  'square',   500],   // a diesel clatter
+    f150:     [8,  6000, 0.8,  1800, 0.8,  0.3,  0.056, 'sawtooth', 700,  [0.5, 'square', 0.6]],
+    wrangler: [6,  6400, 1.0,  2600, 0.7,  0.2,  0.066, 'sawtooth', 900,  [0.5, 'triangle', 0.5]],
+    tahoe:    [8,  5800, 0.72, 1000, 0.75, 0.2,  0.055, 'triangle', 600,  [0.5, 'triangle', 0.7]],
+    mustang:  [8,  7500, 0.95, 5000, 0.85, 0.45, 0.072, 'sawtooth', 1800, [0.5, 'sawtooth', 0.6]],
+    camry:    [4,  6200, 0.95, 900,  0.45, 0,    0.07,  'sine',     800],
+    tacoma:   [6,  6000, 0.88, 2200, 0.7,  0.25, 0.048, 'square',   600],
+    rav4:     [4,  6600, 1.05, 1200, 0.55, 0.1,  0.062, 'sawtooth', 700],
+    camaro:   [8,  6500, 0.82, 4500, 0.85, 0.55, 0.068, 'sawtooth', 1300, [0.5, 'square', 0.5]],
+    bmw330:   [4,  7000, 1.2,  4000, 0.6,  0,    0.068, 'sawtooth', 1500, [10, 'sine', 0.2, 6000]],
+    m2:       [6,  7500, 1.2,  5000, 0.7,  0.1,  0.062, 'sawtooth', 2200, [2, 'square', 0.3]],
+    m3:       [6,  7200, 1.05, 6000, 0.75, 0.2,  0.068, 'sawtooth', 2600, [1.5, 'sawtooth', 0.4]],
+    m5:       [8,  7200, 1.0,  3000, 0.8,  0.3,  0.064, 'sawtooth', 1500, [6, 'sine', 0.2, 6000]],
+    supra:    [6,  6500, 1.15, 3000, 0.65, 0,    0.052, 'square',   1300, [7, 'sine', 0.25, 6000]],
+    '911':    [6,  7400, 1.35, 7000, 0.65, 0.2,  0.067, 'square',   2800],
+    '488':    [8,  8000, 1.45, 8000, 0.65, 0,    0.085, 'sawtooth', 4000, [2, 'sawtooth', 0.35]],
+    huracan:  [10, 8500, 1.4,  8000, 0.7,  0,    0.078, 'sawtooth', 3500, [1.5, 'square', 0.35]],
+    jesko:    [8,  8500, 1.6,  9000, 0.75, 0.1,  0.066, 'square',   4500, [3, 'sine', 0.5, 8000]],
+    taxi:     [8,  5700, 0.9,  1400, 0.6,  0.35, 0.058, 'triangle', 700,  [0.5, 'sine', 0.5]],
+    police:   [8,  6200, 0.98, 3500, 0.75, 0.4,  0.06,  'sawtooth', 1300, [0.5, 'sawtooth', 0.4]],
+    bus:      [6,  2800, 0.62, 1200, 0.9,  0.55, 0.09,  'square',   350],
+    prius:    [4,  5200, 1.0,  900,  0.4,  0],   // no note: see HYBRID
+  };
+  // How often the burble comes round [at idle, and more at full revs], where it is not the usual.
+  const BEATS = { beetle: [14, 40], transit: [22, 30], bus: [16, 20], camaro: [7, 16], '911': [30, 40] };
+  for (const [id, [cyl, red, pitch, cutoff, volume, putt, level, wave, tone, over]] of Object.entries(CARS)) {
+    const [from, climb] = BEATS[id] || [9, 22];
+    ENGINES[id] = { volume, pitch, cutoff, putt, beat: r => from + r * climb, exhaust: level && { cyl, red, level, wave, cutoff: tone, over } };
+  }
+  const HYBRID = { wave: 'sine', cutoff: 3000 };   // the Prius's electric motor
+
+  // The two oscillators: a note, and a second one riding on it. No tune, no sound.
+  function sing(tune, pitch = 0, volume = 0, speed = 0) {
+    const t = audio.currentTime;
+    const [times, wave, share, bright] = (tune && tune.over) || [1, 'sine', 0];
+    if (tune) {
+      for (const [l, type, cutoff] of [[loops.note, tune.wave, tune.cutoff], [loops.over, wave, bright || tune.cutoff]]) {
+        if (l.source.type !== type) l.source.type = type;   // only on a change: setting it can drop a moment of sound
+        l.filter.frequency.setTargetAtTime(cutoff, t, 0.02);
+      }
+    }
+    set('note', volume, pitch);
+    set('over', volume * share, pitch * times);
+    clatter.rate.setTargetAtTime(8 + speed * 0.06, t, 0.05);
+    clatter.depth.setTargetAtTime(tune && tune.chain ? volume * tune.chain : 0, t, 0.05);
+  }
+
   // Engines, sirens and rotor blades, by what is near you.
   function ambience(player, plane) {
     const car = Cars.driving;
-    const electric = car && car.model.bike && ['pedal', 'scooter19', 'g4', 'ebike30', 'surron'].includes(car.model.id);
-    const speed = car ? Math.abs(car.vx) : 0;
-    if (car && engine && !electric && !car.stalled) {
-      const rpm = car.model.bike ? Math.min(1, 0.15 + speed / car.model.top) : (car.rpm || 0.15);
-      revs(car.model.bike ? 0.55 : 0.7, rpm);
-      set('car', 0, 45);
-    } else {
-      revs(0, 0);
-      const whine = car && (electric || !engine) && car.model.id !== 'pedal';
-      set('car', whine ? 0.04 + Math.min(0.05, speed / 8000) : 0, whine ? 70 + speed * 0.5 : 45);
+    const id = car && car.model.id;
+    const electric = car && ELECTRIC.includes(id);
+    const hybrid = id === 'prius';
+    const moving = car ? Math.abs(car.vx) : 0;
+    // The bikes' notes are tuned by their speedometers (13.4 to the mph), not by how fast that is on screen.
+    const speed = car && car.model.bike ? moving * car.model.mph * 13.4 / car.model.top : moving;
+    // Electric motors make no noise standing still, and nor does the Prius (a hybrid stops its engine).
+    const turning = electric || hybrid ? Math.min(1, speed / 60) : 1;
+    let tune = MOTORS[id], pitch = 0, volume = 0;   // what the oscillators are to sing
+    if (tune) {
+      pitch = tune.from + speed * tune.climb;
+      volume = (tune.quiet + (tune.loud - tune.quiet) * Math.min(1, speed / 500)) * turning;
     }
+    if (car && engine && !electric && !car.stalled) {
+      const voice = ENGINES[id] || { volume: car.model.bike ? 0.55 : 0.7 };
+      const rpm = voice.rpm ? voice.rpm(moving / car.model.top, speed)
+        : car.model.bike ? Math.min(1, 0.15 + moving / car.model.top) : (car.rpm || 0.15);
+      // The Prius creeps off on its electric motor, and the engine only joins in at speed.
+      const joined = hybrid ? Math.max(0, Math.min(1, (speed - 100) / 80)) : 1;
+      revs(voice.volume * turning * joined, rpm, voice);
+      if (hybrid) {
+        tune = HYBRID; pitch = 180 + speed * 1.2; volume = 0.025 * turning;
+      } else if (voice.exhaust) {
+        tune = voice.exhaust;
+        pitch = Math.max(700, rpm * tune.red) * tune.cyl / 120;   // how often a cylinder fires
+        volume = tune.level * (0.6 + 0.4 * rpm);
+      }
+    } else revs(0, 0);
+    sing(tune, pitch, volume, speed);
+    // The plain whine stands in for petrol engines if the recordings will not play.
+    const whine = car && !electric && !engine;
+    set('car', whine ? (0.04 + Math.min(0.05, speed / 8000)) * turning : 0, whine ? 70 + speed * 0.5 : 45);
     set('plane', plane ? 0.04 + plane.throttle * 0.1 : 0, plane ? 55 + plane.throttle * 70 : 55);
     set('wind', plane ? Math.min(0.14, plane.speed / 4000) : player.parachute ? 0.08 : 0);
 
@@ -283,7 +415,9 @@ const Sound = (() => {
     if (now.shots > was.shots) play('gun');
     if (now.place !== was.place) play('door');
     else if (now.floor !== was.floor) play('stairs');
-    if (now.car !== was.car || (now.plane && !was.plane)) play('carDoor');
+    // A car or a plane has a door to slam. A bike or a scooter has none.
+    const door = c => c && !c.model.bike;
+    if ((now.car !== was.car && (door(now.car) || door(was.car))) || (now.plane && !was.plane)) play('carDoor');
     if (now.car && now.car === was.car) {
       if (now.grind > 0.7 && was.grind <= 0.7) play('grind');
       if (was.air && !now.air) play('land');

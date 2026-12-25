@@ -5,4 +5,5 @@ const Rules = {
   frozen: false,  // god mode: everyone and everything else stands still
   god: false,     // singleplayer cheats panel (never on in multiplayer)
   police: true,   // patrols, wanted stars, police cars, helicopters, prison guards
+  patrols: true,  // officers walking the town streets (Story Mode turns them off)
 };

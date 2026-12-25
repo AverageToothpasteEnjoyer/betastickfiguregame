@@ -27,7 +27,7 @@ StoryData.add({
       hint: 'A / D to walk, hold Shift to run. Follow the yellow arrow.',
       radio: [['*', 'June\'s Diner is east of the bus stop, past Rosa\'s store and the gun shop nobody talks about.']],
     },
-    { type: 'enter', at: 'diner', text: 'Go inside', hint: 'Press X at the door.' },
+    { type: 'enter', at: 'diner', text: 'Go inside', hint: 'Press G at the door.' },
     {
       type: 'talk', who: 'nana',
       lines: [
@@ -167,6 +167,33 @@ StoryData.add({
           ['marty', 'She always says that! She said it in 1998! I\'ll ask again tomorrow. I\'m a very patient man. I\'m also a very hungry man. Bye!'],
         ] },
       ],
+    },
+    {
+      type: 'chase', target: { name: 'Bag snatcher', hat: '#4b5563' }, path: [-1760, -2500, -3300, -4100, -4850], speed: 230, escape: 1700, wake: 1400,
+      text: "Catch the thief who grabbed Mrs. Abernathy's handbag!", fightText: 'He wants to fight for it. Teach him a lesson',
+      hint: 'Hold Shift to sprint after him. When you catch him: X to punch, Y to kick.',
+      cast: { tony: null, gus: null, marty: null },
+      before: [
+        ['abernathy', 'HELP! THIEF! He has my handbag! My pension is in there! And Duchess\'s TREATS!'],
+        ['*', 'A skinny man in a grey cap is sprinting west down the street with a floral handbag under his arm.'],
+      ],
+      shout: [['*', 'He glances back, sees you coming, and runs faster.']],
+      caught: [['*', 'You catch him by the collar outside the bus stop. He drops the bag... and puts his fists up.']],
+      enemies: [{ kind: 'civilian', name: 'Bag snatcher', hp: 55, power: 6, hat: '#4b5563', cash: 30 }],
+      after: [
+        ['*', 'He scrambles up and limps off, cap in his hand. On the inside of the cap, someone has stitched a small purple V.'],
+        ['you', 'A purple V. Huh.'],
+      ],
+    },
+    {
+      type: 'talk', who: 'abernathy', text: 'Give Mrs. Abernathy her handbag back',
+      cast: { tony: null, gus: null, marty: null },
+      lines: [
+        ['abernathy', 'My bag! You caught him! On FOOT! Oh, you are just like your grandfather. He once chased a pickpocket all the way to the pier in his slippers.'],
+        ['abernathy', 'Those grey caps. They have been all over Old Town this month. Asking who owns what. Rattling doors at night.'],
+        ['abernathy', 'Here. For your trouble. No, take it. Duchess insists. Duchess does not insist on anything, so you know it is serious.'],
+      ],
+      reward: { money: 60 },
     },
     {
       type: 'talk', who: 'nana',

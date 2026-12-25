@@ -44,7 +44,7 @@ StoryData.add({
         ['rosa', 'Third time I\'ve counted it. Same every time. I\'m a bit disappointed. I was hoping it would grow.'],
         ['nana', 'Rosa. Put it away before I cry on it.'],
         ['rosa', 'Cry on it! It\'s yours! Cry on all of it!'],
-        ['rosa', 'Monday morning, eight sharp, we march into that bank and pay off every penny of Vane\'s loan. Pemberton hands back the deed. Signed. Stamped. Done.'],
+        ['rosa', 'Monday morning, eight sharp, we march into that bank and pay off Vane\'s loan. Pemberton waives what\'s left and hands back the deed. Signed. Stamped. Done.'],
         ['rosa', 'And the rest goes straight to St. Agnes. Doctor Okafor already has a date pencilled in for the surgery.'],
         { choice: ['Then Nana\'s free. Of all of it.', 'We should get Pip to draw a giant cheque.'],
           replies: [
@@ -276,7 +276,7 @@ StoryData.add({
       lines: [
         ['knox', 'Ow. Okay. OKAY! You win. You always win. It\'s really annoying.'],
         ['you', 'Where\'s the money, Knox? And the deed. And the watch.'],
-        ['knox', 'I haven\'t got it! I was the DELIVERY guy. I dropped the box at the airfield an hour ago. Vane\'s private hangar.'],
+        ['knox', 'I haven\'t got it! I was the DELIVERY guy. I dropped the box in the fields an hour ago. Vane\'s private hangar.'],
         ['knox', 'He\'s done with Kravix. He flies out at dawn. Offshore. New name, new country, your granny\'s diner in his briefcase.'],
         ['knox', 'He\'ll sell the deed to some developer in the city through a shell company. By lunchtime, Old Town belongs to people who\'ve never even seen it.'],
         { choice: ['Why are you telling me this?', 'And the watch?'],
@@ -412,7 +412,7 @@ StoryData.add({
   },
   outro: [
     ['*', 'You close the front door very softly behind you. The street is dark and smells of smoke.'],
-    ['*', 'Far to the east, past the airfield, the sky is only just beginning to go grey.'],
+    ['*', 'Far to the east, past the fields, the sky is only just beginning to go grey.'],
     ['*', 'Dawn is coming. And so is Victor Vane\'s jet.'],
   ],
   reward: { money: 500 },

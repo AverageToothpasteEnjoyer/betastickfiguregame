@@ -137,9 +137,10 @@ const Shop = (() => {
   const say = text => { note = { text, time: 2.5 }; };
 
   // X: leave by the door, take the stairs, or buy what you are standing at.
-  function use(player) {
+  function use(player, viaDoorKey = false) {
     const thing = reachable(player);
     if (!thing) return;
+    if ((thing.kind === 'door') !== Boolean(viaDoorKey)) return;   // G for the door, X for the rest
     const b = player.building;
     if (thing.kind === 'door') {
       place(player, b, b.x, null);
@@ -171,7 +172,7 @@ const Shop = (() => {
     if (note) return note.text;
     const thing = reachable(player);
     if (!thing) return '';
-    if (thing.kind === 'door') return 'Press X: go outside';
+    if (thing.kind === 'door') return 'Press G: go outside';
     if (thing.kind === 'stairs') return `Press X: go ${thing.word}`;
     if (thing.kind === 'work') return Work.prompt(thing);
     if (thing.kind === 'car') return `Press X: buy the ${thing.model.title} for $${thing.model.price}`;
@@ -414,7 +415,7 @@ const Shop = (() => {
           ctx.scale(zoom, zoom);
           CarModels.draw(ctx, model, { color, lights: false, paint: World.paint, line: World.lineColor, driver: null });
           ctx.restore();
-          tag(ctx, b.x + at, y - FLOOR_H + 3, [model.title, `$${model.price} · ${model.spec || Math.round(model.top * 0.1864) + ' mph'}`], NPCs.money >= model.price ? '#166534' : '#9f1239');
+          tag(ctx, b.x + at, y - FLOOR_H + 3, [model.title, `$${model.price} · ${model.spec || model.mph + ' mph'}`], NPCs.money >= model.price ? '#166534' : '#9f1239');
         }
       } else if (isShop(b.type) && floor > 0) {
         for (const item of goods(b).filter(i => i.floor === floor)) {

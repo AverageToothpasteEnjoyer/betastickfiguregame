@@ -185,7 +185,7 @@ StoryData.add({
     {
       type: 'earn', amount: 600,
       text: 'Start the Save June\'s Diner fund: earn $600',
-      hint: 'Shifts at Stick Garage pay well. Side jobs (Tony, Rosa, Pip) help too. Knocked-out thugs drop cash.',
+      hint: 'Shifts at Stick Garage pay well. Knocked-out thugs drop cash. (Side-job rewards don\'t count.)',
       sms: { from: 'milo', text: 'Heard about the loan. Gus says you can have extra shifts. GUS SAID THAT. OUT LOUD. WITH HIS MOUTH.' },
     },
     {
@@ -203,7 +203,7 @@ StoryData.add({
       ],
     },
     {
-      type: 'rounds', item: 'the news', icon: '🫙',
+      type: 'rounds', item: 'the news', icon: '📰',
       text: 'Tell your friends about the Save June\'s fund',
       cast: { tony: 'pizzeriaDoor', nana: 'dinerCounter' },
       stops: [

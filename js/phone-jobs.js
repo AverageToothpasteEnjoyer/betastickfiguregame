@@ -40,9 +40,9 @@
       };
 
       const browse = () => {
-        const list = JOBS.filter(j => (cat === 'All' || j.cat === cat) && (!query || (j.title + ' ' + j.co).toLowerCase().includes(query.toLowerCase())));
+        const open = JOBS.filter(j => Work.allowed(j)), list = open.filter(j => (cat === 'All' || j.cat === cat) && (!query || (j.title + ' ' + j.co).toLowerCase().includes(query.toLowerCase())));
         const search = h('input.jsearch', { placeholder: 'Search jobs or companies', value: query, oninput: e => { query = e.target.value; const pos = e.target.selectionStart; draw(); const i = body.querySelector('.jsearch'); i.focus(); i.setSelectionRange(pos, pos); } });
-        return [h('header', h('strong', 'Stick Jobs'), h('span', JOBS.length + ' openings')), search,
+        return [h('header', h('strong', 'Stick Jobs'), h('span', open.length + (open.length === 1 ? ' opening' : ' openings'))), open.length < JOBS.length ? h('p.phint', 'Only Stick Garage is hiring right now.') : null, search,
           h('div.jchips', CATS.map(c => h('button' + (c === cat ? '.on' : ''), { onclick: () => { cat = c; draw(); } }, c))),
           list.length ? list.map(card) : h('p.phint', 'Nothing matches. Try another search.')];
       };
@@ -52,6 +52,7 @@
         let action;
         if (s.job === job.id) action = h('button.jgo.off', 'You work here');
         else if (s.job) action = h('button.jgo.off', 'Quit your current job first');
+        else if (!Work.allowed(job)) action = h('button.jgo.off', 'Not hiring right now');
         else if (cd > 0) action = h('button.jgo.off', `Applied recently · try again in ${Math.ceil(cd / 1000)}s`);
         else action = w ? h('button.jgo', { onclick: () => way(job) }, '📍 Show me the way') : h('button.jgo.off', 'No building on this map');
         return [h('header', h('button.back', { onclick: () => { view = 'browse'; draw(); } }, '‹'), h('strong', job.title)),

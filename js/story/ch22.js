@@ -59,7 +59,7 @@ StoryData.add({
       type: 'talk', who: 'milo', at: 'miloYard', text: 'Meet Milo outside the house',
       lines: [
         ['milo', 'Get in. No, wait, don\'t get in. Listen first. Then get in.'],
-        ['milo', 'Juno found Vane\'s flight plan on some aviation website. Wheels up at six, from his private hangar at the airfield.'],
+        ['milo', 'Juno found Vane\'s flight plan on some aviation website. Wheels up at six, from his private hangar out in the fields.'],
         ['milo', 'If we can stop that jet on the ground, it\'s over. If we can\'t...'],
         ['milo', 'Sal\'s crop duster is Plan B. Sal says Plan B is the only plan he has ever liked.'],
         ['milo', 'First stop is his strip. He wants us both there to get her ready, just in case. Then you go and do Plan A.'],
@@ -74,7 +74,7 @@ StoryData.add({
     },
     {
       type: 'goto', at: 'strip', radius: 140, text: 'Drive out to Sal\'s strip at Harmon Farms',
-      hint: 'East along the street, across the airfield, to the farms. Milo\'s pickup is parked just along from the house.',
+      hint: 'East along the street, across the fields, to the farms. Milo\'s pickup is parked just along from the house.',
       cast: { milo: 'miloPrep', gus: 'gusPrep', sal: 'salPrep' },
       plane: { tag: 'sal' },
       radio: [
@@ -135,8 +135,8 @@ StoryData.add({
     },
     {
       type: 'goto', at: 'vanehangar', limit: 70, radius: 160,
-      text: 'Plan A: get to Vane\'s private hangar on the airfield before dawn',
-      hint: 'Back west across the airfield. Take the pickup. Drive!',
+      text: 'Plan A: get to Vane\'s private hangar in the fields before dawn',
+      hint: 'Back west across the fields. Take the pickup. Drive!',
       cast: { milo: 'miloAtStrip', gus: 'gusPrep', sal: 'salAtStrip' },
       radio: [
         ['juno', 'It\'s Juno. I\'m at the newsroom. If Vane gets off the ground with that deed, it\'s gone. Shell companies, offshore accounts, lawyers for years.'],
@@ -182,7 +182,7 @@ StoryData.add({
     {
       type: 'scene',
       lines: [
-        ['*', 'Headlights. A long black limousine screeches out from behind the hangar, heading flat out for the runway.'],
+        ['*', 'Headlights. A long black limousine screeches out from behind the hangar, heading flat out for Vane\'s private strip.'],
         ['*', 'Through the tinted back window you can just make out a tall shape. A hat. A very particular kind of hat.'],
         ['you', 'Vane!'],
         { sms: { from: 'milo', text: 'IS THAT HIM IN THE LIMO?? GO GO GO' } },
@@ -191,10 +191,10 @@ StoryData.add({
     {
       type: 'chase', path: [7700, 8600, 9600, 10500, 11060], speed: 470, escape: 2100,
       target: { name: "Vane's limo", car: 'm5', color: '#15151a' },
-      text: 'Catch Vane\'s limousine before it reaches the runway', fightText: 'Deal with the decoys',
-      hint: 'Back in the pickup! Ram it, or cut it off at the end of the runway.',
+      text: 'Catch Vane\'s limousine before it reaches his private strip', fightText: 'Deal with the decoys',
+      hint: 'Back in the pickup! Ram it, or cut it off at the end of the strip.',
       caught: [
-        ['*', 'You cut the limo off at the far end of the airfield. The back door swings open—'],
+        ['*', 'You cut the limo off at the far end of the fields. The back door swings open—'],
         ['courier', 'Surprise.'],
         ['*', 'Not Vane. A Grey Coat in a top hat, grinning from ear to ear. A decoy.'],
       ],
@@ -205,10 +205,10 @@ StoryData.add({
       reward: { money: 150 },
     },
     {
-      type: 'scene',
+      type: 'scene', time: 'sunset',
       lines: [
-        ['*', 'Behind you, from the far end of the main runway, comes a sound like the sky tearing in half.'],
-        ['*', 'A sleek white jet hurtles down the runway and lifts into the grey dawn, banking east. Not enough fuel to cross an ocean. Plenty to cross a border.'],
+        ['*', 'Behind you, from the far end of Vane\'s private strip, comes a sound like the sky tearing in half.'],
+        ['*', 'A sleek white jet hurtles down the strip and lifts into the grey dawn, banking east. Not enough fuel to cross an ocean. Plenty to cross a border.'],
         { sms: { from: 'vane', text: 'Clever, draining the truck. I fuelled up yesterday. Goodbye, {name}. Give my regards to June.' } },
         ['sal', '{name}. Sal. I saw it go. My strip. NOW. The duster\'s warm and she\'s angry.'],
       ],

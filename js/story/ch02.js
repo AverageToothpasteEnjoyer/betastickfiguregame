@@ -70,7 +70,7 @@ StoryData.add({
     {
       type: 'shift', job: 'mechanic', count: 2, hire: true,
       text: 'Work two shifts at Stick Garage',
-      hint: 'Walk to whatever lights up and press X. Miss nothing and Gus tips. Your next shift starts after a short break.',
+      hint: 'Each job needs the right tool: press X at the tool cabinet, pick it, then press X at the car that lights up. Miss nothing and Gus tips.',
       after: [
         ['gus', 'Adequate.'],
         ['milo', 'ADEQUATE! Do you hear that? It took me two years to get an adequate!'],
@@ -81,7 +81,7 @@ StoryData.add({
       lines: [
         ['milo', 'Okay. Okay okay okay. You have to see something. But not here. Gus has ears like a bat.'],
         ['gus', 'I heard that.'],
-        ['milo', 'Remember the treehouse? Out in Pinewood, past the airfield and Old Harmon\'s farm?'],
+        ['milo', 'Remember the treehouse? Out in Pinewood, past the fields and Old Harmon\'s farm?'],
         ['you', 'The NO GROWNUPS treehouse?'],
         ['milo', 'We\'re grownups now, so technically we\'re breaking our own rule. Worth it.'],
         ['milo', 'It\'s a long way on foot. Take my old e-bike, it\'s parked out front. Ride it like you stole it. But don\'t steal it. It\'s yours now.'],
@@ -91,7 +91,7 @@ StoryData.add({
     },
     {
       type: 'goto', at: 'treehouse', text: 'Ride out to the treehouse in Pinewood',
-      hint: 'East, past the airfield and the farms. Press J by the bike to get on; J again to get off.',
+      hint: 'East, past the fields and the farms. Press J by the bike to get on; J again to get off.',
       cast: { milo: 'treehouse' },
     },
     {
@@ -138,7 +138,7 @@ StoryData.add({
     },
     {
       type: 'race', start: 'treehouse', checkpoints: [12700, 10400, 6400, 2900, 1150], limit: 85, name: 'Race Milo home',
-      rival: { car: 'crf110', color: '#e67e22', name: 'Milo', time: 40 },
+      rival: { car: 'crf110', color: '#e67e22', name: 'Milo', time: 49 },
       cast: { milo: null },
       text: 'Race Milo back to Old Town: line up at the treehouse start gate',
       hint: 'Stand still at the start gate (on the e-bike is fastest) and wait for GO. Hit every checkpoint.',
@@ -202,7 +202,7 @@ StoryData.add({
         ['you', 'Two men. Technically.'],
         ['nana', 'Technically. Hm.'],
         ['nana', 'Your grandfather punched a man once. 1977. The man had insulted my meatloaf.'],
-        ['nana', 'I was furious. I married him anyway.'],
+        ['nana', 'I was furious. I made him sleep on the porch for a week.'],
         ['nana', 'Be careful, {name}. Those men are not schoolyard bullies. They have a very rich friend.'],
         ['you', 'Nana, the letter. The one that said final notice.'],
         ['nana', '...'],
@@ -218,17 +218,17 @@ StoryData.add({
           type: 'talk', who: 'volt', at: 'ebikesDoor', text: 'The owner of Volt Cycles wants a word',
           lines: [
             ['volt', 'Nice bike. Is that Milo\'s old thirty? I sold him that. He named it. He named it "Gerald".'],
-            ['volt', 'Tell you what. My shop rider, Zip, thinks nobody in Kravix can beat him across the airfield. Prove him wrong and I will pay you.'],
-            ['volt', 'Start line is out on the airfield road. Bikes only. No cars, no planes, no shortcuts through the farmhouse.'],
+            ['volt', 'Tell you what. My shop rider, Zip, thinks nobody in Kravix can beat him across the fields. Prove him wrong and I will pay you.'],
+            ['volt', 'Start line is out on the fields road. Bikes only. No cars, no planes, no shortcuts through the farmhouse.'],
           ],
         },
         {
-          type: 'race', start: { x: 3600, label: 'the airfield start line' }, checkpoints: [5400, 7600, 9800, 11200], limit: 60, by: 'bike', name: 'Beat Zip across the airfield',
-          rival: { car: 'surron', color: '#0ea5e9', name: 'Zip', time: 28 },
-          text: 'Line up at the airfield start line on a bike',
+          type: 'race', start: { x: 3600, label: 'the fields start line' }, checkpoints: [5400, 7600, 9800, 11200], limit: 60, by: 'bike', name: 'Beat Zip across the fields',
+          rival: { car: 'surron', color: '#0ea5e9', name: 'Zip', time: 34 },
+          text: 'Line up at the fields start line on a bike',
           hint: 'Your e-bike is perfect for this. Stand still at the start until GO.',
           after: [['volt', 'Ha! Zip is going to be insufferable about this for weeks. Worth it. Here, you earned it.']],
-          cast: { volt: { at: { x: 3500, label: 'the airfield start line' } } },
+          cast: { volt: { at: { x: 3500, label: 'the fields start line' } } },
         },
       ],
       reward: { money: 120 },

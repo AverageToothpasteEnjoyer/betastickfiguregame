@@ -200,7 +200,7 @@ const Phone = (() => {
 
   function renderDead() {
     destroyApp();
-    view.replaceChildren(h('div.dead', h('b', '🪫'), h('strong', 'Battery dead'), h('span', 'Close the phone for a bit and it will recharge.')));
+    view.replaceChildren(h('div.dead', h('b', '🔋'), h('strong', 'Battery dead'), h('span', 'Close the phone for a bit and it will recharge.')));
   }
 
   // ------------------------------------------------------------------ every step

@@ -206,7 +206,7 @@ const Menu = (() => {
     $('story-cancel').onclick = () => { storyStatus(''); renderStory(false); };
     $('story-export').onclick = () => { storyStatus(Story.exportSave() ? 'Save file downloaded.' : 'Nothing to save yet.'); };
     $('story-restart').onclick = () => {
-      if (!confirm('Restart this chapter from its first step? Everything else (money, cars, earlier chapters) stays.')) return;
+      if (!confirm('Restart this chapter from its first step? Your money, items and cars go back to what you had when it began. Earlier chapters stay done.')) return;
       storyStatus(Story.restartChapter() ? 'The chapter will start again from the beginning.' : 'Could not restart.', false);
       renderStory();
     };

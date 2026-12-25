@@ -154,7 +154,7 @@ StoryData.add({
     {
       type: 'escort', who: 'nana', to: 'salplane', speed: 0.75, radius: 260,
       text: "Take Nana to Sal's airstrip at Harmon Farms",
-      hint: 'East, past Old Town and the airfield. A long drive. Enjoy it.',
+      hint: 'East, past Old Town and the fields. A long drive. Enjoy it.',
       radio: [
         ['sal', 'Is it true? Rosa says June said yes to flying. Is it TRUE?'],
         ['nana', 'Tell him it\'s a vicious rumour.'],
@@ -284,7 +284,7 @@ StoryData.add({
         ['you', 'It was loud. And lonely. Everyone was in a hurry and nobody knew my name.'],
         ['nana', 'Did you eat?'],
         ['you', 'Not properly.'],
-        ['nana', 'I knew it. I KNEW it. I could tell from the postcards. You can always tell from the handwriting.'],
+        ['nana', 'I knew it. I KNEW it. I could tell the moment you walked back in. You can always tell from the shoulders.'],
         ['nana', 'Oh, look. Snow. It\'s snowing up here. Walter always said snow is the sky saying sorry for something.'],
         ['nana', 'I\'m a bit sleepy, sweetheart. Wake me when we\'re at the top.'],
       ],
@@ -294,7 +294,7 @@ StoryData.add({
       cast: { nana: { at: 'observatoryIn', dx: -30, mode: 'sit' } },
       lines: [
         ['*', 'The observatory dome is open. The sky above the mountain is so full of stars that it looks spilled.'],
-        ['nana', 'When you were six, you couldn\'t sleep after... after your mum and dad. So I drove you up here in the middle of the night.'],
+        ['nana', 'When you were eight, you couldn\'t sleep after... after your mum and dad. So I drove you up here in the middle of the night.'],
         ['nana', 'And we counted. One star for every pancake I\'d ever make you. We got to three hundred and you fell asleep on my coat.'],
         ['you', 'I remember. I remember the coat. It smelled like syrup.'],
         ['nana', 'Everything I own smells like syrup.'],

@@ -45,7 +45,7 @@ const World = (() => {
     },
     // Story Mode's valley: one fixed map, laid out district by district (see STORY below).
     story: {
-      types: ['oldtown', 'airport', 'prison'], spawn: 'oldtown',
+      types: ['oldtown', 'prison'], spawn: 'oldtown',
       grip: 1, weather: null, crowd: 1, traffic: 1,
       ground: { airport: '#a9b3a0', prison: '#a3a3a8' },
     },
@@ -58,7 +58,7 @@ const World = (() => {
       [-9]: { type: 'gullpoint', len: 2400 }, [-8]: { type: 'kdocks', len: 2400 }, [-7]: { type: 'works', len: 2000 },
       [-6]: { type: 'vanestrip', len: 2600 }, [-5]: { type: 'midtown', len: 2400 }, [-4]: { type: 'maplerow', len: 2000 },
       [-3]: { type: 'harborpark', len: 2000 }, [-2]: { type: 'oldtown' }, [-1]: { type: 'oldtown' }, 0: { type: 'oldtown' }, 1: { type: 'oldtown' },
-      2: { type: 'airport', len: 8200 }, 3: { type: 'harmon', len: 2400 }, 4: { type: 'pinewood', len: 2600 }, 5: { type: 'prison', len: 2800 },
+      2: { type: 'kfields', len: 8200 }, 3: { type: 'harmon', len: 2400 }, 4: { type: 'pinewood', len: 2600 }, 5: { type: 'prison', len: 2800 },
       6: { type: 'sundown', len: 2400 }, 7: { type: 'canyon', len: 2000 }, 8: { type: 'frostpines', len: 2800 }, 9: { type: 'frostpeak', len: 2400 },
       10: { type: 'summit', len: 2000 },
     },
@@ -83,6 +83,7 @@ const World = (() => {
       { id: 'bandstand', type: 'bandstand', x: -5420 },
       { id: 'busstop', type: 'busstop', x: -2700 },
       { id: 'diner', type: 'diner', x: 380 },
+      { id: 'vanehangar', type: 'hangar', x: 7600, w: 300, h: 140 },
       { id: 'salhangar', type: 'salhangar', x: 11640 },
       { id: 'fuelpump', type: 'fuelpump', x: 11850 },
       { id: 'stripsign', type: 'stripsign', x: 11960 },
@@ -688,12 +689,17 @@ const World = (() => {
     if (from >= to) return;
     const top = BASE_Y - 84, now = Date.now() / 1000;
     ctx.save();
-    ctx.fillStyle = paint('#4f86b3');
+    // The water fades out at the ends of the district, instead of stopping in a hard blue wall.
+    const water = paint('#4f86b3'), clear = water.replace('rgb(', 'rgba(').replace(')', ', 0)');
+    const sea = ctx.createLinearGradient(d.from, 0, d.to, 0), edge = Math.min(0.45, 240 / Math.max(1, d.to - d.from));
+    if (theme.paper) ctx.fillStyle = water;
+    else { sea.addColorStop(0, clear); sea.addColorStop(edge, water); sea.addColorStop(1 - edge, water); sea.addColorStop(1, clear); ctx.fillStyle = sea; }
     ctx.fillRect(from, top, to - from, 110);
     ctx.strokeStyle = theme.paper ? '#bbbbbb' : 'rgba(255, 255, 255, 0.5)';
     ctx.lineWidth = 2;
     ctx.beginPath();
     for (let x = Math.floor(from / 46) * 46; x < to; x += 46) {
+      if (x < d.from + 160 || x > d.to - 200) continue;
       const y = top + 14 + (Math.floor(x / 46) % 3) * 16 + Math.sin(now * 1.4 + x * 0.02) * 2;
       ctx.moveTo(x, y);
       ctx.quadraticCurveTo(x + 11, y - 5, x + 22, y);
@@ -801,6 +807,14 @@ const World = (() => {
       const rules = DISTRICTS[d.type];
 
       ctx.fillStyle = theme.paper ? theme.ground : paint(groundOf(d.type));
+      // Fade in from the district on the left, so grass meets grass without a hard line.
+      const before = !theme.paper && d.from > left - 260 && districtAt(d.from - 1);
+      if (before && before !== d && groundOf(before.type) !== groundOf(d.type)) {
+        const fade = ctx.createLinearGradient(d.from, 0, d.from + 260, 0);
+        fade.addColorStop(0, paint(groundOf(before.type)));
+        fade.addColorStop(1, paint(groundOf(d.type)));
+        ctx.fillStyle = fade;
+      }
       ctx.beginPath();
       ctx.moveTo(from, bottom);
       traceSurface(ctx, from, to);

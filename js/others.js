@@ -12,7 +12,7 @@ const Others = (() => {
     return {
       x: round(subject.x), y: round(subject.y), facing: player.facing,
       where: Player.layerOf(player),
-      down: NPCs.dead, stun: player.stun > 0, hurt: player.hurt > 0, crouching: player.crouching,
+      down: NPCs.dead, stun: player.stun > 0, hurt: player.hurt > 0, crouching: player.crouching, guarding: Boolean(player.guarding),
       attack: player.attack ? { kind: player.attack.kind, progress: round(player.attack.progress) } : null,
       talk: Talk.current?.speaker.netId ?? null,
       grounded: player.grounded, parachute: player.parachute, spin: round(player.spin),
@@ -22,7 +22,7 @@ const Others = (() => {
       car: car ? {
         id: car.netId ?? (Net.isHost ? car.id : null), hp: round(car.hp),
         model: car.model.id, color: car.color, facing: car.facing, angle: round(car.angle), wheel: round(car.wheel),
-        sf: round(car.sf), sr: round(car.sr), tilt: round(car.tilt || 0), back: car.lane === 'back', lights: car.lights,
+        sf: round(car.sf), sr: round(car.sr), tilt: round(car.tilt || 0), trick: car.trick || 0, back: car.lane === 'back', lights: car.lights,
       } : null,
       plane: plane ? { id: plane.netId ?? (Net.isHost ? plane.id : null), speed: round(plane.speed), spool: round(plane.spool), onGround: plane.onGround, model: plane.model.name, facing: plane.drawFacing, pitch: round(plane.pitch), gear: plane.gear } : null,
     };
@@ -38,7 +38,7 @@ const Others = (() => {
     const c = s.car, p = s.plane;
     return {
       x: s.x, y: s.y, facing: side(s.facing), where: num(s.where),
-      down: Boolean(s.down), alarm: Boolean(s.alarm), stun: Boolean(s.stun), hurt: Boolean(s.hurt), crouching: Boolean(s.crouching),
+      down: Boolean(s.down), alarm: Boolean(s.alarm), stun: Boolean(s.stun), hurt: Boolean(s.hurt), crouching: Boolean(s.crouching), guarding: Boolean(s.guarding),
       attack: s.attack && (s.attack.kind === 'punch' || s.attack.kind === 'kick') ? { kind: s.attack.kind, progress: num(s.attack.progress) } : null,
       talk: Number.isInteger(s.talk) ? s.talk : null,
       wanted: Math.max(0, Math.min(5, Math.floor(num(s.wanted)))),
@@ -48,7 +48,7 @@ const Others = (() => {
       pose: POSE.map((_, i) => num(s.pose[i])),
       car: c && Object.prototype.hasOwnProperty.call(CarModels.byId, c.model) ? {
         id: Number.isInteger(c.id) ? c.id : null, hp: num(c.hp, 1), model: c.model, color: colour(c.color) || '#888888', facing: side(c.facing), angle: num(c.angle), wheel: num(c.wheel),
-        sf: num(c.sf), sr: num(c.sr), tilt: Math.max(0, Math.min(2.6, num(c.tilt))), back: Boolean(c.back), lights: Boolean(c.lights),
+        sf: num(c.sf), sr: num(c.sr), tilt: Math.max(0, Math.min(2.6, num(c.tilt))), trick: c.trick === 1 || c.trick === 2 ? c.trick : 0, back: Boolean(c.back), lights: Boolean(c.lights),
       } : null,
       plane: p && PlaneModels.MODELS.some(m => m.name === p.model) ? {
         id: Number.isInteger(p.id) ? p.id : null, speed: num(p.speed), spool: num(p.spool), onGround: Boolean(p.onGround),
@@ -66,7 +66,7 @@ const Others = (() => {
       : who.attack?.kind === s.attack.kind && s.attack.progress >= who.attack.progress ? Object.assign(who.attack, s.attack)
       : { ...s.attack };
     return Object.assign(who, {
-      x: s.x, y: s.y, facing: s.facing, grounded: s.grounded, parachute: s.parachute, crouching: s.crouching,
+      x: s.x, y: s.y, facing: s.facing, grounded: s.grounded, parachute: s.parachute, crouching: s.crouching, guarding: s.guarding,
       stun: s.stun ? 1 : 0, hurt: s.hurt ? 1 : 0, tased: s.tased ? 1 : 0, attack,
       inPrison: s.where === 1, inHome: s.where === 2, inShop: s.where === 3 ? 'dealership' : s.where === 4 ? 'shop' : null,
       plane: s.plane, inCar: Boolean(s.car), car: s.car, carSpeed: Math.abs(p.velocity.x), vx: p.velocity.x, wanted: s.wanted,
@@ -145,6 +145,7 @@ const Others = (() => {
         if (car.tilt) { const rear = -car.facing * model.length * 0.33; ctx.translate(rear, 0); ctx.rotate(-car.tilt * car.facing); ctx.translate(-rear, 0); }
         CarModels.draw(ctx, model, {
           color: car.color, facing: car.facing, wheel: car.wheel, susF: car.sf, susR: car.sr, lights: car.lights,
+          tilt: car.tilt, trick: car.trick,
           siren: null, driver: World.lineColor, paint: World.paint, line: World.lineColor,
         });
         ctx.restore();

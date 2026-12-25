@@ -212,7 +212,7 @@ StoryData.add({
     {
       type: 'shift', job: 'mechanic', count: 2, hire: true,
       text: 'Work two night shifts at Stick Garage for cash',
-      hint: 'Every dollar goes to Nana. Do whatever lights up. Your next shift starts after a short break.',
+      hint: 'Every dollar goes to Nana. Take the right tool from the cabinet for each job. Your next shift starts after a short break.',
       cast: { milo: 'garage', gus: 'garageBoss' },
       after: [['gus', 'Adequate.'], ['milo', 'Two adequates in one night. That is a garage record.']],
     },

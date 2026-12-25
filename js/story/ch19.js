@@ -17,7 +17,7 @@ StoryData.add({
     crewSal: { lm: 'treehouse', dx: -150, label: 'the treehouse' },
     crewJuno: { lm: 'treehouse', dx: 120, label: 'the treehouse' },
     crewBruno: { lm: 'treehouse', dx: 200, label: 'the treehouse' },
-    gate: { x: 3150, label: 'the airfield gate' },
+    gate: { x: 3150, label: 'the gate to the fields' },
     deskHale: { lm: 'policehq', inside: true, dx: -70, label: 'Police HQ' },
     officeReyes: { lm: 'policehq', inside: true, floor: 1, dx: 10, label: "the Chief's office" },
     officeHale: { lm: 'policehq', inside: true, floor: 1, dx: 75, label: "the Chief's office" },
@@ -66,7 +66,7 @@ StoryData.add({
       lines: [
         ['juno', 'Here\'s the plan. I made four copies at the newsroom last night, before Stroud\'s people chained the doors.'],
         ['juno', 'Four copies. Four people who can\'t be bought. Mayor Whitlock, at Town Hall. Officer Reyes, at Police HQ.'],
-        ['juno', 'An Inspector Hale from the state capital lands at the airfield this morning. And the last one goes back to me, at the newsroom. I\'m printing it.'],
+        ['juno', 'An Inspector Hale from the state capital lands at Sal\'s strip this morning. And the last one goes back to me, at the newsroom. I\'m printing it.'],
         ['you', 'Why me? Milo could do it.'],
         ['milo', 'I\'d get lost. I once got lost in this treehouse. It\'s one room.'],
         ['juno', 'Because every cop in Kravix is looking for you, {name}. Which means every cop in Kravix will be looking at you. Not at the envelopes.'],
@@ -113,7 +113,7 @@ StoryData.add({
         { who: 'juno', lines: [
           ['juno', 'You made it! And only slightly on fire. Give it here.'],
           ['juno', 'Stroud\'s men took my copy at a checkpoint on the bridge. I told them it was a recipe book. Then I cried. It was very convincing.'],
-          ['juno', 'Front page. Every page. Four years I\'ve been waiting to press this button.'],
+          ['juno', 'Front page. Every page. Two years I\'ve been waiting to press this button.'],
           ['*', 'She presses it. Somewhere downstairs, the old press shudders and thunders into life.'],
           ['juno', 'Go! Go back to Reyes. I\'ll tell the whole state you were here.'],
         ] },
@@ -189,7 +189,7 @@ StoryData.add({
       cast: { reyes: 'officeReyes', hale: 'officeHale', stroud: 'chiefOffice' },
       lines: [
         ['stroud', 'Officer Reyes. Inspector... Hale, is it? And YOU. Somebody arrest this person, they\'re a wanted—'],
-        ['hale', 'Harlan Stroud. Four hundred and twelve thousand dollars from Vane Holdings over three years. For "consulting".'],
+        ['hale', 'Harlan Stroud. Four hundred and twelve thousand dollars from Vane Holdings over six years. For "consulting".'],
         ['stroud', 'I\'m a very good consultant.'],
         ['reyes', 'You framed {name} for a robbery. You buried the fire report on June\'s Diner. You let the Grey Coats run this town.'],
         ['stroud', 'You have no idea how this works, Reyes. Victor Vane OWNS this valley. Everybody takes his money in the end.'],
@@ -414,7 +414,7 @@ StoryData.add({
   ],
   sides: [
     {
-      id: 'pip19', title: 'Captain Kravix #2', icon: '📚', unlock: 10,
+      id: 'pip19', title: 'Captain Kravix #8', icon: '📚', unlock: 10,
       steps: [
         {
           type: 'talk', who: 'pip', text: 'Pip wants you at his house on Maple Row',
@@ -499,7 +499,7 @@ StoryData.add({
           stops: [
             { who: 'gus', lines: [
               ['gus', 'My radio.'],
-              ['gus', 'Six months I\'ve worked in silence. Do you know what silence sounds like in a garage? It sounds like Milo.'],
+              ['gus', 'Three days I\'ve worked in silence. Do you know what silence sounds like in a garage? It sounds like Milo.'],
               ['gus', '...Hmph. Thank you. Don\'t touch it.'],
             ] },
             { who: 'tony', lines: [
@@ -532,7 +532,7 @@ StoryData.add({
   },
   chatter: {
     milo: [['Did you see Stroud go over that bike?', 'Pip filmed it. I\'ve watched it eleven times. Pip has a real future.']],
-    juno: [['Four years of letters to Inspector Hale.', 'Turns out persistence is just stubbornness in a nicer coat.']],
+    juno: [['A whole year of letters to Inspector Hale.', 'Turns out persistence is just stubbornness in a nicer coat.']],
     rosa: [['I told EVERYBODY you were innocent!', 'I also told everybody Marty dyes his eyebrows. Some days I just tell people things.']],
     marty: [['The Hero of Kravix! Shopping for a car? No pressure!', 'Some pressure.']],
     gus: [['Hmph.', 'Good to have you back. Don\'t make it weird.']],

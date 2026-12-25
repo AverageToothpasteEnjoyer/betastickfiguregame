@@ -11,6 +11,7 @@ const Cars = (() => {
   let events = [];
   let thePlayer = null;
   let clock = 0;
+  let drawnAt = 0;
 
   const rand = (min, max) => min + Math.random() * (max - min);
   // Multiplayer: the host runs every car. Guests see copies, and take one over while driving it.
@@ -45,6 +46,8 @@ const Cars = (() => {
   let sweep = 0;
 
   const free = x => !World.offLimits(x) && blocked.every(([c, r]) => Math.abs(c - x) > r);
+  // Not parked across a doorway you might want to walk into.
+  const clearOfDoors = x => !World.shops.some(s => Math.abs(World.dx(s.x, x)) < 120) && ![-90, -45, 0, 45, 90].some(o => World.buildingNear(x + o));
 
   function fill(k) {
     if (isGuest()) return;
@@ -62,7 +65,7 @@ const Cars = (() => {
       }
       // Parked cars along the far kerb: traffic drives past in front of them.
       for (let x = from + rand(0, 300); x < to; x += rand(300, 560)) {
-        if (x < span.from + 100 || x > span.to - 100 || !free(x)) continue;
+        if (x < span.from + 100 || x > span.to - 100 || !free(x) || !clearOfDoors(x)) continue;
         const car = make(pickWeighted(CarModels.COMMON), x, { lane: 'back', chunk: k });
         if (cars.filter(o => o.lane === 'back').every(o => Math.abs(o.x - car.x) > (o.model.length + car.model.length) / 2 + 24)) cars.push(car);
       }
@@ -91,6 +94,7 @@ const Cars = (() => {
     events = [];
     chunks = new Set();
     blocked = [];
+    Wheelie.reset();
     if (Home.exists) blocked.push([Home.x, Home.half + 70]);
     for (const shop of World.shops) blocked.push([shop.x, shop.w / 2 + 70]);
     stream(World.spawnX);
@@ -173,24 +177,17 @@ const Cars = (() => {
     }
   }
 
-  // ---- wheelies. Hold Q on a bike while you are moving and the front wheel comes up. Let go and it
-  // comes down again; hold on too long and the bike loops out: you come off, and the bike is damaged.
-  const LOOP_OUT = 1.08;   // radians up
-  function wheelie(car, hold, move, brake, dt) {
-    const speed = Math.abs(car.vx);
-    const was = car.tilt || 0;
-    let up = was;
-    if (hold && move !== 0 && speed > 60 && !car.air && !brake) up += (0.45 + car.model.accel / 900) * dt * (1 - 0.35 * Math.min(1, was));
-    else up -= (1.1 + was * 0.9) * dt * (move === 0 || speed < 40 ? 1.6 : 1);
-    up = Math.max(0, up);
-    if (was > 0.2 && up === 0) { car.sfv += was * 4; }   // the front wheel comes down
-    car.tilt = up;
-    if (up >= LOOP_OUT) loopOut(car);
+  // ---- wheelies: the balancing is in wheelie.js. Go over backwards and the bike loops out:
+  // you come off, and the bike is damaged.
+  function wheelie(car, intent, brake, dt) {
+    const ctl = { pull: intent.clutch, move: intent.move, brake, trick: intent.crouch };
+    if (Wheelie.step(car, ctl, dt) === 'loop') loopOut(car);
   }
 
   function loopOut(car) {
     const speed = Math.abs(car.vx);
-    car.tilt = LOOP_OUT;
+    const lost = Wheelie.drop(car);
+    car.tilt = Wheelie.LOOP_OUT;
     car.flop = 0;
     // The bike takes a beating (harder the faster you were going), and the rider is thrown off.
     damage(car, Math.round(car.model.hp * 0.12 + speed / 100), true);
@@ -200,7 +197,7 @@ const Cars = (() => {
     if (driving === car) {
       bailOut(car, true);
       NPCs.hurtPlayer(thePlayer, Math.round(2 + speed / 150), car.x);
-      events.push('You looped out!' + (car.owned ? ' Your bike is worse for it.' : ''));
+      events.push('You looped out!' + (lost >= 8 ? ` That was ${lost} m, for nothing.` : '') + (car.owned ? ' Your bike is worse for it.' : ''));
     }
   }
 
@@ -208,7 +205,8 @@ const Cars = (() => {
   function flopping(car, dt) {
     car.flop += dt;
     const t = car.flop;
-    car.tilt = t < 0.35 ? LOOP_OUT + (2.0 - LOOP_OUT) * (t / 0.35) : t < 2.0 ? 2.0 : t < 2.4 ? 2.0 * (1 - (t - 2.0) / 0.4) : 0;
+    const over = Wheelie.LOOP_OUT;
+    car.tilt = t < 0.35 ? over + (2.0 - over) * (t / 0.35) : t < 2.0 ? 2.0 : t < 2.4 ? 2.0 * (1 - (t - 2.0) / 0.4) : 0;
     if (t >= 2.4) { car.flop = null; car.tilt = 0; }
   }
 
@@ -219,6 +217,7 @@ const Cars = (() => {
     driving = null;
     car.driver = null;
     car.parkSoon = true;
+    Wheelie.drop(car);
     const fast = Math.abs(car.vx) > 200;
     player.inCar = false;
     player.carSpeed = 0;
@@ -281,7 +280,7 @@ const Cars = (() => {
   // ---- gearbox. Each gear can carry the car up to a share of its top speed.
   const RATIOS_5 = [0, 0.2, 0.37, 0.56, 0.77, 1];
   const RATIOS_6 = [0, 0.16, 0.29, 0.43, 0.59, 0.78, 1];
-  const ratios = m => (m.top >= 800 ? RATIOS_6 : RATIOS_5);
+  const ratios = m => (m.mph >= 149 ? RATIOS_6 : RATIOS_5);   // the really fast ones get a sixth gear
   const topGear = m => ratios(m).length - 1;
   const gearTop = (car, g = car.gear) => car.model.top * ratios(car.model)[g];
   const autoGear = car => {                     // the lowest gear with room left
@@ -294,8 +293,8 @@ const Cars = (() => {
   // What the dashboard shows.
   function dash(car) {
     const m = car.model;
-    const mph = Math.round(Math.abs(car.vx) * (m.bike ? 1 / 13.4 : 0.1864));
-    if (m.bike) return { mph, text: `${mph} mph`, hint: 'A/D or ←/→ drive · Q wheelie · Space brake · J get out · Esc menu' };
+    const mph = Math.round(Speed.mph(Math.abs(car.vx)));
+    if (m.bike) return { mph, text: `${mph} mph`, hint: 'A/D or ←/→ drive · hold Q to wheelie, tap to balance · S trick · Space brake · J get out' };
     const rpm = Math.round(900 + (car.rpm || 0) * 6600);
     if (!car.manual) return { mph, text: `${mph} mph · AUTO D${car.gear || 1} · ${rpm} rpm`, hint: 'A/D or ←/→ drive · Space brake · R manual · J get out · Esc menu' };
     const state = car.stalled ? ' · STALLED (hold Q)' : car.grind > 0 ? ' · hold Q to shift!' : '';
@@ -530,7 +529,7 @@ const Cars = (() => {
       if (car.remote) { glide(car, dt); continue; }
       if (Rules.frozen && car !== driving) continue;   // god mode: only yours moves
       if (car.flop !== null && car.flop !== undefined) flopping(car, dt);
-      else if (car.tilt && car !== driving) car.tilt = Math.max(0, car.tilt - 1.5 * dt);   // nobody on it: the front wheel drops
+      else if (car.tilt && car !== driving) { car.tilt = Math.max(0, car.tilt - 1.5 * dt); car.wspin = 0; }   // nobody on it: the front wheel drops
       // A car you got out of pulls in to the kerb once it has stopped, so traffic can get by.
       if (car.parkSoon && !car.driver && !car.heldBy && car !== driving && !car.air && !car.wreck && !car.burning) {
         car.parkWait = Math.abs(car.vx) < 40 ? (car.parkWait || 0) + dt : 0;
@@ -554,7 +553,7 @@ const Cars = (() => {
       } else if (car === driving) {
         const manual = car.manual && !car.model.bike;
         const brake = Boolean(manual ? intent.handbrake : intent.up);
-        if (car.model.bike) wheelie(car, intent.clutch, intent.move, brake, dt);
+        if (car.model.bike) wheelie(car, intent, brake, dt);
         if (!car.air) drive(car, intent.move, brake, dt, intent);
         // Hold the handbrake and turn: smoke from the tyres.
         if (brake && !car.air && Math.abs(car.vx) > 150 && Math.random() < dt * 30) Crash.smoke(car.x, car.y - 4, 8);
@@ -742,7 +741,7 @@ const Cars = (() => {
     if (state?.id === car.id) {
       car.vx = Math.max(-2000, Math.min(2000, guest.vx));
       Object.assign(car, { x: World.wrap(guest.x), y: guest.y, facing: state.facing, angle: state.angle, wheel: state.wheel,
-        tilt: state.tilt || 0, sf: state.sf, sr: state.sr, lights: state.lights, hp: Math.min(car.hp, Math.max(1, state.hp)) });
+        tilt: state.tilt || 0, trick: state.trick || 0, sf: state.sf, sr: state.sr, lights: state.lights, hp: Math.min(car.hp, Math.max(1, state.hp)) });
     }
     return true;
   }
@@ -765,20 +764,27 @@ const Cars = (() => {
         ...[c.owned ? c.owner : -1, c.x, c.y, c.vx, c.facing, c.angle, c.wheel, c.hp, c.wreck, c.burning, c.lights ? 1 : 0, c.sf, c.sr].map(round)]);
   }
 
-  // Host: which bikes are up on one wheel (car id -> radians), sent along with the cars.
+  // Host: which bikes are up on one wheel (car id -> radians), and who is showing off on one, sent along with the cars.
   function snapshotTilts(x, guestId) {
     const tilts = {};
     for (const c of cars) if (c.tilt > 0.01 && c.heldBy !== guestId && Math.abs(World.dx(x, c.x)) < SHARE_RANGE) tilts[c.id] = round(c.tilt);
     return tilts;
   }
+  function snapshotTricks(x, guestId) {
+    const tricks = {};
+    for (const c of cars) if (c.trick && c.heldBy !== guestId && Math.abs(World.dx(x, c.x)) < SHARE_RANGE) tricks[c.id] = c.trick;
+    return tricks;
+  }
 
   // Guest: tilt the bikes the host says are on one wheel, and let the rest down.
-  function syncTilt(tilts) {
+  function syncTilt(tilts, tricks) {
     if (!isGuest() || !tilts || typeof tilts !== 'object') return;
     for (const c of cars) {
       if (!c.remote || !c.netId) continue;
       const v = Number(tilts[c.netId]);
       c.tiltAim = Number.isFinite(v) ? Math.max(0, Math.min(2.6, v)) : 0;
+      const trick = tricks && tricks[c.netId];
+      c.trick = trick === 1 || trick === 2 ? trick : 0;
     }
   }
 
@@ -825,7 +831,7 @@ const Cars = (() => {
       Object.assign(car, { heldBy: 0, driver: null, facing: facing < 0 ? -1 : 1, vx: Math.max(-2000, Math.min(2000, vx)), hp: Math.max(0, Math.min(car.hp, hp)) });
       if (near(x, 500)) car.x = World.wrap(x);
       car.y = World.groundY(car.x);
-      if (looped === 1 && car.model.bike) Object.assign(car, { flop: 0, tilt: LOOP_OUT });   // the guest looped out: it falls over here for everyone
+      if (looped === 1 && car.model.bike) Object.assign(car, { flop: 0, tilt: Wheelie.LOOP_OUT });   // the guest looped out: it falls over here for everyone
       if (car.hp <= 0) car.burning = CAR_FIRE_TIME;
     } else if (sold !== undefined) {
       // Stolen cars can be sold too: what counts is that they were the last to drive it.
@@ -883,6 +889,7 @@ const Cars = (() => {
       if (charred) World.setCharred(true);
       CarModels.draw(ctx, m, {
         color: car.color, facing: car.facing, wheel: car.wheel, susF: car.sf, susR: car.sr, lights: car.lights,
+        tilt: car.tilt || 0, trick: car.trick || 0,
         siren: car.mode === 'police' && car.driver === 'npc' ? Math.floor(clock * 4) % 2 : null,
         driver: car.driver === 'player' ? World.lineColor : car.driver === 'npc' ? '#7d7d89' : null,
         paint: World.paint, line: World.lineColor,
@@ -890,6 +897,8 @@ const Cars = (() => {
       if (charred) World.setCharred(false);
       ctx.restore();
     }
+    Wheelie.draw(ctx, driving && driving.model.bike ? driving : null, Math.min(0.1, clock - drawnAt));
+    drawnAt = clock;
   }
 
   // What to say when someone is standing at a car.
@@ -901,7 +910,7 @@ const Cars = (() => {
   }
 
   return {
-    reset, update, dash, stream, draw, mine, adopt, snapshot, sync, fromGuest, fromHost, snapshotTilts, syncTilt, blast, nearest, enter, exit, sell, buy, spawnAt, prompt, sellPrice, inSellZone, spawnPolice,
+    reset, update, dash, stream, draw, mine, adopt, snapshot, sync, fromGuest, fromHost, snapshotTilts, snapshotTricks, syncTilt, blast, nearest, enter, exit, sell, buy, spawnAt, prompt, sellPrice, inSellZone, spawnPolice,
     takeEvents: () => events.splice(0),
     // Story Mode: a car it drives itself (never yours to steal), and taking such cars away again.
     storyCar(id, x, extra = {}) {

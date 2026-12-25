@@ -1,5 +1,5 @@
 // Chapter 11: Framed. A masked robber hits Kravix Savings in a car that looks just like Bluebell,
-// and says Nana's name on the way out. One last shift at the diner, Walter's stopped watch, an
+// and says Nana's name on the way out. One last shift at the diner, Walter's old compass, an
 // arrest in front of everybody, and a cell in Blackrock a few doors down from Bruno.
 StoryData.add({
   n: 11, id: 'framed', title: 'Framed',
@@ -34,7 +34,7 @@ StoryData.add({
       news: {
         head: 'BANK ROBBED IN BROAD DAYLIGHT: masked robber escapes in baby-blue Beetle', cat: 'crime', breaking: true,
         body: [
-          'A masked man armed with a handgun robbed Kravix Savings Bank at nine o\'clock this morning, escaping with an estimated forty thousand dollars.',
+          'A masked man armed with a crowbar robbed Kravix Savings Bank at nine o\'clock this morning, escaping with an estimated forty thousand dollars.',
           'Witnesses say the robber fled towards Vane Strip in a baby-blue Volkswagen Beetle.',
           'Chief Harlan Stroud said police were "following a very promising local lead" and expected "an arrest within the day".',
         ],
@@ -42,7 +42,7 @@ StoryData.add({
       lines: [
         ['nana', '{name}! Come and look at this. Come and look at this right now.'],
         ['*', 'Nana is holding her phone at arm\'s length, the way she does when she doesn\'t trust it.'],
-        ['nana', 'Kravix Savings was robbed this morning. Nine o\'clock. A man in a mask, with a gun, took forty thousand dollars.'],
+        ['nana', 'Kravix Savings was robbed this morning. Nine o\'clock. A man in a mask, with a crowbar, took forty thousand dollars.'],
         ['nana', 'He got away in a car. "A baby-blue Beetle."'],
         ['nana', 'Sweetheart. That\'s Bluebell.'],
         ['you', 'Bluebell was parked outside all morning! I was right here! You saw me!'],
@@ -165,13 +165,13 @@ StoryData.add({
       cast: { pip: 'dinerBooth', rosa: 'rosaBooth' },
       lines: [
         ['nana', 'Come here a minute. Sit on the stool. Walter\'s stool.'],
-        ['*', 'She takes something out of her apron pocket. A wristwatch, old and scratched, on a cracked leather strap.'],
-        ['nana', 'This was his. He wore it every day for forty years. It stopped the morning he died. Twenty to seven.'],
-        ['nana', 'I never had it mended. I didn\'t want it to start again without him.'],
+        ['*', 'She takes something out of her apron pocket. A little brass compass, old and scratched, its lid dented.'],
+        ['nana', 'This was his. He carried it every day for forty years. He said it was so he could always find his way back to the diner.'],
+        ['nana', 'He never needed it. He never went anywhere. He carried it anyway.'],
         ['nana', 'I want you to have it.'],
         ['you', 'Nana, I can\'t—'],
         ['nana', 'Hush. Whatever happens tonight, whatever they say about you, wherever they take you...'],
-        ['nana', 'You look at that watch, and you remember that somebody in this valley knows exactly who you are.'],
+        ['nana', 'You look at that compass, and you remember that somebody in this valley knows exactly who you are.'],
         { choice: ['I love you, Nana.', "Promise me you'll eat something while I'm... away."],
           replies: [
             [['nana', 'I know, sweetheart. I have always known. Even the six years you didn\'t call.']],
@@ -235,7 +235,7 @@ StoryData.add({
         ['inmate', 'MAUREEEEEN! OH, MAUREEEEEN!'],
         ['guard', 'Pipe down, Fitzgerald!'],
         ['inmate', '...Maureen.'],
-        ['*', 'You hold Walter\'s watch up to the little window. Still twenty to seven. You fall asleep counting the scratches on the glass.'],
+        ['*', 'You hold Walter\'s compass up to the little window. The needle swings, and settles, pointing west. Towards home. You fall asleep watching it.'],
       ],
     },
     {
@@ -259,9 +259,9 @@ StoryData.add({
         ['*', 'When they have gone, the big shape in the cell down the row sits up.'],
         ['bruno', 'Your grandmother is nice. I would like her to make me a pie one day. When I have said sorry enough.'],
         ['bruno', 'Listen. Now I tell you the thing.'],
-        ['bruno', 'Mr. Vane keeps a book. Not the green one at the warehouse. A red one. Red leather. He writes in it with a gold pen.'],
+        ['bruno', 'Mr. Vane keeps a book. Not the green one at the warehouse. A black one. A plain little notebook. He writes in it with a gold pen.'],
         ['bruno', 'Who he pays. Who he frightens. The fire. The bank. Everything. Mr. Vane does not trust anybody. Not computers. Not even his own memory.'],
-        ['bruno', 'It is in the safe in his office, at the top of the tower. Bruno has seen it. Bruno has carried it.'],
+        ['bruno', 'It is in his office, at the top of the tower, near the safe. Bruno has seen it. Bruno has carried it.'],
         ['you', 'If we had that book...'],
         ['bruno', 'Then nobody could make it disappear. Not the lawyers. Not the Chief. Nobody.'],
       ],
@@ -354,7 +354,7 @@ StoryData.add({
       { x: -10240, note: 'Right outside Police HQ. Somebody has crossed out REWARD and written "SHAME ON YOU, HARLAN".' },
       { x: -13040, note: 'On a lamp post on Vane Strip. It is printed on very expensive paper.' },
       { x: -15320, note: 'Outside Knox Auto. Somebody has used it to wipe paint off their hands. Baby-blue paint.' },
-      { x: 4840, note: 'At the airfield. Somebody stuck a little yellow paper aeroplane to it. Sal?' },
+      { x: 4840, note: 'At the fields. Somebody stuck a little yellow paper aeroplane to it. Sal?' },
     ],
   },
   chatter: {
@@ -365,7 +365,7 @@ StoryData.add({
   },
   outro: [
     ['*', 'That night you lie awake and listen to the guards\' footsteps. Twelve steps down the corridor. A pause. Twelve steps back.'],
-    ['*', 'Walter\'s watch says twenty to seven. It always will.'],
+    ['*', 'Walter\'s compass points west, towards Old Town. It always will.'],
     ['you', 'Hold on, Nana.'],
     ['you', 'I\'m coming home.'],
   ],

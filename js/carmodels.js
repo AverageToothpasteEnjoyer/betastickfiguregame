@@ -179,46 +179,47 @@ const CarModels = (() => {
   };
   BODIES.police = { ...BODIES.taxi, checker: false, rim: 'steel' };
 
-  // top = top speed, accel = how hard it pulls, hp = how much it can take,
+  // mph = top speed (the shared scale in speed.js turns it into `top`), accel = how hard it pulls, hp = how much it can take,
   // price = what it costs new (0 = never for sale), value = what it fetches when sold.
   const MODELS = [
-    { id: 'beetle',   maker: 'Volkswagen', name: 'Beetle',          L: 4.08, H: 1.50, r: .30, wheels: [.19, .78], top: 430, accel: 190, hp: 90,  price: 200 },
-    { id: 'corolla',  maker: 'Toyota',     name: 'Corolla',         L: 4.63, H: 1.43, r: .31, wheels: [.20, .79], top: 500, accel: 250, hp: 100, price: 300 },
-    { id: 'civic',    maker: 'Honda',      name: 'Civic',           L: 4.67, H: 1.41, r: .31, wheels: [.20, .79], top: 540, accel: 290, hp: 100, price: 350 },
-    { id: 'mini',     maker: 'Mini',       name: 'Cooper',          L: 3.86, H: 1.41, r: .29, wheels: [.19, .79], top: 520, accel: 300, hp: 85,  price: 380 },
-    { id: 'transit',  maker: 'Ford',       name: 'Transit',           L: 5.98, H: 2.06, r: .35, wheels: [.18, .80], top: 430, accel: 200, hp: 130, price: 500 },
-    { id: 'f150',     maker: 'Ford',       name: 'F-150',          L: 5.89, H: 1.96, r: .40, wheels: [.19, .80], top: 520, accel: 260, hp: 140, price: 600 },
-    { id: 'wrangler', maker: 'Jeep',       name: 'Wrangler',         L: 4.33, H: 1.84, r: .38, wheels: [.17, .82], top: 440, accel: 250, hp: 130, price: 650 },
-    { id: 'tahoe',    maker: 'Chevrolet',  name: 'Tahoe',             L: 5.18, H: 1.93, r: .39, wheels: [.18, .80], top: 500, accel: 240, hp: 150, price: 800 },
-    { id: 'mustang',  maker: 'Ford',       name: 'Mustang GT',      L: 4.78, H: 1.40, r: .34, wheels: [.19, .80], top: 720, accel: 400, hp: 110, price: 1400 },
-    { id: 'model3',   maker: 'Tesla',      name: 'Model 3',         L: 4.69, H: 1.44, r: .33, wheels: [.20, .79], top: 650, accel: 420, hp: 110, price: 1800 },
-    { id: 'prius',    maker: 'Toyota',     name: 'Prius',           L: 4.60, H: 1.47, r: .31, wheels: [.20, .79], top: 480, accel: 240, hp: 100, price: 450 },
-    { id: 'camry',    maker: 'Toyota',     name: 'Camry',           L: 4.88, H: 1.45, r: .32, wheels: [.20, .79], top: 540, accel: 270, hp: 105, price: 480 },
-    { id: 'tacoma',   maker: 'Toyota',     name: 'Tacoma',          L: 5.39, H: 1.79, r: .38, wheels: [.19, .80], top: 510, accel: 250, hp: 135, price: 620 },
-    { id: 'rav4',     maker: 'Toyota',     name: 'RAV4',            L: 4.60, H: 1.69, r: .35, wheels: [.20, .79], top: 520, accel: 250, hp: 125, price: 700 },
-    { id: 'camaro',   maker: 'Chevrolet',  name: 'Camaro SS',       L: 4.78, H: 1.35, r: .34, wheels: [.19, .80], top: 730, accel: 410, hp: 115, price: 1500 },
-    { id: 'bmw330', maker: 'BMW',        name: '330i',           L: 4.71, H: 1.43, r: .32, wheels: [.20, .79], top: 640, accel: 360, hp: 105, price: 1700 },
-    { id: 'm2',      maker: 'BMW',        name: 'M2',             L: 4.58, H: 1.41, r: .33, wheels: [.19, .80], top: 760, accel: 450, hp: 108, price: 2500 },
-    { id: 'm3',      maker: 'BMW',        name: 'M3',             L: 4.80, H: 1.43, r: .33, wheels: [.19, .80], top: 800, accel: 480, hp: 108, price: 3200 },
-    { id: 'm5',      maker: 'BMW',        name: 'M5',             L: 5.09, H: 1.47, r: .33, wheels: [.19, .80], top: 840, accel: 500, hp: 118, price: 3800 },
-    { id: 'supra',    maker: 'Toyota',     name: 'GR Supra',        L: 4.38, H: 1.29, r: .33, wheels: [.19, .80], top: 770, accel: 460, hp: 105, price: 2600 },
-    { id: 'modelS',   maker: 'Tesla',      name: 'Model S',         L: 4.98, H: 1.44, r: .33, wheels: [.20, .79], top: 720, accel: 520, hp: 115, price: 2800 },
-    { id: 'cybertruck', maker: 'Tesla',    name: 'Cybertruck',      L: 5.68, H: 1.91, r: .40, wheels: [.19, .81], top: 700, accel: 480, hp: 170, price: 3000 },
-    { id: '911',      maker: 'Porsche',    name: '911',            L: 4.52, H: 1.30, r: .33, wheels: [.19, .80], top: 800, accel: 480, hp: 105, price: 3500 },
-    { id: '488',      maker: 'Ferrari',    name: '488 GTB',         L: 4.57, H: 1.21, r: .33, wheels: [.19, .80], top: 900, accel: 560, hp: 100, price: 6000 },
-    { id: 'huracan',  maker: 'Lamborghini', name: 'Huracán',        L: 4.52, H: 1.17, r: .33, wheels: [.19, .80], top: 940, accel: 580, hp: 100, price: 6500 },
-    { id: 'jesko',    maker: 'Koenigsegg', name: 'Jesko',           L: 4.61, H: 1.20, r: .33, wheels: [.18, .80], top: 1000, accel: 640, hp: 95,  price: 9000 },
+    { id: 'beetle',   maker: 'Volkswagen', name: 'Beetle',          L: 4.08, H: 1.50, r: .30, wheels: [.19, .78], mph: 80, accel: 190, hp: 90,  price: 200 },
+    { id: 'corolla',  maker: 'Toyota',     name: 'Corolla',         L: 4.63, H: 1.43, r: .31, wheels: [.20, .79], mph: 93, accel: 250, hp: 100, price: 300 },
+    { id: 'civic',    maker: 'Honda',      name: 'Civic',           L: 4.67, H: 1.41, r: .31, wheels: [.20, .79], mph: 101, accel: 290, hp: 100, price: 350 },
+    { id: 'mini',     maker: 'Mini',       name: 'Cooper',          L: 3.86, H: 1.41, r: .29, wheels: [.19, .79], mph: 97, accel: 300, hp: 85,  price: 380 },
+    { id: 'transit',  maker: 'Ford',       name: 'Transit',           L: 5.98, H: 2.06, r: .35, wheels: [.18, .80], mph: 80, accel: 200, hp: 130, price: 500 },
+    { id: 'f150',     maker: 'Ford',       name: 'F-150',          L: 5.89, H: 1.96, r: .40, wheels: [.19, .80], mph: 97, accel: 260, hp: 140, price: 600 },
+    { id: 'wrangler', maker: 'Jeep',       name: 'Wrangler',         L: 4.33, H: 1.84, r: .38, wheels: [.17, .82], mph: 82, accel: 250, hp: 130, price: 650 },
+    { id: 'tahoe',    maker: 'Chevrolet',  name: 'Tahoe',             L: 5.18, H: 1.93, r: .39, wheels: [.18, .80], mph: 93, accel: 240, hp: 150, price: 800 },
+    { id: 'mustang',  maker: 'Ford',       name: 'Mustang GT',      L: 4.78, H: 1.40, r: .34, wheels: [.19, .80], mph: 134, accel: 400, hp: 110, price: 1400 },
+    { id: 'model3',   maker: 'Tesla',      name: 'Model 3',         L: 4.69, H: 1.44, r: .33, wheels: [.20, .79], mph: 121, accel: 420, hp: 110, price: 1800 },
+    { id: 'prius',    maker: 'Toyota',     name: 'Prius',           L: 4.60, H: 1.47, r: .31, wheels: [.20, .79], mph: 89, accel: 240, hp: 100, price: 450 },
+    { id: 'camry',    maker: 'Toyota',     name: 'Camry',           L: 4.88, H: 1.45, r: .32, wheels: [.20, .79], mph: 101, accel: 270, hp: 105, price: 480 },
+    { id: 'tacoma',   maker: 'Toyota',     name: 'Tacoma',          L: 5.39, H: 1.79, r: .38, wheels: [.19, .80], mph: 95, accel: 250, hp: 135, price: 620 },
+    { id: 'rav4',     maker: 'Toyota',     name: 'RAV4',            L: 4.60, H: 1.69, r: .35, wheels: [.20, .79], mph: 97, accel: 250, hp: 125, price: 700 },
+    { id: 'camaro',   maker: 'Chevrolet',  name: 'Camaro SS',       L: 4.78, H: 1.35, r: .34, wheels: [.19, .80], mph: 136, accel: 410, hp: 115, price: 1500 },
+    { id: 'bmw330', maker: 'BMW',        name: '330i',           L: 4.71, H: 1.43, r: .32, wheels: [.20, .79], mph: 119, accel: 360, hp: 105, price: 1700 },
+    { id: 'm2',      maker: 'BMW',        name: 'M2',             L: 4.58, H: 1.41, r: .33, wheels: [.19, .80], mph: 142, accel: 450, hp: 108, price: 2500 },
+    { id: 'm3',      maker: 'BMW',        name: 'M3',             L: 4.80, H: 1.43, r: .33, wheels: [.19, .80], mph: 149, accel: 480, hp: 108, price: 3200 },
+    { id: 'm5',      maker: 'BMW',        name: 'M5',             L: 5.09, H: 1.47, r: .33, wheels: [.19, .80], mph: 157, accel: 500, hp: 118, price: 3800 },
+    { id: 'supra',    maker: 'Toyota',     name: 'GR Supra',        L: 4.38, H: 1.29, r: .33, wheels: [.19, .80], mph: 144, accel: 460, hp: 105, price: 2600 },
+    { id: 'modelS',   maker: 'Tesla',      name: 'Model S',         L: 4.98, H: 1.44, r: .33, wheels: [.20, .79], mph: 134, accel: 520, hp: 115, price: 2800 },
+    { id: 'cybertruck', maker: 'Tesla',    name: 'Cybertruck',      L: 5.68, H: 1.91, r: .40, wheels: [.19, .81], mph: 130, accel: 480, hp: 170, price: 3000 },
+    { id: '911',      maker: 'Porsche',    name: '911',            L: 4.52, H: 1.30, r: .33, wheels: [.19, .80], mph: 149, accel: 480, hp: 105, price: 3500 },
+    { id: '488',      maker: 'Ferrari',    name: '488 GTB',         L: 4.57, H: 1.21, r: .33, wheels: [.19, .80], mph: 168, accel: 560, hp: 100, price: 6000 },
+    { id: 'huracan',  maker: 'Lamborghini', name: 'Huracán',        L: 4.52, H: 1.17, r: .33, wheels: [.19, .80], mph: 175, accel: 580, hp: 100, price: 6500 },
+    { id: 'jesko',    maker: 'Koenigsegg', name: 'Jesko',           L: 4.61, H: 1.20, r: .33, wheels: [.18, .80], mph: 186, accel: 640, hp: 95,  price: 9000 },
     ...BikeModels.BIKES,
     // Never for sale, but you will see them around town.
-    { id: 'taxi',     maker: 'Ford',       name: 'Crown Victoria taxi', L: 5.38, H: 1.45, r: .33, wheels: [.19, .80], top: 480, accel: 250, hp: 110, price: 0, value: 90, color: '#f2c12e', roofSign: true },
-    { id: 'police',   maker: 'Ford',       name: 'Crown Victoria police car', L: 5.4, H: 1.45, r: .33, wheels: [.19, .80], top: 640, accel: 430, hp: 170, price: 0, value: 180, color: '#f4f4f6', police: true },
-    { id: 'bus',      maker: 'Blue Bird',  name: 'school bus',        L: 12.0, H: 3.20, r: .50, wheels: [.14, .84], top: 340, accel: 130, hp: 260, price: 0, value: 150, color: '#f2b705' },
+    { id: 'taxi',     maker: 'Ford',       name: 'Crown Victoria taxi', L: 5.38, H: 1.45, r: .33, wheels: [.19, .80], mph: 89, accel: 250, hp: 110, price: 0, value: 90, color: '#f2c12e', roofSign: true },
+    { id: 'police',   maker: 'Ford',       name: 'Crown Victoria police car', L: 5.4, H: 1.45, r: .33, wheels: [.19, .80], mph: 119, accel: 430, hp: 170, price: 0, value: 180, color: '#f4f4f6', police: true },
+    { id: 'bus',      maker: 'Blue Bird',  name: 'school bus',        L: 12.0, H: 3.20, r: .50, wheels: [.14, .84], mph: 63, accel: 130, hp: 260, price: 0, value: 150, color: '#f2b705' },
   ];
   for (const m of MODELS) {
     m.length = m.L * U;
     m.height = m.H * U;
     m.radius = m.r * U;
     m.title = `${m.maker} ${m.name}`;
+    m.top = Math.round(Speed.units(m.mph));
     m.value = m.value ?? Math.round(m.price * 0.4);
     m.body = BODIES[m.id];
   }
@@ -232,7 +233,7 @@ const CarModels = (() => {
   // Common models turn up more often on the road than supercars.
   const COMMON = [['corolla', 6], ['civic', 5], ['beetle', 2], ['mini', 3], ['transit', 2], ['f150', 3], ['wrangler', 2], ['tahoe', 2],
     ['mustang', 1.5], ['model3', 1.5], ['modelS', 0.8], ['cybertruck', 0.4], ['camry', 4], ['prius', 3], ['rav4', 3], ['tacoma', 2], ['camaro', 1], ['supra', 0.6], ['bmw330', 1.2], ['m2', 0.4], ['m3', 0.3], ['m5', 0.25], ['jesko', 0.1], ['taxi', 2], ['911', 0.4], ['488', 0.2], ['huracan', 0.2], ['bus', 0.5],
-    ['pedal', 0.6], ['scooter19', 0.5], ['ebike30', 0.4], ['moped', 0.8], ['g4', 0.2], ['soleil', 0.2]];
+    ['pedal', 0.6], ['scooter19', 0.5], ['jetson', 0.3], ['ebike30', 0.4], ['moped', 0.8], ['g4', 0.2], ['soleil', 0.2]];
 
   // Rim styles: [spokes, spoke width, rim size] (both as shares of the wheel radius).
   const RIMS = {

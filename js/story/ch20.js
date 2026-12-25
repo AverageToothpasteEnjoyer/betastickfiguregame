@@ -123,7 +123,7 @@ StoryData.add({
     {
       type: 'catch', count: 5, name: 'greased chickens', area: [11400, 13150], speed: 235, juke: 0.4, colors: ['#fff7d6', '#f5d0a0', '#ffffff'],
       text: 'Win Old Harmon\'s Greased Chicken Scramble at Harmon Farms (catch 5)',
-      hint: 'East past the airfield. They are slippery: corner them against the ends of the field and run straight through.',
+      hint: 'East past the fields. They are slippery: corner them against the ends of the field and run straight through.',
       cast: { harmon: 'harmonSpot' },
       before: [
         ['harmon', 'Greased Chicken Scramble. Five birds. Covered in lard. Catch \'em all, and the entry money goes to June.'],
@@ -163,9 +163,10 @@ StoryData.add({
       ],
     },
     {
-      type: 'shift', job: 'busker', count: 1, hire: true,
+      type: 'gig', place: 'musichall', pay: 160, payLabel: 'Stick Stage: festival set',
+      tasks: [['guitar', 'Open with the guitar'], ['mic', 'Sing the first verse'], ['drums', 'Drum solo!'], ['mic', 'Sing the chorus'], ['guitar', 'The big finish']],
       text: 'Play the festival concert at the Stick Stage',
-      hint: 'Do whatever lights up on stage. (This makes you the Stick Stage performer, for now.)',
+      hint: 'Go inside and press E for each part of the set. Arrow keys play the notes.',
       cast: { milo: 'stageMilo', juno: 'stageJuno' },
       after: [
         ['*', 'When the last chord rings out there is a second of total silence. Then the whole of Old Town roars.'],
@@ -176,7 +177,7 @@ StoryData.add({
     {
       type: 'earn', amount: 300,
       text: 'Raise $300 more for the June Fund (jobs, tips, anything)',
-      hint: 'Money you earn from now on counts: play another set, work a shift, pick up cash. Side-job rewards don\'t count.',
+      hint: 'Money you earn from now on counts: work a shift at the garage, pick up cash. Side-job rewards don\'t count.',
       cast: { milo: 'parkMilo', juno: 'parkJuno' },
     },
     {
@@ -188,7 +189,7 @@ StoryData.add({
         ['rosa', 'And with everything the whole valley put in today... oh my. Oh my goodness. I need to count it again.'],
         ['*', 'Rosa counts. Then she counts again. Then she sits down very suddenly on the grass.'],
         ['rosa', 'Forty-one thousand, three hundred and eighty dollars.'],
-        ['rosa', '{name}. That\'s the surgery. AND the loan. All of it.'],
+        ['rosa', '{name}. That\'s the surgery. AND most of the loan. And Mr. Pemberton says the bank will waive the rest. After what Vane did to him, he insisted.'],
         ['*', 'Over by the bandstand, Nana has heard. She puts her lemonade down very carefully, and covers her face with both hands.'],
       ],
       newsAfter: { cat: 'local', head: 'Old Town festival raises $41,380 for June Holloway', body: ['The Old Town Summer Festival has raised enough to pay off the loan on June\'s Diner and fund its owner\'s heart surgery.', 'Organiser Rosa Delgado said the money would be kept "somewhere very safe" until the bank opens on Monday.', '"I have counted it nine times," she added.'] },
@@ -292,10 +293,10 @@ StoryData.add({
         ['*', 'Fireworks go up over the sea. Pip has his hands over his ears and his mouth wide open. Nugget is in his arms in a tiny party hat, deeply unimpressed.'],
         ['milo', 'Juno. Hey. Juno.'],
         ['juno', 'Milo.'],
-        ['milo', 'Do you want to... maybe... sometime... get pancakes? With me? Like a... pancake... situation?'],
-        ['juno', 'I\'ve been waiting for you to ask me that since the second grade.'],
-        ['milo', 'We didn\'t know each other in the second grade.'],
-        ['juno', 'Exactly. That\'s how long it felt.'],
+        ['milo', 'That muffin. After all this. Could it maybe be... pancakes instead? Like a... pancake... situation?'],
+        ['juno', 'Milo, I said yes to the muffin. I\'ll say yes to the pancakes. You don\'t have to ask for every breakfast item separately.'],
+        ['milo', 'What about waffles?'],
+        ['juno', 'Ask me after the pancakes.'],
         ['*', 'High on the hill behind the cemetery, a long black car sits with its engine running and its lights off.'],
         ['*', 'In the back seat, a man in a purple tie watches the fireworks in the reflection of his window, and does not smile.'],
         { sms: { from: 'vane', text: 'Lovely party. Enjoy it, {name}. Parties end.' } },

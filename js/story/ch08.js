@@ -309,8 +309,8 @@ StoryData.add({
       lines: [
         ['nana', "I couldn't sleep. I was always going to come and look."],
         ['*', 'For a long time she just stands there in the rain, under her old green umbrella, looking at fifty years of her life.'],
-        ['nana', 'Walter proposed to me in that booth by the window. Second from the left.'],
-        ['nana', 'He was so nervous he put the ring in my pancakes. I nearly swallowed it.'],
+        ['nana', 'Walter and I had our first breakfast as husband and wife in that booth by the window. Second from the left.'],
+        ['nana', 'He was so nervous he put salt in my coffee instead of sugar. I drank every drop.'],
         ['you', "Nana, I'm so sorry."],
         ['nana', 'Hush.'],
         ['*', 'She lifts her chin. The rain runs down her face, and she lets it.'],
