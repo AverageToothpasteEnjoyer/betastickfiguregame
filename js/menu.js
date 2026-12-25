@@ -42,9 +42,23 @@ const Menu = (() => {
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch { /* not saved */ }
   }
 
+  // Menu music: loops on every menu screen, stops in the game. Browsers only allow sound after a click or key press.
+  const theme = new Audio('soundtrack/mainmenutheme.ogg');
+  theme.loop = true;
+  theme.volume = 1;
+  let inMenu = true;
+  function syncTheme() {
+    if (!inMenu) { theme.pause(); theme.currentTime = 0; return; }
+    const p = theme.play();
+    if (p && p.catch) p.catch(() => { /* waits for the first click or key */ });
+  }
+  for (const type of ['pointerdown', 'keydown']) document.addEventListener(type, syncTheme, { once: true });
+
   function show(name) {
     for (const screen of document.querySelectorAll('.screen')) screen.hidden = screen.id !== name;
     $('hud').hidden = name !== null;
+    inMenu = name !== null;
+    syncTheme();
   }
 
   // On the title screen, Enter starts a game and up and down move between the big buttons.
