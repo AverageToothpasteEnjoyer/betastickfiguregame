@@ -479,6 +479,7 @@ const StoryArt = (() => {
 
   // A little speech bubble over someone's head.
   function bubble(g, x, y, text) {
+    text = Device.text(text);
     lastPrompt = performance.now();
     g.save();
     g.font = '18px sans-serif';

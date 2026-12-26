@@ -28,7 +28,7 @@ const Guns = (() => {
     intent.aim = true;                        // arms out, holding it
     const spec = SPECS[id];
     if (cool > 0 || !canShoot(player) || Rules.frozen) return;
-    if (!(intent.punch || (spec.auto && mouse)) || intent.crouch) return;
+    if (!(intent.punch || (spec.auto && (mouse || (Device.touch && intent.useHeld)))) || intent.crouch) return;
     intent.punch = false;
     cool = spec.wait;
     if (noise <= 0) {

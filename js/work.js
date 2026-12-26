@@ -329,11 +329,11 @@ const Work = (() => {
       const pads = (digits ? ['1', '2', '3', '4', '5', '6', '7', '8', '9'] : ['←', '↑', '↓', '→']).map(k => Phone.h('button', { onclick: () => playKey(k) }, k));
       gameBox.replaceChildren(head, Phone.h('p', g.q), Phone.h('div.jseq', g.keys.map((k, i) => Phone.h('b' + (i < g.typed ? '.done' : i === g.typed ? '.now' : ''), k))),
         Phone.h('div.jpad' + (digits ? '.digits' : ''), pads),
-        Phone.h('small', (digits ? 'Type or tap the numbers' : 'Press or tap the arrows') + ' in order · Esc to step away'), away);
+        Phone.h('small', Device.text((digits ? 'Type or tap the numbers' : 'Press or tap the arrows') + ' in order · Esc to step away')), away);
     } else {
       gameBox.replaceChildren(head, Phone.h('p', g.q),
         g.options.map((o, i) => Phone.h('button' + (g.picked >= 0 ? (i === g.ok ? '.good' : i === g.picked ? '.bad' : '') : ''), { onclick: () => answerGame(i) }, Phone.h('b', String(i + 1)), o)),
-        Phone.h('small', `Click or press 1-${g.options.length} · Esc to step away`), away);
+        Phone.h('small', Device.text(`Click or press 1-${g.options.length} · Esc to step away`)), away);
     }
   }
   function answerGame(i) {
@@ -408,7 +408,7 @@ const Work = (() => {
       Phone.h('div.iwho', Phone.h('i', '🙂'), Phone.h('strong', bossOf(job)), Phone.h('span', `Job interview · ${job.title} · question ${iv.n + 1} of ${job.q.length}`)),
       Phone.h('p', q),
       opts.map((o, i) => Phone.h('button' + (answered ? (i === ok ? '.good' : i === iv.picked ? '.bad' : '') : ''), { onclick: () => answer(i) }, Phone.h('b', String(i + 1)), o)),
-      Phone.h('small', 'Click an answer or press 1, 2 or 3 · Esc to walk out'));
+      Phone.h('small', Device.text('Click an answer or press 1, 2 or 3 · Esc to walk out')));
   }
 
   function startInterview(job) {

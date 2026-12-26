@@ -60,7 +60,7 @@
           h('div.jstats', h('div', h('b', money(job.pay)), h('span', 'per shift')), h('div', h('b', job.need === 2 ? 'Hard' : job.need ? 'Easy' : 'None'), h('span', 'interview')), h('div', h('b', Work.LENGTH + ' tasks'), h('span', 'a shift'))),
           h('p.jtext', job.blurb),
           h('div.jwhere', h('b', '📍'), h('div', h('strong', w ? w.name : 'No building on this map'), h('span', w ? `${w.d} m away · ${w.side}` : 'Try a bigger map')), w ? h('button', { onclick: () => way(job) }, 'Show me the way') : null),
-          h('p.jtext', s.job === job.id || s.job ? 'Work at the building: your shift starts when you walk in. Do the tasks that light up. Promoted every 5 shifts with a 20% raise.' : job.need ? `Interviews happen in person. Go to ${w ? w.name : 'the building'}, find the boss and press X to meet them.` : `No interview needed. Go to ${w ? w.name : 'the building'} and press X on the boss to start.`),
+          h('p.jtext', Device.text(s.job === job.id || s.job ? 'Work at the building: your shift starts when you walk in. Do the tasks that light up. Promoted every 5 shifts with a 20% raise.' : job.need ? `Interviews happen in person. Go to ${w ? w.name : 'the building'}, find the boss and press X to meet them.` : `No interview needed. Go to ${w ? w.name : 'the building'} and press X on the boss to start.`)),
           action];
       };
 

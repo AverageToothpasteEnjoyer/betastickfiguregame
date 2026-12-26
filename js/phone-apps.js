@@ -609,7 +609,7 @@
           h('div.prow', h('span', 'Photos stored'), h('strong', photos.length)),
           h('div.prow', h('span', 'Software'), h('strong', 'StickOS 1.0')),
           h('button.danger', { onclick: () => { P.store.set('notes', undefined); P.store.set('tok', undefined); P.store.set('coin', undefined); P.store.set('snake', 0); P.say('Erased. Reload the game to finish.'); } }, 'Erase app data'),
-          h('p.phint', 'Press P to open or close the phone. Esc goes back.'));
+          h('p.phint', Device.text('Press P to open or close the phone. Esc goes back.')));
       };
       draw();
       return {};

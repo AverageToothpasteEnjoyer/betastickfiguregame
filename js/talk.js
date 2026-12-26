@@ -147,7 +147,7 @@ const Talk = (() => {
     speaker.name = speaker.name || nameFor(speaker);
     speaker.talking = true;
     speaker.talkAgain = clock + AGAIN;
-    current = { speaker, name: speaker.name, lines: linesFor(speaker, player), index: 0, shown: 0, time: 0 };
+    current = { speaker, name: speaker.name, lines: linesFor(speaker, player).map(Device.text), index: 0, shown: 0, time: 0 };
   }
 
   function update(dt, player) {

@@ -2,10 +2,16 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#ffd93b">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
   <title>Kravix Beta</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="phone.css">
+  <link rel="stylesheet" href="mobile.css">
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -15,6 +21,7 @@
       <h1>KRAVIX <span class="beta">BETA</span></h1>
       <p class="tagline">Wreck the town. Outrun the cops. Try not to get caught.</p>
       <p class="online" hidden></p>
+      <p id="rotate-tip">Turn your phone sideways to see more.</p>
       <button class="big primary" id="singleplayer"><svg class="ico" viewBox="0 0 54 42" aria-hidden="true"><circle cx="30" cy="8" r="5"/><path d="M28 14 L22 28 L12 36 M22 28 L32 31 L31 40 M26 17 L16 20 M26 17 L38 13"/></svg><b>Singleplayer</b><small>Free play, or the story</small><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12 H20 M13 5 L20 12 L13 19"/></svg></button>
       <button class="big" id="multiplayer"><svg class="ico" viewBox="0 0 54 42" aria-hidden="true"><circle cx="15" cy="9" r="4.4"/><path d="M15 14 V28 M15 28 L9 38 M15 28 L21 38 M15 19 L8 25 M15 19 L22 24"/><circle cx="39" cy="9" r="4.4"/><path d="M39 14 V28 M39 28 L33 38 M39 28 L45 38 M39 19 L32 24 M39 19 L47 16"/></svg><b>Multiplayer</b><small>Online, with friends</small><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12 H20 M13 5 L20 12 L13 19"/></svg></button>
     </div>
@@ -241,6 +248,7 @@
 
   <!-- Plain scripts (not modules) so the game runs by just double-clicking this file. -->
   <script src="js/config.js"></script>
+  <script src="js/device.js"></script>
   <script src="js/rules.js"></script>
   <script src="js/input.js"></script>
   <script src="js/speed.js"></script>

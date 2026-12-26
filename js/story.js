@@ -43,7 +43,7 @@ const Story = (() => {
   // A chapter can bring its own minor characters (people: {...}) and places (places: {...}).
   const castDef = id => (id === 'you' ? { name: S ? S.name : 'You', color: '#15151a', face: '🙂', you: true, acc: S && S.look }
     : (chapter() && chapter().people && chapter().people[id]) || StoryData.cast[id]) || { name: id, color: '#555', face: '🙂' };
-  const fill = text => String(text ?? '').replace(/\{name\}/g, S ? S.name : 'you');
+  const fill = text => Device.text(String(text ?? '')).replace(/\{name\}/g, S ? S.name : 'you');
   const diff = () => DIFF[S && S.diff] || DIFF.normal;
 
   // ------------------------------------------------------------------ places
@@ -1340,7 +1340,7 @@ const Story = (() => {
         ch.append(b);
       });
     }
-    box.querySelector('.st-hint').textContent = dlg.choices ? 'Pick an answer: click or press 1-' + dlg.choices.choice.length : dlg.radio ? '' : 'E / Space ▸';
+    box.querySelector('.st-hint').textContent = dlg.choices ? Device.text('Pick an answer: click or press 1-' + dlg.choices.choice.length) : dlg.radio ? '' : Device.text('E / Space ▸');
   }
 
   // ------------------------------------------------------------------ saving

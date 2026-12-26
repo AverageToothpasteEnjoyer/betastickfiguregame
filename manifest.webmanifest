@@ -1,0 +1,10 @@
+{
+  "name": "Kravix",
+  "short_name": "Kravix",
+  "start_url": "index.html",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#fbf7ea",
+  "theme_color": "#ffd93b",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

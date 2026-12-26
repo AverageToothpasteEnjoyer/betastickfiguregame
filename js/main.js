@@ -26,12 +26,15 @@
     view.w = canvas.width / view.scale;
   }
   function resize() {
-    const dpr = window.devicePixelRatio || 1;
-    canvas.width = Math.round(innerWidth * dpr);
-    canvas.height = Math.round(innerHeight * dpr);
+    // Phones have very dense screens: drawing every last pixel costs frames and battery for nothing you can see.
+    const dpr = Math.min(window.devicePixelRatio || 1, Device.mobile ? 2 : Infinity);
+    canvas.width = Math.round((canvas.clientWidth || innerWidth) * dpr);
+    canvas.height = Math.round((canvas.clientHeight || innerHeight) * dpr);
     applyZoom();
   }
   addEventListener('resize', resize);
+  addEventListener('orientationchange', () => setTimeout(resize, 250));   // iOS reports the old size at first
+  if (window.visualViewport) visualViewport.addEventListener('resize', resize);
   resize();
 
   const camera = { x: 0, y: 0 };
@@ -325,6 +328,7 @@
 
   // Only touch the page when the text actually changes.
   function setText(element, text) {
+    text = Device.text(text);
     if (element.textContent !== text) element.textContent = text;
   }
 
@@ -399,6 +403,7 @@
   // The prompt floats over your head, with a bar that fills while you hold X.
   function drawLabel(text, progress, lift = 132) {   // high enough to clear the name tags over people's heads
     const x = player.x, y = player.y - lift;
+    text = Device.text(text);
     ctx.font = 'bold 15px sans-serif';
     const half = Math.max(74, ctx.measureText(text).width / 2 + 12);
     ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
@@ -445,7 +450,7 @@
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 15px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(nearPlane ? (nearPlane.permitted ? 'Hold J to fly' : 'Hold J to hijack') : 'Hold X to unlock', x, y - 5);
+    ctx.fillText(Device.text(nearPlane ? (nearPlane.permitted ? 'Hold J to fly' : 'Hold J to hijack') : 'Hold X to unlock'), x, y - 5);
     ctx.fillStyle = '#ffd54a';
     ctx.fillRect(x - 70, y + 6, 140 * (nearPlane ? hijack : unlock), 4);
   }
@@ -499,7 +504,7 @@
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 14px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText((Talk.target(player) ? 'E talk  ·  ' : '') + (player.gun ? 'Click shoot  ·  Y kick' : 'X punch  ·  Y kick'), x, y - 2);
+    ctx.fillText(Device.text((Talk.target(player) ? 'E talk  ·  ' : '') + (player.gun ? 'Click shoot  ·  Y kick' : 'X punch  ·  Y kick')), x, y - 2);
   }
 
   // Indoors, the world outside the walls goes dark and only your room stays lit.
@@ -645,6 +650,7 @@
     canvas.style.filter = blur > 0.02 ? `blur(${(blur * 14).toFixed(1)}px)` : '';
     canvas.style.transform = blur > 0.02 ? 'scale(1.06)' : '';   // hides the soft edges
     Talk.render();
+    if (Device.touch) Device.stayAwake(playing && !Menu.paused);
     if (playing) updateHud();
     requestAnimationFrame(frame);
   }
@@ -654,6 +660,7 @@
 
   Chat.init();
   TouchPad.init();
+  Device.init();
   Menu.init({
     onMapChange: spawn,
     onPlay() { playing = true; Input.setActive(true); spawn(); },

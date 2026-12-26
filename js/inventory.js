@@ -55,7 +55,7 @@ const Inventory = (() => {
 
   function say(text) {
     if (!tip) return;
-    tip.textContent = text;
+    tip.textContent = Device.text(text);
     tip.classList.add('show');
     clearTimeout(tipTimer);
     tipTimer = setTimeout(() => tip.classList.remove('show'), 1800);

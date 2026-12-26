@@ -2,23 +2,27 @@
 // does not need to know whether you are touching or typing.
 const TouchPad = (() => {
   const $ = id => document.getElementById(id);
-  // [key, label, the keyboard letter the game's hints mention]
+  // [key, label, small print under it]
   const LAYOUTS = {
     foot: {
       left: [['KeyA', '◀'], ['KeyD', '▶'], ['KeyS', 'Duck']],
-      right: [['run', 'Run'], ['KeyE', 'Talk', 'E'], ['KeyJ', 'Car', 'J'], ['KeyG', 'Door', 'G'], ['KeyF', 'Block', 'F'], ['KeyK', 'Kick'], ['KeyX', 'Punch', 'X'], ['KeyW', 'Jump']],
+      right: [['run', 'Run'], ['KeyE', 'Talk'], ['KeyJ', 'Car/Fly'], ['KeyG', 'Door'], ['KeyF', 'Block'], ['KeyK', 'Kick'], ['KeyX', 'Use', 'punch'], ['KeyW', 'Jump']],
     },
     car: {
       left: [['KeyA', '◀'], ['KeyD', '▶']],
-      right: [['KeyJ', 'Get out', 'J'], ['KeyW', 'Brake']],
+      right: [['KeyR', 'Manual'], ['KeyJ', 'Get out'], ['KeyW', 'Brake']],
+    },
+    manual: {
+      left: [['KeyA', '◀'], ['KeyD', '▶']],
+      right: [['KeyR', 'Auto'], ['ArrowUp', 'Gear ▲'], ['KeyJ', 'Get out'], ['KeyQ', 'Clutch'], ['ArrowDown', 'Gear ▼'], ['KeyW', 'Brake']],
     },
     bike: {
       left: [['KeyA', '◀'], ['KeyD', '▶']],
-      right: [['KeyJ', 'Get out', 'J'], ['KeyS', 'Trick', 'S'], ['KeyQ', 'Wheelie', 'Q'], ['KeyW', 'Brake']],
+      right: [['KeyJ', 'Get out'], ['KeyS', 'Trick'], ['KeyQ', 'Wheelie'], ['KeyW', 'Brake']],
     },
     plane: {
       left: [['ArrowLeft', 'Nose up'], ['ArrowRight', 'Nose down']],
-      right: [['KeyG', 'Wheels', 'G'], ['ShiftLeft', 'Power +'], ['KeyF', 'Turn', 'F'], ['KeyJ', 'Get out', 'J'], ['Space', 'Power −']],
+      right: [['KeyG', 'Wheels'], ['ShiftLeft', 'Power +'], ['KeyF', 'Turn'], ['KeyJ', 'Get out'], ['Space', 'Power −']],
     },
   };
 
@@ -31,45 +35,80 @@ const TouchPad = (() => {
     for (const code of held) Input.release(code);
     held.clear();
     Input.release('ShiftLeft');
+    for (const el of $('touch').querySelectorAll('.down')) el.classList.remove('down');
   }
 
-  function button([code, label, letter]) {
+  function press(el) {
+    held.add(el.dataset.code);
+    Input.press(el.dataset.code);
+    el.classList.add('down');
+    Device.buzz(8);
+  }
+  function lift(el) {
+    if (!el || !held.delete(el.dataset.code)) return;
+    Input.release(el.dataset.code);
+    el.classList.remove('down');
+  }
+
+  function button([code, label, small]) {
     const el = document.createElement('button');
     el.type = 'button';
     el.dataset.code = code;
     el.textContent = label;
-    if (letter) el.append(Object.assign(document.createElement('small'), { textContent: letter }));
+    if (small) el.append(Object.assign(document.createElement('small'), { textContent: small }));
     if (code === 'run') el.setAttribute('aria-pressed', running);
-    const up = () => {
-      if (!held.delete(code)) return;
-      Input.release(code);
-      el.classList.remove('down');
-    };
+    let finger = null, under = null;   // the finger on this button, and the button it is over now
     el.addEventListener('pointerdown', e => {
       e.preventDefault();
       if (code === 'run') {
         running = !running;
         el.setAttribute('aria-pressed', running);
         if (!running) Input.release('ShiftLeft');
+        Device.buzz(8);
         return;
       }
       try { el.setPointerCapture(e.pointerId); } catch { /* the finger has already gone */ }
-      held.add(code);
-      Input.press(code);
-      el.classList.add('down');
+      finger = e.pointerId;
+      under = el;
+      press(el);
     });
-    for (const end of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(end, up);
+    // Left side: slide your thumb from one arrow to the other without lifting it.
+    el.addEventListener('pointermove', e => {
+      if (e.pointerId !== finger || !el.closest('#touch-left')) return;
+      const at = document.elementFromPoint(e.clientX, e.clientY);
+      const over = at && at.closest('#touch-left button');
+      if (!over || over === under) return;
+      lift(under);
+      under = over;
+      press(over);
+    });
+    for (const end of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(end, e => {
+      if (e.pointerId !== finger) return;
+      lift(under);
+      finger = under = null;
+    });
     return el;
   }
 
   // Keep the buttons matched to what you are doing.
   function refresh() {
-    const playing = !$('hud').hidden && $('pause').hidden;
-    const next = !playing ? null : Cars.driving ? (Cars.driving.model.bike ? 'bike' : 'car') : !$('flight').hidden ? 'plane' : 'foot';
+    const phoneOpen = Phone.isOpen;
+    document.body.classList.toggle('phone-open', phoneOpen);
+    const playing = !$('hud').hidden && $('pause').hidden && !(Device.phone && phoneOpen);
+    const car = Cars.driving;
+    const next = !playing ? null : car ? (car.model.bike ? 'bike' : car.manual ? 'manual' : 'car') : !$('flight').hidden ? 'plane' : 'foot';
     if (next !== mode) {
-      releaseAll();
+      // Only swap the side that changes, so a thumb on the arrows stays down when you switch gearbox.
+      for (const side of ['left', 'right']) {
+        const want = next ? LAYOUTS[next][side] : [];
+        const box = $('touch-' + side);
+        if (box.dataset.layout === JSON.stringify(want)) continue;
+        for (const el of box.children) lift(el);
+        box.dataset.layout = JSON.stringify(want);
+        box.replaceChildren(...want.map(button));
+      }
+      if (!next || next === 'plane') releaseAll();
       mode = next;
-      for (const side of ['left', 'right']) $('touch-' + side).replaceChildren(...(mode ? LAYOUTS[mode][side].map(button) : []));
       $('touch').dataset.mode = mode || '';
       $('touch').hidden = !mode;
     }
@@ -79,6 +118,7 @@ const TouchPad = (() => {
   function enable() {
     if (on) return;
     on = true;
+    Device.enableTouch();
     document.body.classList.add('touch');
     $('chat-open').textContent = 'Tap to chat';
     refresh();
@@ -86,7 +126,7 @@ const TouchPad = (() => {
   }
 
   function init() {
-    if (matchMedia('(pointer: coarse)').matches) enable();
+    if (Device.touch) enable();
     else addEventListener('touchstart', enable, { once: true });   // a laptop with a touch screen
     addEventListener('blur', releaseAll);
   }

@@ -1,0 +1,152 @@
+/* Phones and tablets. js/device.js puts "mobile", "phone" or "tablet" on <html>, and
+   js/touchpad.js puts "touch" on <body> when there are buttons on the screen. */
+html, body { height: 100dvh; overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { position: fixed; inset: 0; width: 100%; }
+button, input, select, label, canvas { -webkit-tap-highlight-color: transparent; }
+button { touch-action: manipulation; }
+body.touch { -webkit-touch-callout: none; -webkit-user-select: none; }
+body.touch input, body.touch textarea { -webkit-user-select: text; user-select: text; }
+
+/* ---- menus: scroll with a finger, stay clear of notches, fingers need bigger targets */
+body.touch .screen {
+  touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  padding: max(20px, env(safe-area-inset-top)) env(safe-area-inset-right) max(16px, env(safe-area-inset-bottom)) env(safe-area-inset-left);
+}
+body.touch .keys { display: none; }
+body.touch .screen button:not(.map-card):not(.story-ch) { min-height: 44px; }
+body.touch .screen button.small { min-height: 38px; }
+body.touch .screen input:not([type="checkbox"]), body.touch .screen select { min-height: 44px; font-size: max(16px, 1em); }
+body.touch .story-ch { min-height: 44px; }
+/* a hover style stays stuck after a tap: undo the lift */
+@media (hover: none) { body.touch .screen button:hover { transform: none; } }
+html.phone .screen .panel { transform: none; }
+
+/* ---- in the game */
+body.touch #hud {
+  top: max(6px, env(safe-area-inset-top)); left: max(6px, env(safe-area-inset-left)); right: max(6px, env(safe-area-inset-right));
+  pointer-events: none;
+}
+body.touch #hud button { pointer-events: auto; }
+body.touch #hud #quit, body.touch #hud #god-btn { min-height: 38px; min-width: 52px; }
+body.touch #hud #prompt { max-width: 46vw; }
+body.touch #hud #hotbar { top: calc(max(6px, env(safe-area-inset-top)) + 50px); gap: 6px; }
+body.touch #hotbar .slot { pointer-events: auto; touch-action: none; }
+html.phone #hud #coords, html.phone #hud #fps { display: none; }
+body.touch #dialogue { cursor: pointer; }
+body.touch #notices { top: max(8px, env(safe-area-inset-top)); }
+body.touch #god { top: 54px; bottom: 8px; width: min(270px, 78vw); touch-action: pan-y; }
+body.touch #god button, body.touch #god select, body.touch #god input { min-height: 36px; }
+
+/* the buttons */
+body.touch #touch > div { touch-action: none; }
+#touch button { font-family: sans-serif; line-height: 1.1; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+#touch[data-mode="foot"] #touch-left, #touch[data-mode="car"] #touch-left, #touch[data-mode="manual"] #touch-left, #touch[data-mode="bike"] #touch-left { font-size: 22px; }
+#touch-left button[data-code="KeyA"], #touch-left button[data-code="KeyD"] { font-size: 24px; }
+#touch[data-mode="manual"] > div, #touch[data-mode="bike"] > div { grid-template-columns: repeat(2, var(--key)); --key: min(70px, 19vw); }
+#touch[data-mode="manual"] #touch-right { grid-template-columns: repeat(3, var(--key)); --key: min(66px, 16vw); }
+
+/* the phone in your pocket */
+body.touch #phone-root { top: calc(max(6px, env(safe-area-inset-top)) + 104px); right: max(8px, env(safe-area-inset-right)); }
+body.touch #phone-btn { width: 68px; height: 68px; }
+body.touch #phone-btn svg { width: 34px; height: 44px; }
+body.touch #phone-pill { right: 78px; bottom: 18px; }
+/* open, it takes the screen and the walking buttons step aside */
+body.touch #phone {
+  position: fixed; top: max(6px, env(safe-area-inset-top)); bottom: max(6px, env(safe-area-inset-bottom));
+  right: calc(max(8px, env(safe-area-inset-right)) + 80px); height: auto; width: min(340px, calc(100vw - 100px));
+}
+body.touch #phone-toast { top: 76px; right: 0; bottom: auto; }
+body.touch #phone .view { touch-action: pan-y; }
+body.touch #phone [data-app] { overscroll-behavior: contain; }
+
+body.touch #interview, body.touch #jobgame { bottom: max(8px, env(safe-area-inset-bottom)); max-height: calc(100dvh - 70px); overflow-y: auto; }
+body.touch #interview button, body.touch #jobgame button { min-height: 44px; }
+body.touch #story-card, body.touch #story-letter { overflow-y: auto; touch-action: pan-y; }
+body.touch #story-card .sc-paper { max-height: calc(100dvh - 40px); overflow-y: auto; }
+body.touch #story-talk { z-index: 45; }
+
+/* ---- held upright */
+@media (orientation: portrait) {
+  html.phone body.touch #hud { flex-direction: column; align-items: stretch; }
+  html.phone body.touch #hud #top-right { position: fixed; top: max(6px, env(safe-area-inset-top)); right: max(6px, env(safe-area-inset-right)); }
+  html.phone body.touch #hud #prompt { max-width: calc(100vw - 12px); }
+  html.phone body.touch #hud #hotbar { top: 108px; }
+  html.phone body.touch #phone-root { top: 164px; }
+  html.phone body.touch #phone { top: 240px; right: 8px; width: min(340px, calc(100vw - 16px)); bottom: max(6px, env(safe-area-inset-bottom)); }
+  html.phone body.touch #story-hud { top: 164px; width: calc(100vw - 100px); }
+  html.phone body.touch #chat { top: 270px; }
+  html.phone body.touch #flight, html.phone body.touch #report { top: 164px; left: 8px; transform: none; max-width: calc(100vw - 96px); }
+}
+
+/* ---- held sideways: very little height, so everything gets shorter */
+@media (orientation: landscape) and (max-height: 500px) {
+  body.touch #touch > div { --key: min(56px, 15vh); gap: 5px; }
+  body.touch #touch[data-mode="car"] > div, body.touch #touch[data-mode="plane"] > div, body.touch #touch[data-mode="bike"] > div, body.touch #touch[data-mode="manual"] > div { --key: min(68px, 18vh); }
+  body.touch #hud #prompt { max-width: 30vw; }
+  body.touch #hud #hotbar { top: max(6px, env(safe-area-inset-top)); }
+  body.touch #hud #stats { max-width: 30vw; }
+  body.touch #hud #prompt, body.touch #hud #stats { font-size: 11px; }
+  body.touch #phone-root { top: 52px; }
+  body.touch #phone { width: 300px; }
+  body.touch #story-hud { top: 62px; width: min(250px, 32vw); font-size: 14px; }
+  body.touch #story-hud .sh-hint, body.touch #story-hud .sh-sides { display: none; }
+  body.touch #story-talk { bottom: 8px; width: min(520px, calc(100vw - 24px)); }
+  body.touch #story-talk.radio { bottom: auto; top: 58px; }
+  body.touch #dialogue { bottom: 8px; width: min(440px, 52vw); }
+  body.touch #flight, body.touch #report { top: 58px; }
+  body.touch #chat { top: 62px; width: min(230px, 30vw); }
+  body.touch #chat-log div:nth-last-child(n+4) { display: none; }
+}
+
+/* A short tip when a phone is upright: more of the street fits sideways. */
+#rotate-tip { display: none; }
+@media (orientation: portrait) {
+  html.phone #main-menu #rotate-tip { display: block; margin: 8px auto 0; padding: 3px 12px; width: fit-content; font-size: 16px; background: var(--paper); border: 2px solid var(--ink); border-radius: 9px 5px 10px 5px; }
+}
+
+/* A tablet has the room for bigger buttons. */
+html.tablet body.touch #touch > div { --key: 76px; gap: 10px; }
+
+/* ---- sideways on a phone: the title screen fits without scrolling */
+@media (orientation: landscape) and (max-height: 500px) {
+  html.phone #main-menu { padding-top: max(10px, env(safe-area-inset-top)); }
+  html.phone #main-menu .panel { display: grid; grid-template-columns: auto auto; justify-content: center; justify-items: center; align-items: center; column-gap: 18px; }
+  html.phone #main-menu .panel > * { grid-column: 1 / -1; }
+  html.phone #main-menu h1 { font-size: 17vh; margin-bottom: 4px; }
+  html.phone #main-menu .tagline { margin: 16px 0 10px; font-size: 18px; }
+  html.phone #main-menu .online { margin-bottom: 6px; }
+  html.phone #main-menu .who { margin: 0 auto 8px; }
+  html.phone #main-menu .panel > #singleplayer { grid-column: 1; width: min(300px, 44vw); }
+  html.phone #main-menu .panel > #multiplayer { grid-column: 2; width: min(300px, 44vw); }
+
+  /* messages pop up beside the phone button, clear of the walking buttons */
+  body.touch #phone-toast { top: 0; right: 78px; }
+
+  /* the phone is short here: a smaller clock leaves room for the apps */
+  body.touch #phone .home { padding: 30px 14px 24px; }
+  body.touch #phone .home .clock { margin-bottom: 2px; }
+  body.touch #phone .home .clock strong { font-size: 24px; }
+  body.touch #phone .home .clock span, body.touch #phone .home .recent { display: none; }
+}
+
+/* ---- the pause menu goes over the top of everything in the game, and fits */
+body.touch #pause { z-index: 55; }
+body.touch #pause .note { display: none; }
+@media (orientation: landscape) and (max-height: 500px) {
+  body.touch #pause .panel { display: grid; grid-template-columns: repeat(2, minmax(150px, 220px)); gap: 10px; padding: 22px 20px 16px; }
+  body.touch #pause .panel h2, body.touch #pause .panel #connection { grid-column: 1 / -1; margin: 0; }
+  body.touch #pause .panel button { width: auto; margin: 0; }
+}
+
+/* upright: the car or plane readout sits under the top row, not behind the buttons */
+@media (orientation: portrait) {
+  html.phone body.touch #hud #prompt { margin-top: 20px; }
+}
+
+/* ---- conversations: keep clear of the buttons and the objective box */
+@media (orientation: portrait) {
+  html.phone body.touch #story-talk.radio { bottom: 226px; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  body.touch #story-talk.radio { left: auto; right: 86px; transform: none; width: min(380px, 46vw); }
+}

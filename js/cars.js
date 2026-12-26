@@ -34,7 +34,7 @@ const Cars = (() => {
       id: ++nextId, owner: 0, model, x, y: World.groundY(x), vx: 0, facing: Math.random() < 0.5 ? -1 : 1, angle: 0, wheel: 0,
       color: model.color || CarModels.COLORS[Math.floor(Math.random() * CarModels.COLORS.length)],
       hp: model.hp, driver: null, owned: false, home: x, burning: 0, wreck: 0, honk: 0, stuck: 0,
-      sf: 0, sr: 0, sfv: 0, srv: 0, vxPrev: 0, vygPrev: 0, gear: 1, rpm: 0, manual: false, stalled: false, air: false, vy: 0, vyg: 0, mode: 'parked', lane: 'front', pullOver: 0, dir: 1, bounds: null, cruise: 0, lights: false, ...extra,
+      sf: 0, sr: 0, sfv: 0, srv: 0, vxPrev: 0, vygPrev: 0, gear: 1, rpm: 0, manual: false, stalled: false, air: false, vy: 0, vyg: 0, mode: 'parked', lane: 'front', dir: 1, bounds: null, cruise: 0, lights: false, ...extra,
     };
   }
 
@@ -369,38 +369,19 @@ const Cars = (() => {
     else if (move) car.facing = move;
   }
 
-  // Traffic: cruise along, slow for anyone in the way, turn round at the ends.
+  // Traffic: cruise along, slow for people in the way (not players), turn round at the ends.
   function traffic(car, dt) {
-    // Someone coming up fast: pull over onto the kerb and let them through.
-    if (car.pullOver > 0) {
-      car.pullOver -= dt;
-      car.lane = 'back';
-      car.vx = approach(car.vx, 0, 700 * dt);
-      if (car.pullOver <= 0) {
-        // Only rejoin the road once there is room.
-        const roomy = cars.every(o => o === car || o.lane !== 'front' || Math.abs(World.dx(o.x, car.x)) > (length(o) + length(car)) / 2 + 20);
-        if (roomy) car.lane = 'front';
-        else car.pullOver = 0.3;
-      }
-      return;
-    }
-    if (cars.some(c => c !== car && c.driver === 'player' && Math.abs(c.vx) > 100 && Math.abs(World.dx(car.x, c.x)) < 260)) {
-      car.pullOver = 2.5;
-      return;
-    }
     const reach = 50 + (Math.abs(car.vx) * 0.65) / World.grip + length(car) / 2;   // stops sooner when it is slippery
     let blocked = false;
-    let blocker = null;
-    const walkers = [thePlayer, ...(isHost() ? Others.proxies() : [])].filter(p => p && !p.inCar);
-    for (const b of [...NPCs.bodies(), ...walkers]) {
+    for (const b of NPCs.bodies()) {   // never for players: traffic drives on with you in the road
       const gap = World.dx(car.x, b.x) * car.dir;
       if (gap > 0 && gap < reach && Math.abs(b.y - car.y) < 40 && Player.layerOf(b) === 0) { blocked = true; break; }
     }
     if (!blocked) {
       for (const other of cars) {
-        if (other === car || other.lane === 'back') continue;
+        if (other === car || other.lane === 'back' || other.driver === 'player') continue;   // never waits for a driver
         const gap = World.dx(car.x, other.x) * car.dir;
-        if (gap > 0 && gap < reach + length(other) / 2) { blocked = true; blocker = other; break; }
+        if (gap > 0 && gap < reach + length(other) / 2) { blocked = true; break; }
       }
     }
     car.stuck = blocked ? car.stuck + dt : 0;
@@ -410,8 +391,6 @@ const Cars = (() => {
       car.honk = 3.5;
     }
     if (car.stuck > 9) { car.dir *= -1; car.stuck = 0; }
-    // Stuck behind someone slow for a while? Pull over.
-    if (blocker && blocker.driver === 'player' && car.stuck > 1.5) { car.pullOver = 2.5; car.stuck = 0; }
 
     const [lo, hi] = car.bounds;
     const at = World.wrap(car.x);
@@ -466,7 +445,22 @@ const Cars = (() => {
     return car;
   }
 
-  // Fences stop cars dead, and cars bump into each other.
+  // A car with a player at the wheel drives straight past the others, so nobody gets stuck behind anyone.
+  // Running into a police car or a story chase car still damages you both, once each time.
+  function ram(a, b, side) {
+    const other = a.driver === 'player' ? b : a;
+    const target = other.storyCar || (other.mode === 'police' && other.driver === 'npc');
+    const closing = (a.vx - b.vx) * side;
+    if (!target || closing <= 90 || other.rammed > clock) return;
+    other.rammed = clock + 1;
+    const hit = (closing - 80) * 0.09;
+    damage(a, hit, b.driver === 'player');
+    damage(b, hit, a.driver === 'player');
+    sparks(a, World.wrap(a.x + side * length(a) / 2), 6);
+    Crash.bump(Math.min(14, closing / 50));
+  }
+
+  // Fences stop cars dead, and traffic bumps into each other.
   function collide(dt) {
     for (const car of cars) {
       if (car.wreck && !car.vx) continue;
@@ -490,6 +484,7 @@ const Cars = (() => {
         if (Math.abs(gap) >= reach) continue;
         const push = (reach - Math.abs(gap)) / 2;
         const side = Math.sign(gap) || 1;
+        if (a.driver === 'player' || b.driver === 'player') { ram(a, b, side); continue; }
         const closing = (a.vx - b.vx) * side;
         // Wrecks and parked cars do not move aside easily, so they take more of the push.
         const wa = a.wreck ? 0.2 : 1, wb = b.wreck ? 0.2 : 1;
@@ -506,7 +501,6 @@ const Cars = (() => {
             damage(a, hit, b.driver === 'player');
             damage(b, hit, a.driver === 'player');
             sparks(a, World.wrap(a.x + side * length(a) / 2), 6);
-            if (a.driver === 'player' || b.driver === 'player') Crash.bump(Math.min(14, closing / 50));
           }
         }
       }
@@ -870,7 +864,8 @@ const Cars = (() => {
   // ---------------------------------------------------------------- drawing
 
   function draw(ctx, cam, view) {
-    const ordered = [...cars].sort((a, b) => (a.lane === 'back' ? 0 : 1) - (b.lane === 'back' ? 0 : 1));
+    const depth = c => (c.driver === 'player' ? 2 : c.lane === 'back' ? 0 : 1);   // yours is drawn in front as you pass
+    const ordered = [...cars].sort((a, b) => depth(a) - depth(b));
     for (const car of ordered) {
       if (car.x + 300 < cam.x || car.x - 300 > cam.x + view.w) continue;
       const m = car.model;
