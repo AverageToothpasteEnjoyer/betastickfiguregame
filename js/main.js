@@ -71,6 +71,7 @@
     Shop.reset();
     Inventory.reset();
     Loot.reset();
+    Guns.reset();
     Phone.reset();
     Talk.close();
     shade = 0;
@@ -204,9 +205,10 @@
         if (intent.vehicle) getOut();
       } else if (player.inShop) {
         // Inside a shop, X buys what you are standing at, or takes you out.
-        if ((intent.use || intent.door) && !player.stun && Shop.reachable(player)) {
+        const thing = !player.stun && Shop.reachable(player);
+        if ((intent.use || intent.door) && thing) {
           Shop.use(player, intent.door);   // G is for the door, X for everything else
-          intent.punch = false;
+          if (thing.kind !== 'door') intent.punch = false;   // X does nothing to a door, so it still punches or shoots
         }
         hijack = 0;
       } else {
@@ -254,6 +256,7 @@
     const flew = playing && God.step(player, intent, dt, { playing, plane, say: text => { report.textContent = text; report.hidden = false; reportTime = 3; } });
     if (playing && !plane && !Cars.driving && !flew) Guns.update(player, intent, dt);
     else player.gun = null;
+    if (!Rules.frozen) Guns.fly(dt);
     if (!plane && !Cars.driving && !flew) Player.update(player, playing ? intent : demoIntent(), dt);
     const respawned = NPCs.update(player, playing && !plane, dt);
     Loot.update(dt, player, playing && !plane && !NPCs.dead && !player.stun && !Cars.driving);
@@ -554,6 +557,7 @@
     layer(cam => NPCs.draw(ctx, cam, view, false, behindWalls));   // people are behind the cars
     if (Story.active) layer(cam => Story.drawStreet(ctx, cam, view, behindWalls));   // the story's people, markers and things to find
     layer(cam => Cars.draw(ctx, cam, view));
+    layer(cam => Guns.draw(ctx, cam, view, 0));
     layer(cam => Others.draw(ctx, cam, view, 0));
     layer(cam => Aftermath.draw(ctx, cam, view));
     layer(() => Phone.drawWorld(ctx, player));
@@ -573,6 +577,7 @@
       if (Story.active) layer(cam => Story.drawPrison(ctx, cam, view));
       if (!plane) layer(() => Player.draw(ctx, player));
       layer(cam => Prison.drawFront(ctx, cam, view, true));
+      layer(cam => Guns.draw(ctx, cam, view, 1));
     }
     if (inHome) {
       layer(cam => Home.drawBack(ctx, cam, view, true));
@@ -586,6 +591,9 @@
       if (Story.active) layer(cam => Story.drawRoomLayer(ctx, cam, view, player));
       if (!plane) layer(() => Player.draw(ctx, player));
     }
+
+    if (inHome) layer(cam => Guns.draw(ctx, cam, view, 2));
+    if (player.inShop) layer(cam => Guns.draw(ctx, cam, view, Player.layerOf(player)));
 
     // Players in the same room as you.
     const room = Player.layerOf(player);

@@ -574,7 +574,8 @@ const NPCs = (() => {
     const dir = player.facing, y = player.y - (player.crouching ? 22 : 34);
     const layer = Player.layerOf(player);
     const gap = x => World.dx(player.x, x) * dir;
-    const inLine = (x, feet, crouching, here = true) => here && gap(x) > -6 && gap(x) < spec.range
+    const range = Math.min(spec.range, Guns.wallGap(player));
+    const inLine = (x, feet, crouching, here = true) => here && gap(x) > -6 && gap(x) < range
       && y > feet - (crouching ? 36 : 62) && y < feet + 6;
     const hits = [];
     for (const n of people) {
@@ -595,7 +596,7 @@ const NPCs = (() => {
     }
     const last = struck[struck.length - 1];
     const x1 = player.x + dir * (14 + spec.len);
-    tracers.push({ x1, x2: last ? player.x + dir * last.at : player.x + dir * spec.range, y, t: 0.09, layer, size: spec.len > 20 ? 3 : 0 });
+    tracers.push({ x1, x2: last ? player.x + dir * last.at : player.x + dir * range, y, t: 0.09, layer, size: spec.len > 20 ? 3 : 0 });
   }
 
   // Fire a taser dart, or a bullet, straight ahead from chest height.
@@ -1381,9 +1382,10 @@ const NPCs = (() => {
       const trapped = inside.filter(at => Math.abs(World.dx(x, at)) < 900);
       crashSite({ x, radius: Math.max(0, Math.min(600, radius)), survived, died, trapped }, false);
     } else if (finite(boom) && near(boom[0], 3000) && often('boom', 100)) {
-      const [x, radius, power] = boom;
-      blast(x, Math.max(1, Math.min(300, radius)), Math.max(0, Math.min(100, power)), false);
-      Cars.blast(x, 60);
+      const [x, radius, power, layer, y] = boom;
+      const where = [1, 2, 3, 4].includes(layer) && Number.isFinite(y) ? layer : 0;
+      blast(x, Math.max(1, Math.min(300, radius)), Math.max(0, Math.min(100, power)), false, where, where ? y : 0);
+      if (!where) Cars.blast(x, 60);
     } else {
       Cars.fromGuest(guest, message);
       Planes.fromGuest(guest, message);
@@ -1394,6 +1396,24 @@ const NPCs = (() => {
   function respawnGuards() {
     people = people.filter(n => !n.warder);
     if (Rules.police) for (const home of Prison.guardHomes(thePlayer?.x ?? World.spawnX)) people.push(create(home, 'guard'));
+  }
+
+  function drawTracers(ctx, layer) {
+    for (const t of tracers) {
+      if (t.layer !== layer) continue;
+      ctx.globalAlpha = Math.min(1, t.t / 0.07);
+      ctx.strokeStyle = '#ffd34a';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(t.x1, t.y);
+      ctx.lineTo(t.x2, t.y);
+      ctx.stroke();
+      ctx.fillStyle = '#fff3b0';
+      ctx.beginPath();
+      ctx.arc(t.x1, t.y, 5 + t.size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
   }
 
   // The red line is the officer's aim: step out of it, or jump when they fire.
@@ -1409,21 +1429,6 @@ const NPCs = (() => {
       ctx.lineTo(body.x + body.facing * (npc.gun ? GUN_RANGE : skill().tase + 15), body.y - 34);
       ctx.stroke();
       ctx.setLineDash([]);
-    }
-    for (const t of tracers) {
-      if (layer || t.layer) continue;
-      ctx.globalAlpha = Math.min(1, t.t / 0.07);
-      ctx.strokeStyle = '#ffd34a';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(t.x1, t.y);
-      ctx.lineTo(t.x2, t.y);
-      ctx.stroke();
-      ctx.fillStyle = '#fff3b0';
-      ctx.beginPath();
-      ctx.arc(t.x1, t.y, 5 + t.size, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalAlpha = 1;
     }
     for (const d of shownDarts.length ? darts.concat(shownDarts) : darts) {
       if (layer ? d.layer !== layer : d.layer === 3 || d.layer === 4) continue;
@@ -1562,22 +1567,23 @@ const NPCs = (() => {
 
   // A car ploughs through anyone standing in the road. Returns how many it hit.
   // A blast hurts everyone close: more the nearer they are.
-  function explode(x, radius, power, byPlayer) {
+  function explode(x, radius, power, byPlayer, layer = 0, y = 0) {
     if (byPlayer) Wanted.crime(12, x, { loud: true, what: 'explosion' });
-    if (isGuest()) Net.toHost({ boom: [x, radius, power] });
-    blast(x, radius, power, byPlayer);
+    if (isGuest()) Net.toHost({ boom: [x, radius, power, layer, y] });
+    blast(x, radius, power, byPlayer, layer, y);
     for (const g of isHost() ? Others.proxies() : []) {
       const gap = Math.abs(World.dx(x, g.x));
-      if (g.here && !g.inCar && Player.layerOf(g) === 0 && gap < radius) Net.toGuest(g.id, { hurt: [power * (1 - gap / radius), x, true] });
+      if (g.here && !g.inCar && Player.layerOf(g) === layer && (!layer || Math.abs(g.y - y) < 80) && gap < radius) Net.toGuest(g.id, { hurt: [power * (1 - gap / radius), x, true] });
     }
-    if (thePlayer && !thePlayer.inCar && Player.layerOf(thePlayer) === 0 && Math.abs(World.dx(x, thePlayer.x)) < radius) {
+    if (thePlayer && !thePlayer.inCar && Player.layerOf(thePlayer) === layer && (!layer || Math.abs(thePlayer.y - y) < 80) && Math.abs(World.dx(x, thePlayer.x)) < radius) {
       hurtPlayer(thePlayer, power * (1 - Math.abs(World.dx(x, thePlayer.x)) / radius), x);
     }
   }
 
-  function blast(x, radius, power, byPlayer) {
+  function blast(x, radius, power, byPlayer, layer = 0, y = 0) {
     for (const npc of people) {
-      if (npc.remote || npc.mood === 'out' || Player.layerOf(npc.body) !== 0) continue;
+      // Indoors it only reaches the floor it went off on.
+      if (npc.remote || npc.mood === 'out' || Player.layerOf(npc.body) !== layer || (layer && Math.abs(npc.body.y - y) > 80)) continue;
       const gap = Math.abs(World.dx(x, npc.body.x));
       if (gap > radius) continue;
       const strength = 1 - gap / radius;
@@ -1660,7 +1666,7 @@ const NPCs = (() => {
 
   return {
     reset, update, stream, draw, near, shoot, populate, crashSite, takeEvents, shout,
-    explode, spawnCivilian, spawnPerson, hurtPlayer, say, dispatchOfficer,
+    explode, drawTracers, spawnCivilian, spawnPerson, hurtPlayer, say, dispatchOfficer,
     adopt, snapshot, sync, dartSnapshot, syncDarts, fromHost, fromGuest,
     dispatchedCount: () => people.filter(n => n.dispatched && n.mood !== 'out').length,
     // Story Mode: take away the people it put out (its fighters), when a mission ends or restarts.

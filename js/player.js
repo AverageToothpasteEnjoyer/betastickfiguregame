@@ -320,11 +320,31 @@ const Player = (() => {
         ctx.lineTo(hand.x, hand.y + 5);
         ctx.stroke();
       } else {
-        ctx.strokeStyle = p.gun === 'smg' ? '#2b2f36' : '#6b4423';
+        ctx.strokeStyle = p.gun === 'smg' ? '#2b2f36' : p.gun === 'rpg' ? '#4d7c0f' : '#6b4423';
         ctx.beginPath();
         ctx.moveTo(hand.x - f * 10, hand.y + 1.5);
         ctx.lineTo(hand.x - f * 2, hand.y);
         ctx.stroke();
+      }
+      if (p.gun === 'ak47') {   // the curved magazine
+        ctx.strokeStyle = '#2b2f36';
+        ctx.beginPath();
+        ctx.moveTo(hand.x + f * 6, hand.y);
+        ctx.quadraticCurveTo(hand.x + f * 7, hand.y + 6, hand.x + f * 12, hand.y + 9);
+        ctx.stroke();
+      }
+      if (p.gun === 'rpg') {    // the tube out the back, and the warhead on the front
+        ctx.strokeStyle = '#4d7c0f';
+        ctx.beginPath();
+        ctx.moveTo(hand.x - f * 16, hand.y - 3);
+        ctx.lineTo(hand.x + f * len, hand.y - 3);
+        ctx.stroke();
+        ctx.fillStyle = '#b91c1c';
+        ctx.beginPath();
+        ctx.moveTo(hand.x + f * len, hand.y - 7);
+        ctx.lineTo(hand.x + f * (len + 10), hand.y - 3);
+        ctx.lineTo(hand.x + f * len, hand.y + 1);
+        ctx.fill();
       }
       ctx.restore();
     }

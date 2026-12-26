@@ -22,7 +22,7 @@ const Shop = (() => {
   ];
   // The gun store sells guns, one basement down. They go on your hotbar and you can only carry one of each.
   Object.entries(Guns.SPECS).forEach(([id, g], i) => ITEMS.push({
-    type: 'gunstore', floor: 1, at: -150 + i * 100, id, name: g.name, note: g.note, price: g.price, gun: true,
+    type: 'gunstore', floor: 1, at: -210 + i * 84, id, name: g.name, note: g.note, price: g.price, gun: true,
     owned: () => Inventory.has(id), apply: () => {},
   }));
   const SHELVES = { 1: 'Food & drink', 2: 'Health & gear' };

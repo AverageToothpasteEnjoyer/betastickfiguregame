@@ -857,9 +857,12 @@ const Cars = (() => {
   }
 
   // Host: a guest's plane or explosion damages the cars there.
-  function blast(x, amount) {
-    for (const car of cars) if (Math.abs(World.dx(x, car.x)) < 160) damage(car, amount);
+  function blast(x, amount, byPlayer = false) {
+    for (const car of cars) if (Math.abs(World.dx(x, car.x)) < 160) damage(car, amount, byPlayer);
   }
+
+  // Is there a car at this spot? (Not the one you are in.)
+  const at = (x, y) => cars.some(c => c !== driving && Math.abs(World.dx(x, c.x)) < length(c) / 2 && y > c.y - c.model.height && y < c.y + 4);
 
   // ---------------------------------------------------------------- drawing
 
@@ -905,7 +908,7 @@ const Cars = (() => {
   }
 
   return {
-    reset, update, dash, stream, draw, mine, adopt, snapshot, sync, fromGuest, fromHost, snapshotTilts, snapshotTricks, syncTilt, blast, nearest, enter, exit, sell, buy, spawnAt, prompt, sellPrice, inSellZone, spawnPolice,
+    reset, update, dash, stream, draw, mine, adopt, snapshot, sync, fromGuest, fromHost, snapshotTilts, snapshotTricks, syncTilt, blast, at, nearest, enter, exit, sell, buy, spawnAt, prompt, sellPrice, inSellZone, spawnPolice,
     takeEvents: () => events.splice(0),
     // Story Mode: a car it drives itself (never yours to steal), and taking such cars away again.
     storyCar(id, x, extra = {}) {
